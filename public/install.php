@@ -224,6 +224,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
                     insert_row($pdo, $prefix . 'cache', $row);
                 }
             }
+            // 后台菜单树（默认从源站导出；缺省则后台侧栏空白）
+            if (!empty($defaults['menu'])) {
+                foreach ($defaults['menu'] as $row) {
+                    insert_row($pdo, $prefix . 'menu', $row);
+                }
+            }
 
             // 站点域名（web_site_xtym/web_site_apiym）保持为空，由管理员安装后在后台自行配置；
             // 未配置时 DomainRoute 行为不做任何域名跳转
