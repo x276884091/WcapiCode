@@ -19,11 +19,4 @@ class Complaints extends BasicWePay {
         $url = 'https://api.mch.weixin.qq.com//v3/merchant-service/complaints-v2';
         return $this->callPostApi($url, $options, true);
     }
-	/**
-     * 商户-拉取投诉数据
-     */
-	public function query(array $options) {
-        $url = 'https://api.mch.weixin.qq.com//v3/merchant-service/complaints-v2';
-        return $this->callPostApi($url, $options, true);
-    }
 }
