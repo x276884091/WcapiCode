@@ -2,6 +2,7 @@
 // WcapiCode 安装器运行时基础数据（由 export_seed.php 生成，不含真实凭证）
 // member_group: 默认会员组（yzn_config 的 mr/fws/gly_groupid 依赖）
 // getapi_setting: 网关设置骨架（后台设置页按行渲染；凭证值留空由站长填写）
+// cache: 缓存配方表（后台「缓存更新」与 Cache_factory 自愈依赖）
 return array (
   'member_group' => 
   array (
@@ -489,6 +490,139 @@ return array (
       'listorder' => '9',
       'create_time' => '1794080958',
       'update_time' => '1794080958',
+    ),
+  ),
+  'cache' => 
+  array (
+    0 => 
+    array (
+      'id' => '1',
+      'key' => 'Category',
+      'name' => '栏目索引',
+      'module' => 'cms',
+      'model' => 'Category',
+      'action' => 'category_cache',
+      'system' => '0',
+    ),
+    1 => 
+    array (
+      'id' => '2',
+      'key' => 'Cms_Config',
+      'name' => 'CMS配置',
+      'module' => 'cms',
+      'model' => 'Cms',
+      'action' => 'cms_cache',
+      'system' => '0',
+    ),
+    2 => 
+    array (
+      'id' => '5',
+      'key' => 'Member_Config',
+      'name' => '会员配置',
+      'module' => 'member',
+      'model' => 'Member',
+      'action' => 'member_cache',
+      'system' => '0',
+    ),
+    3 => 
+    array (
+      'id' => '6',
+      'key' => 'Member_Group',
+      'name' => '会员组',
+      'module' => 'member',
+      'model' => 'MemberGroup',
+      'action' => 'membergroup_cache',
+      'system' => '0',
+    ),
+    4 => 
+    array (
+      'id' => '7',
+      'key' => 'Config',
+      'name' => '系统配置',
+      'module' => 'admin',
+      'model' => 'Config',
+      'action' => 'config_cache',
+      'system' => '0',
+    ),
+    5 => 
+    array (
+      'id' => '8',
+      'key' => 'Model',
+      'name' => '模型缓存',
+      'module' => 'admin',
+      'model' => 'Models',
+      'action' => 'model_cache',
+      'system' => '0',
+    ),
+    6 => 
+    array (
+      'id' => '9',
+      'key' => 'Model_form',
+      'name' => '自定义表单模型',
+      'module' => 'formguide',
+      'model' => 'Formguide',
+      'action' => 'formguide_cache',
+      'system' => '0',
+    ),
+    7 => 
+    array (
+      'id' => '10',
+      'key' => 'Menu',
+      'name' => '后台菜单',
+      'module' => 'admin',
+      'model' => 'Menu',
+      'action' => 'menu_cache',
+      'system' => '1',
+    ),
+    8 => 
+    array (
+      'id' => '11',
+      'key' => 'ModelField',
+      'name' => '模型字段',
+      'module' => 'admin',
+      'model' => 'ModelField',
+      'action' => 'model_field_cache',
+      'system' => '1',
+    ),
+    9 => 
+    array (
+      'id' => '12',
+      'key' => 'Comments_config',
+      'name' => '评论配置',
+      'module' => 'comments',
+      'model' => 'Comments',
+      'action' => 'comments_cache',
+      'system' => '0',
+    ),
+    10 => 
+    array (
+      'id' => '13',
+      'key' => 'Emotion',
+      'name' => '评论表情',
+      'module' => 'comments',
+      'model' => 'Emotion',
+      'action' => 'emotion_cache',
+      'system' => '0',
+    ),
+    11 => 
+    array (
+      'id' => '14',
+      'key' => 'Module',
+      'name' => '可用模块列表',
+      'module' => 'admin',
+      'model' => 'Module',
+      'action' => 'module_cache',
+      'system' => '1',
+    ),
+    12 => 
+    array (
+      'id' => '15',
+      'key' => 'Pay_Config',
+      'name' => '支付配置',
+      'module' => 'pay',
+      'model' => 'Payment',
+      'action' => 'pay_cache',
+      'system' => '0',
     ),
   ),
 );

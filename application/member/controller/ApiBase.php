@@ -46,6 +46,13 @@ class ApiBase extends Api
         $actionname         = strtolower($this->request->action());
         $this->memberConfig = cache("Member_Config");
         $this->memberGroup  = cache("Member_Group");
+        // 缓存丢失自愈兜底（如后台保存会员设置清缓存后）：从数据库重建，避免配置缺失误判
+        if (empty($this->memberConfig)) {
+            try { $this->memberConfig = model('member/Member')->member_cache(); } catch (\Exception $e) { $this->memberConfig = []; }
+        }
+        if (empty($this->memberGroup)) {
+            try { $this->memberGroup = model('member/MemberGroup')->membergroup_cache(); } catch (\Exception $e) { $this->memberGroup = []; }
+        }
 
         $this->auth = User::instance();
         $token      = $this->request->server('HTTP_TOKEN', $this->request->request('token', \think\facade\Cookie::get('token')));

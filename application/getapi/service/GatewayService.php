@@ -345,23 +345,39 @@ class GatewayService
     private static $_queueRedis = null;
 
     /**
-     * 获取队列专用 Redis 连接（db2，懒初始化，使用 pconnect 持久连接）
+     * 获取队列专用 Redis 连接（库编号取 config/cache.php redis.select，懒初始化，pconnect 持久连接）
+     * 未启用 Redis 缓存时返回 null（调用计数降级跳过，不影响业务）
      */
     private static function getQueueRedis(): ?\Redis
     {
         if (self::$_queueRedis !== null) {
             return self::$_queueRedis;
         }
+        if (!self::redisEnabled()) {
+            return null;
+        }
         try {
             $r = new \Redis();
             $r->pconnect('127.0.0.1', 6379);
-            $r->select(2);
+            $r->select((int) config('cache.redis.select'));
             self::$_queueRedis = $r;
             return $r;
         } catch (\Exception $e) {
             \think\facade\Log::error('Queue Redis connect failed: ' . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * 是否启用了 Redis 缓存（默认文件缓存时不连接 Redis）
+     */
+    private static function redisEnabled(): bool
+    {
+        $type = (string) config('cache.type');
+        if ($type === 'complex') {
+            $type = (string) config('cache.default.type');
+        }
+        return $type === 'redis' && extension_loaded('redis');
     }
 
     /**

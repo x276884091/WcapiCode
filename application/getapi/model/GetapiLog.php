@@ -25,21 +25,20 @@ class GetapiLog extends Model
 
     /**
      * 清理过期调用日志（按 call_log_days 设置）
-     * 使用 Redis 日锁避免重复执行
+     * 使用默认缓存存储的日锁避免重复执行（文件/Redis 驱动均可，无需强依赖 Redis）
      */
     public static function cleanOldLogs()
     {
         try {
-            $redis = \think\facade\Cache::store('redis')->handler();
             $lockKey = 'getapi:log_cleaned:' . date('Ymd');
-            if ($redis->get($lockKey)) {
+            if (cache($lockKey)) {
                 return; // 今天已清理过
             }
 
             $days = (int) GetapiSetting::get('call_log_days', 90);
             if ($days <= 0) {
                 // 0 = 永久保留，不清理
-                $redis->setex($lockKey, 3600, '1');
+                cache($lockKey, '1', 3600);
                 return;
             }
 
@@ -57,7 +56,7 @@ class GetapiLog extends Model
                 })
                 ->delete();
 
-            $redis->setex($lockKey, 86400, '1');
+            cache($lockKey, '1', 86400);
 
             if ($deleted > 0) {
                 \think\facade\Log::info("getapi log cleanup: deleted {$deleted} records older than {$days} days");

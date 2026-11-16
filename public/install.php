@@ -194,6 +194,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
                 }
             }
 
+            // 生成随机会员Token加密key写入 config/token.php（替换占位符）
+            $tokenFile = CONFIG_PATH . 'token.php';
+            if (is_file($tokenFile)) {
+                $tokenSrc = file_get_contents($tokenFile);
+                if (strpos($tokenSrc, 'CHANGE_ME_token_key') !== false) {
+                    $tokenSrc = str_replace('CHANGE_ME_token_key', random_alnum(32), $tokenSrc);
+                    @file_put_contents($tokenFile, $tokenSrc);
+                }
+            }
+
             // 导入运行时基础数据（默认会员组 + 网关设置骨架）
             $defaultsFile = DATA_PATH . 'install_runtime_defaults.php';
             if (!is_file($defaultsFile)) {
@@ -207,6 +217,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
                 if ($row['name'] === 'wcpython_url') { $row['value'] = rtrim($upHost, '/'); }
                 if ($row['name'] === 'wcpython_appkey' && $upKey !== '') { $row['value'] = $upKey; }
                 insert_row($pdo, $prefix . 'getapi_setting', $row);
+            }
+            // 缓存配方表（后台「缓存更新」重建与前台缓存自愈依赖）
+            if (!empty($defaults['cache'])) {
+                foreach ($defaults['cache'] as $row) {
+                    insert_row($pdo, $prefix . 'cache', $row);
+                }
             }
 
             // 站点域名（web_site_xtym/web_site_apiym）保持为空，由管理员安装后在后台自行配置；

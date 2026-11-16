@@ -16,21 +16,27 @@
 return [
     // 复合缓存类型
     'type'     => 'complex',
-    'key'   => 'i3d6o32wo8fvs1fvdpwens', // i3d6o32wo8fvs1fvdpwens
+    'key'   => 'CHANGE_ME_token_key', // Token加密key（安装器自动替换为随机值）
     'hashalgo' => 'ripemd160', // 加密方式
     'expire'   => 0,
-    // 默认使用的缓存
+    // 默认使用的驱动：本地文件（开箱即用，无需 Redis）
+    // 如需 Redis：把 default.type 改为 'redis'
     'default'  => [
-        'type'   => 'redis', // 驱动方式
-        'select' => 2, // 使用 db2，与其他项目隔离
+        'type'   => 'file', // 驱动方式
     ],
-    // redis缓存
+    // 文件驱动（默认）
+    'file'     => [
+        'type'   => 'file',
+        'path'   => '', // 存储目录（默认 runtime/token）
+        'expire' => 0,
+    ],
+    // redis驱动（可选：站长自行启用，多站点共用 Redis 时 select 务必各自唯一）
     'redis'    => [
         'type'     => 'redis',
         'host'     => '127.0.0.1',
         'port'     => 6379,
         'password' => '',
-        'select'      => 2, // db2，避免与 composite/PHP-code、web/Wccms 项目冲突
+        'select'      => 0,
         'expire'   => 0,
     ],
 ];

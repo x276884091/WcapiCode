@@ -76,12 +76,20 @@ class General extends Command {
 		echo PHP_EOL;
 	}
 
-	// 网关异步队列专用 Redis 连接（db2，与 GatewayService::getQueueRedis 同库）
+	// 网关队列专用 Redis 连接（库编号取 config/cache.php redis.select，与 GatewayService::getQueueRedis 同库）
+	// 未启用 Redis 缓存时返回 null，相关任务自动跳过
 	protected function getRedis() {
+		$type = (string) config('cache.type');
+		if ($type === 'complex') {
+			$type = (string) config('cache.default.type');
+		}
+		if ($type !== 'redis' || !extension_loaded('redis')) {
+			return null;
+		}
 		try {
 			$r = new \Redis();
 			$r->connect('127.0.0.1', 6379);
-			$r->select(2);
+			$r->select((int) config('cache.redis.select'));
 			return $r;
 		} catch (\Exception $e) {
 			\think\facade\Log::error('General 定时任务 Redis 连接失败：' . $e->getMessage());

@@ -215,6 +215,16 @@ class Redis extends Driver
 
         $this->writeTimes++;
 
+        // 配置了缓存前缀时按前缀删除本站键，避免 flushDB 清空整库、
+        // 误删同一 Redis 库中其他站点的缓存（多站点共用 Redis 时务必配置各自唯一前缀）
+        if (!empty($this->options['prefix']) && $this->handler instanceof \Redis) {
+            $keys = $this->handler->keys($this->options['prefix'] . '*');
+            if (!empty($keys)) {
+                $this->handler->del($keys);
+            }
+            return true;
+        }
+
         return $this->handler->flushDB();
     }
 

@@ -19,13 +19,14 @@ return [
     'var_session_id' => '',
     // SESSION 前缀
     'prefix'         => 'wcapicode_',
-    // 驱动方式 支持redis memcache memcached
-    'type'           => 'redis',
-    // Redis 连接配置
+    // 驱动方式：留空使用 PHP 原生文件会话（开箱即用，无需 Redis）
+    // 如需 Redis 会话：type 改 'redis' 并配置下方 host/port/select（select 须与缓存库不同）
+    'type'           => '',
+    // Redis 连接配置（仅 type=redis 时生效）
     'host'           => '127.0.0.1',
     'port'           => 6379,
     'password'       => '',
-    'select'         => 3, // Redis 库编号（与 cache 库分开，避免缓存清理误删会话）
+    'select'         => 1, // Redis 库编号（与 cache 库分开，避免缓存清理误删会话）
     'expire'         => 259200, // 72小时
     'timeout'        => 0,
     'persistent'     => true,
