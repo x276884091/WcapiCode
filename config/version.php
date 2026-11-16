@@ -16,6 +16,6 @@
 return [
     "wccms_name"    => "WcapiCode", //产品名称
     20261117, //产品更新日期
-    "wccms_version" => "1.0.0", //产品版本号
+    "wccms_version" => "1.0.1", //产品版本号
     "wccms_release" => "20261117", //静态资源缓存刷新标识
 ];
