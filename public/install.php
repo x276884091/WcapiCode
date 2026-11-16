@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
     $dbUser  = trim(post('db_user'));
     $dbPass  = post('db_pass');
     $prefix  = 'yzn_'; // 固定前缀（种子与代码硬编码依赖）
-    $adUser  = trim(post('ad_user'));
+    $adUser  = 'admin'; // 后台超管账号固定为 admin，不允许修改（用户要求）；密码由安装者自设
     $adPass  = post('ad_pass');
     $adPass2 = post('ad_pass2');
     $adNick  = trim(post('ad_nick')) ?: $adUser;
@@ -144,8 +144,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
 
     if (!$envOk) {
         $error = '环境检查未通过，请先修复上述红色项。';
-    } elseif ($dbName === '' || $dbUser === '' || $adUser === '' || $adPass === '') {
-        $error = '数据库名、数据库用户名、管理员账号、管理员密码均为必填。';
+    } elseif ($dbName === '' || $dbUser === '' || $adPass === '') {
+        $error = '数据库名、数据库用户名、管理员密码均为必填。';
     } elseif (strlen($adPass) < 6) {
         $error = '管理员密码至少 6 位。';
     } elseif ($adPass !== $adPass2) {
@@ -229,6 +229,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
                 foreach ($defaults['menu'] as $row) {
                     insert_row($pdo, $prefix . 'menu', $row);
                 }
+            }
+
+            // 默认会员两户（用户要求）：id=1 admin/123456、id=2 ceshi001/ceshi001，point=100
+            // 密码方案与会员登录校验一致：md5(trim(密码).encrypt)；groupid=2 默认会员组、status=1 正常
+            // 初始密码为公开默认值，安装完成后请提醒站长尽快修改
+            foreach ([1 => ['admin', '123456'], 2 => ['ceshi001', 'ceshi001']] as $mid => $mu) {
+                $mExist = $pdo->query("SELECT id FROM `{$prefix}member` WHERE id={$mid}")->fetch();
+                if ($mExist) {
+                    continue; // 重装/已有会员不覆盖
+                }
+                $mSalt = random_alnum(6);
+                $stmt = $pdo->prepare("INSERT INTO `{$prefix}member` (id, username, nickname, password, encrypt, groupid, status, point, reg_time, email) VALUES (?,?,?,?,?,2,1,100,?,'')");
+                $stmt->execute([$mid, $mu[0], $mu[0], md5(trim($mu[1]) . $mSalt), $mSalt, time()]);
             }
 
             // 站点域名（web_site_xtym/web_site_apiym）保持为空，由管理员安装后在后台自行配置；
@@ -326,7 +339,8 @@ code{background:#f5f5f5;padding:2px 6px;border-radius:4px;font-size:13px}
       <?php if ($okMsg): ?>
         <div class="msg ok"><?php echo htmlspecialchars($okMsg); ?><br>
         后台地址：<a href="<?= htmlspecialchars($adminUrl) ?>"><?= htmlspecialchars($adminUrl) ?></a><br>
-        管理员账号：<b><?php echo htmlspecialchars($adUser ?? ''); ?></b><br>
+        管理员账号：<b><?php echo htmlspecialchars($adUser ?? ''); ?></b>（固定，不可修改）<br>
+        默认会员：<b>admin / 123456</b>、<b>ceshi001 / ceshi001</b>（point=100），登录后请尽快修改密码。<br>
         <b>请立即删除 <code>public/install.php</code>，并牢记你的管理员密码。</b></div>
       <?php else: ?>
 
@@ -351,7 +365,7 @@ code{background:#f5f5f5;padding:2px 6px;border-radius:4px;font-size:13px}
         <div class="grp">
           <h2>② 超级管理员</h2>
           <div class="row">
-            <div class="field"><label>管理员账号 *</label><input name="ad_user" value="admin"></div>
+            <div class="field"><label>管理员账号</label><input name="ad_user" value="admin" readonly style="background:#f2f2f2;color:#888;" title="固定为 admin，不允许修改"></div>
             <div class="field"><label>昵称</label><input name="ad_nick" placeholder="默认与账号相同"></div>
           </div>
           <div class="row">
