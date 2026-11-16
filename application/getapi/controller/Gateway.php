@@ -31,33 +31,52 @@ class Gateway extends ApiController
      */
     public function call()
     {
-        $jkMark = $this->request->param('api', '');
-        if (!$jkMark) {
-            return ApiResponse::make(40001, '缺少接口标识', null);
-        }
+        // 【D4 修复】体积闸必须在 param()/post() 之前：param() 会触发 body 解析
+        // （php://input 常驻 + json_decode + trim/strip_tags/htmlspecialchars 过滤链，
+        // 约 4 份 body 拷贝），大 body 在解析阶段就会打穿 memory_limit，后置闸门没机会执行
+        $cap = self::uploadCapBytes();
+        $postMax = self::iniBytes('post_max_size');
+        $contentLength = isset($_SERVER['CONTENT_LENGTH']) ? (int) $_SERVER['CONTENT_LENGTH'] : 0;
+        $contentType = isset($_SERVER['CONTENT_TYPE']) ? $_SERVER['CONTENT_TYPE'] : '';
+        $isJson = stripos($contentType, 'json') !== false;
 
         // D2 判别：请求体超过 post_max_size 时 PHP 会整体丢弃 $_POST/$_FILES，
         // 若不在此拦截会误报「缺少 input_file 参数」误导调用方
-        $postMax = self::iniBytes('post_max_size');
-        $contentLength = isset($_SERVER['CONTENT_LENGTH']) ? (int) $_SERVER['CONTENT_LENGTH'] : 0;
         if ($postMax > 0 && $contentLength > $postMax && empty($_POST) && empty($_FILES)) {
             return ApiResponse::make(40002, '请求体超过站点接收上限（当前 ' . round($postMax / 1048576) . 'MB），请减小文件后重试', null);
+        }
+
+        // 原始 body 闸（不解析 body，只看 CONTENT_LENGTH）：
+        // JSON 通道独立闸 cap/2：解析链峰值≈ 4×body ≈ 16/3×文件，比 multipart 放大更狠，
+        // 取 cap/2（=memory/12）留足框架余量；环境调大后自适应，超大文件引导走 multipart
+        // 非 JSON 闸 cap*4/3：multipart 合法最大 body≈cap，此闸只拦明显超量请求，
+        // 精确拦截由后续 getSize()/解码长度校验完成
+        if ($cap > 0 && $contentLength > 0) {
+            if ($isJson) {
+                $jsonFileMax = intdiv($cap, 2);
+                if ($contentLength > intdiv($jsonFileMax * 4, 3) + 1048576) {
+                    return ApiResponse::make(40002, '文件超过网关接收上限（JSON 通道当前约 ' . round($jsonFileMax / 1048576) . 'MB），请减小文件或改用 multipart/form-data 上传', null);
+                }
+            } elseif ($contentLength > intdiv($cap * 4, 3) + 1048576) {
+                return ApiResponse::make(40002, '文件超过网关接收上限（当前约 ' . round($cap / 1048576) . 'MB），请减小文件后重试', null);
+            }
+        }
+
+        $jkMark = $this->request->param('api', '');
+        if (!$jkMark) {
+            return ApiResponse::make(40001, '缺少接口标识', null);
         }
 
         // 合并 GET + POST 参数，剔除 URL 重写产生的 s 参数和路由变量 api（不参与验签）
         $params = array_merge($this->request->get(), $this->request->post());
         unset($params['s'], $params['api']);
 
-        // 网关硬上限：动态取 min(post_max_size, upload_max_filesize, memory_limit/6)，
-        // 环境调大后自适应；/6 对应文件→base64→data URI→JSON body 约 5 份拷贝 + 框架开销，
-        // 超限在入口可读拒绝（不计费不写日志），避免打穿 memory_limit 造成 502 + 扣费无痕
-        $cap = self::uploadCapBytes();
-
-        // JSON 通道：fileupload 直接传 input_file（data URI）时同样预校验解码后体积
+        // JSON 通道精确校验：fileupload 直传 input_file（data URI）时按解码后体积比对 cap/2
+        //（与上方原始 body 闸同口径，兜住 CONTENT_LENGTH 缺失/不准的场景）
         if ($jkMark === 'fileupload' && $cap > 0
             && isset($params['input_file']) && is_string($params['input_file'])
-            && intdiv(strlen($params['input_file']) * 3, 4) > $cap) {
-            return ApiResponse::make(40002, '文件超过网关接收上限（当前约 ' . round($cap / 1048576) . 'MB），请减小文件后重试', null);
+            && intdiv(strlen($params['input_file']) * 3, 4) > intdiv($cap, 2)) {
+            return ApiResponse::make(40002, '文件超过网关接收上限（JSON 通道当前约 ' . round(intdiv($cap, 2) / 1048576) . 'MB），请减小文件或改用 multipart/form-data 上传', null);
         }
 
         // 文件上传处理：将 $_FILES 中的文件读取并 base64 编码注入 $params
@@ -120,6 +139,8 @@ class Gateway extends ApiController
     /**
      * 网关上传硬上限（字节）：min(post_max_size, upload_max_filesize, memory_limit/6)
      * 逐项跳过不限制（-1）的配置；全部不限制时返回 0（不设限）
+     * /6 对应 multipart 链路文件→base64→data URI→JSON body 约 5 份拷贝 + 框架开销；
+     * JSON 通道另有独立闸 cap/2（解析链放大更狠，见 call() 内注释）
      */
     private static function uploadCapBytes()
     {

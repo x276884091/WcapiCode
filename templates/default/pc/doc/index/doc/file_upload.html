@@ -11,9 +11,9 @@
 <table>
     <tr><th>参数</th><th>必填</th><th>说明</th></tr>
     <tr><td><code class="inline">input_file</code></td><td>是</td><td>文件内容，<b>Base64 data URI 格式，必须以 <code class="inline">data:</code> 开头</b>，如 <code class="inline">data:application/pdf;base64,JVBERi0x...</code>；MIME 与扩展名由后端自动解析，仅受理白名单内文件类型</td></tr>
-    <tr><td><code class="inline">reset</code></td><td>否</td><td><code class="inline">0</code>（默认）启用 MD5 去重；<code class="inline">1</code> 强制重新上传</td></tr>
 </table>
 <p>也支持 <code class="inline">multipart/form-data</code>：表单字段 <code class="inline">input_file</code> 直接携带文件（如 <code class="inline">curl -F "input_file=@input.pdf"</code>），网关自动转为 data URI。</p>
+<p>体积提示：JSON 通道（直传 <code class="inline">input_file</code>）的网关接收上限约为 multipart 通道的一半，<b>大文件请优先使用 multipart/form-data</b>；超限时返回 <code class="inline">40002</code> 并在 desc 中给出当前上限与改用建议。</p>
 <p>响应 <code class="inline">data</code>：</p>
 <table>
     <tr><th>字段</th><th>说明</th></tr>
@@ -24,7 +24,7 @@
 </table>
 <ul class="doc-list">
     <li><b>异步转存</b>：接口立即返回 file_id，须轮询状态接口确认 <code class="inline">finish</code> 后才能用于业务接口；账号未配置远程存储凭证时提交直接返回 <code class="inline">40002</code>，desc 给出提示；</li>
-    <li><b>MD5 去重</b>：同一账号上传内容相同的文件，直接返回已有记录的 file_id（不重复转存）；</li>
+    <li><b>MD5 去重</b>：同一账号上传内容相同的文件，自动复用已有记录并返回当前状态（不重复转存）；后端会校验远程文件真实存在，被清理的失效记录自动删除重传（file_id 与链接不变）；</li>
     <li><b>大小上限</b>（按扩展名归类）：图像 10MB、文档 50MB、音频 50MB、视频 100MB、其他 20MB；超限或类型不在白名单返回 <code class="inline">40002</code>。</li>
 </ul>
 <p>curl 示例：</p>
