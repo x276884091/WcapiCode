@@ -68,6 +68,7 @@ Thumbs.db
 *.tar.gz
 *.tar
 *.zip
+!updates/*.zip
 
 # -------- 数据库导出 / 备份（白名单：模块安装 SQL 与安装包 SQL 属功能代码，入库） --------
 *.sql
