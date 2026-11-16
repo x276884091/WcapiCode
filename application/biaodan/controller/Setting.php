@@ -1,6 +1,6 @@
 <?php
 /*
-本模块版权所有：网程科技（http://www.phpwc.com），QQ：276884091，微信：16638312565
+版权所有：网程科技（http://www.phpwc.com/）
 */
 
 namespace app\biaodan\controller;
@@ -37,5 +37,5 @@ class Setting extends Adminbase {
 }
 
 /*
-@版权所有：网程科技（http://www.phpwc.com），QQ：276884091，微信：16638312565
+@版权所有：网程科技（http://www.phpwc.com/）
 */

@@ -17,7 +17,7 @@ class WeChat {
 		$wechat = new \WeChat\Script($wxgzhset);
 		// 执行操作
 		$wxjs_ticket = $wechat->getTicket('jsapi',$appid);
-		//$wxjs_url = "https://pay.phpwc.com/";
+		//$wxjs_url = "https://pay.example.com/";
 		$request = Request::instance();
 		$wxjs_url = $request->url(true);
 		$wxjs_set = $wechat->getJsSign($wxjs_url, $appid, $wxjs_ticket,'');

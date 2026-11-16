@@ -1,8 +1,8 @@
 <?php
 /*
 队列消息通知消费端
-cd /www/wwwroot/api.phpwc.com
-/www/server/php/72/bin/php think MsgNotification
+cd /www/wwwroot/你的站点目录
+/www/server/php/74/bin/php think MsgNotification
 
 说明：
   - 消费 yzn_msg_notification 队列，status=0 待发送 → 1 成功 / 4 跳过（数据损坏或无收件人）/ 7 失败（SMTP/微信异常，不再重试）

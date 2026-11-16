@@ -1,7 +1,7 @@
 <?php
 use GuzzleHttp\Client;
 /*
-版权所有：@网程科技（http://www.phpwc.com），QQ：276884091，微信：16638312565
+版权所有：网程科技（http://www.phpwc.com/）
 */
 
 // 加载拆分后的全局函数文件（保持全局可调用）
@@ -182,7 +182,7 @@ function basics_overall() {
 
 /*
 生成动态二维码
-$scsjs = getQrcode(http://pay.phpwc.com);
+$scsjs = getQrcode(http://pay.example.com);
 */
 function getQrcode($url,$size='8'){
 	header('content-type:image/png');

@@ -1,8 +1,8 @@
 <?php
 /*
 通用计划任务-每小时执行
-cd /www/wwwroot/api.phpwc.com
-/www/server/php/72/bin/php think General
+cd /www/wwwroot/你的站点目录
+/www/server/php/74/bin/php think General
 
 */
 

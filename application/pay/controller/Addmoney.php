@@ -1,7 +1,7 @@
 <?php
 
 /*
-本模块版权所有：@网程科技（http://www.phpwc.com），QQ：276884091，微信：16638312565
+版权所有：网程科技（http://www.phpwc.com/）
 */
 
 namespace app\pay\controller;
@@ -16,7 +16,7 @@ class Addmoney extends Cmsbase {
 	protected $noNeedRight = []; //无需鉴权
 	
 	// 充值点数
-	// https://pay.phpwc.com//pay/addmoney/pay?uid=1
+	// https://pay.example.com//pay/addmoney/pay?uid=1
 	public function pay() {
 		$_G = input(); 
 		$_P = $this->request->post(); //获取表单参数

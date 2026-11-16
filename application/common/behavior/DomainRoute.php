@@ -7,7 +7,7 @@ use think\facade\Request;
  * 智能域名路由行为（双域名模式）
  *
  * 主域名（web_site_xtym）：www.phpwc.com — 页面访问（SEO、文档、会员中心等）
- * API域名（web_site_apiym）：api.phpwc.com — API 接口调用（/api/*、/mcp）
+ * API域名（web_site_apiym）：你的API域名 — API 接口调用（/api/*、/mcp）
  *
  * 规则：
  * 1. API 端点请求（/api/*、/mcp）→ 必须在 API 域名，否则 301 到 API 域名

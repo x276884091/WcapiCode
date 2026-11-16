@@ -94,7 +94,7 @@ CREATE TABLE `yzn_wechatgzh_menu` (
 --   serialize(array(
 --     'appid'           => '',          // 安装后在公众号后台配置
 --     'appsecret'       => '', // 安装后在公众号后台配置
---     'serve_url'       => 'https://pay.phpwc.com/wechatgzh/serve', // 37 字节
+--     'serve_url'       => '',           // 安装后按本站域名配置
 --     'token'           => '',           // 安装后在公众号后台配置
 --     'encodingaeskey'  => '', // 安装后在公众号后台配置
 --     'subscribe_reply' => '感谢关注本平台公众号！',       // utf-8 33 字节
@@ -105,7 +105,7 @@ INSERT INTO `yzn_module`
   (`module`, `name`, `sign`, `iscore`, `version`, `setting`, `create_time`, `update_time`, `listorder`, `status`)
 VALUES
   ('wechatgzh', '公众号管理', 'wechatgzh1000000000000000000000000', 0, '1.0.0',
-   'a:6:{s:5:"appid";s:0:"";s:9:"appsecret";s:0:"";s:9:"serve_url";s:37:"https://pay.phpwc.com/wechatgzh/serve";s:5:"token";s:0:"";s:14:"encodingaeskey";s:0:"";s:15:"subscribe_reply";s:33:"感谢关注本平台公众号！";}',
+   'a:6:{s:5:"appid";s:0:"";s:9:"appsecret";s:0:"";s:9:"serve_url";s:0:"";s:5:"token";s:0:"";s:14:"encodingaeskey";s:0:"";s:15:"subscribe_reply";s:33:"感谢关注本平台公众号！";}',
    UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), 0, 1);
 
 -- ============================

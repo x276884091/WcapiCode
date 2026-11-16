@@ -1,8 +1,8 @@
 <?php
 /*
 点数不足预警检测（生产端）
-cd /www/wwwroot/api.phpwc.com
-/www/server/php/72/bin/php think DianshuTZ
+cd /www/wwwroot/你的站点目录
+/www/server/php/74/bin/php think DianshuTZ
 
 业务口径：
   1. 每用户自设阈值 member_ext.point_yjz（DECIMAL(12,4)，与 member.point 同单位，0=不预警）；

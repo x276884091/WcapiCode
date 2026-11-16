@@ -2,7 +2,7 @@
 /**
  * pay 模块默认配置
  * 字段说明：
- *   epay_domain       -> 支付网关域名（如 https://pay.phpwc.com）
+ *   epay_domain       -> 支付网关域名（如 https://pay.example.com）
  *   epay_pid          -> 商户PID
  *   epay_key          -> 商户密钥
  *   epay_type         -> 接口类型（mapi/api）
@@ -11,8 +11,8 @@
  *   sy_proportion     -> 充值返佣比例（百分比 %）
  */
 return array(
-    'epay_domain'      => 'https://pay.phpwc.com',
-    'epay_pid'         => '1',
+    'epay_domain'      => '',
+    'epay_pid'         => '',
     'epay_key'         => '',
     'epay_type'        => 'mapi',
     'support_paytypes' => 'alipay,wxpay',

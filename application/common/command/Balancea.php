@@ -2,7 +2,7 @@
 
 /*
 #!/bin/bash
-cd /www/wwwroot/pay.phpwc.com
+cd /www/wwwroot/pay.example.com
 php think Balancea
 
 调度建议：每天 00:30 执行一次（或按业务窗口）

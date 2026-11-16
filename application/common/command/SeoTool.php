@@ -1,10 +1,10 @@
 <?php
 /*
 SEO工具合集
-cd /www/wwwroot/api.phpwc.com
-/www/server/php/72/bin/php think SeoTool push      # 百度/必应URL推送
-/www/server/php/72/bin/php think SeoTool build     # 生成sitemap.xml/rss.xml/llms-full.txt
-/www/server/php/72/bin/php think SeoTool all       # 全部执行
+cd /www/wwwroot/你的站点目录
+/www/server/php/74/bin/php think SeoTool push      # 百度/必应URL推送
+/www/server/php/74/bin/php think SeoTool build     # 生成sitemap.xml/rss.xml/llms-full.txt
+/www/server/php/74/bin/php think SeoTool all       # 全部执行
 */
 namespace app\common\command;
 

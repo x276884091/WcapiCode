@@ -3,7 +3,7 @@
 自动同步网程API接口计划任务
 按后台 /getapi/setting/index 的「接口自动同步设置」构造同步动作，与手动同步共用 ProductSyncService。
 
-cd /www/wwwroot/api.phpwc.com
+cd /www/wwwroot/你的站点目录
 /www/server/php/74/bin/php think WcapiSync auto         # 计划任务：按配置勾选执行（sync_cron_open=0 时跳过）
 /www/server/php/74/bin/php think WcapiSync category     # 手动：仅同步接口分类
 /www/server/php/74/bin/php think WcapiSync group        # 手动：仅同步接口关联组

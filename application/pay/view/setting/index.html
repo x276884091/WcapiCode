@@ -46,12 +46,12 @@
                     <!-- 选项卡2：支付参数配置 -->
                     <div class="layui-tab-item">
                         <fieldset class="layui-elem-field layui-field-title">
-                            <legend>易支付网关配置（推荐：<a class="color: #1e9fff;" href="https://pay.phpwc.com" target="_blank">https://pay.phpwc.com</a>）</legend>
+                            <legend>易支付网关配置</legend>
                         </fieldset>
                         <div class="layui-form-item">
                             <label class="layui-form-label">接口域名</label>
                             <div class="layui-input-block">
-                                <input type="text" name="setting[epay_domain]" lay-verify="required" placeholder="如 https://pay.phpwc.com" autocomplete="off" class="layui-input" value="{$setting.epay_domain}">
+                                <input type="text" name="setting[epay_domain]" lay-verify="required" placeholder="如 https://pay.example.com" autocomplete="off" class="layui-input" value="{$setting.epay_domain}">
                                 <div class="layui-form-mid layui-word-aux">支付网关根地址，末尾无需 /</div>
                             </div>
                         </div>

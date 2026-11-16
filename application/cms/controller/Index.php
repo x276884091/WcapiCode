@@ -3,7 +3,7 @@
 // | Wccms [ 网程CMS ]
 // +----------------------------------------------------------------------
 // | Copyright (c) 2025 网程科技 http://www.phpwc.com
-// | Author: 网程科技 <276884091@qq.com> 商用请联系获得授权，侵权必究。
+// | Author: 网程科技（http://www.phpwc.com/）
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
@@ -961,7 +961,7 @@ class Index extends Cmsbase {
 	
 	// 平台客服
     public function ptkf(){
-		// https://pay.phpwc.com/cms/index/ptkf
+		// https://pay.example.com/cms/index/ptkf
         $page = $this->request->param('page/d', 1);
         $seo  = seo('', '联系客服', '联系网程客服团队，获取微信客服、QQ客服、电话客服等多种联系方式，为您提供专业的技术支持与服务。');
         $this->assign([

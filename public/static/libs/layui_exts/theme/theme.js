@@ -428,7 +428,7 @@ layui.define(["jquery", "layer"], function (exports) {
                     '<div class="more-menu-list">\n' +
                     '<a class="more-menu-item" href="https://www.kancloud.cn/ken678/yzncms" target="_blank"><i class="layui-icon layui-icon-read"></i>开发文档</a>\n' +
                     '<a class="more-menu-item" href="https://gitee.com/ken678/YZNCMS" target="_blank"><i class="layui-icon layui-icon-fonts-code"></i>开源地址</a>\n' +
-                    '<a class="more-menu-item" href="https://blog.phpwc.cn/" target="_blank"><i class="iconfont icon-lianjie"></i>官方博客</a>\n' +
+                    '<a class="more-menu-item" href="https://www.phpwc.cn/" target="_blank"><i class="iconfont icon-lianjie"></i>官方博客</a>\n' +
                     '</div>' +
                     '</div>';
                 layer.open({

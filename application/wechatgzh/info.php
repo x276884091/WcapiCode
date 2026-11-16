@@ -12,7 +12,7 @@ return array(
     // 作者地址
     'authorsite'  => 'http://www.phpwc.cn',
     // 作者邮箱
-    'authoremail' => '276884091@qq.com',
+    'authoremail' => '',
     // 版本号
     'version'     => '1.0.0',
     // 适配最低 wccms 版本
