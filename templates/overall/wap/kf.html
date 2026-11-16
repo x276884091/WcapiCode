@@ -1,0 +1,122 @@
+﻿<link rel="stylesheet" href="__STATIC__/myjscss/kefu/css/jdc-side-panel.css">
+<style>
+.mod_hang_qrcode_btn {
+	font-size: 42px;
+}
+</style>
+<!--在线客服-->
+<div class="jdc-side" style="display:block;background: #fff;right:8px;bottom:30%;">
+	<div class="layui-form">
+		{if config('web_site_zdyh5kfurl')}
+		<div title="点我联系在线客服" class="mod_hang_qrcode jdc_feedback_qrcode">
+			<a href="{:config('web_site_zdyh5kfurl')}">
+			<div class="mod_hang_qrcode_btn">
+				<img src="__STATIC__/myjscss/kefu/images/wykf.png" height="40" width="40" alt="在线客服" />
+			</div>
+			</a>
+		</div>
+		{/if}
+		{if config('web_site_qrcode')}
+		<div title="点我联系微信" class="mod_hang_qrcode jdc_feedback_qrcode">
+			<a id="tcu_a">
+				<div class="mod_hang_qrcode_btn">
+					<img style="" src="__STATIC__/myjscss/kefu/images/wxkf.png" height="40" width="40" alt="微信客服" />
+				</div>
+			</a>
+		</div>
+		<div id="tcn_a" style="display:none;">
+			<div class="layui-card">
+			  <div class="layui-card-header">长按识别二维码加好友</div>
+			  <div class="layui-card-body">
+				<img class="ewm fr" src="{:config('web_site_qrcode')}" height="250" width="250" />
+			  </div>
+			</div>
+		</div>
+		{/if}
+		
+		{if config('web_site_qq')}
+		<div title="点我联系QQ" class="mod_hang_qrcode jdc_feedback_qrcode">
+			<a id="tcu_b">
+				<div class="mod_hang_qrcode_btn">
+					<img style="" src="__STATIC__/myjscss/kefu/images/qqkf.png" height="40" width="40" alt="QQ客服" />
+				</div>
+			</a>
+		</div>
+		<div id="tcn_b" style="display:none;">
+			<div class="layui-card">
+			  <div class="layui-card-header">请添加为QQ好友</div>
+			  <div class="layui-card-body">
+				<form class="layui-form" method="post">
+				<div class="layui-form-item">
+					<label class="layui-form-label">客服QQ号</label>
+					<div class="layui-input-inline" style= "width:230px">
+						<input class="layui-input" type="text" value="{:config('web_site_qq')}" style="background-color: #f6f6f6" disabled="true">
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">技术QQ号</label>
+					<div class="layui-input-inline" style= "width:230px">
+						<input class="layui-input" type="text" value="{:config('web_site_bqq')}" style="background-color: #f6f6f6" disabled="true">
+					</div>
+				</div>
+				{if config('web_site_qqqun')}
+				<div class="layui-form-item">
+					<label class="layui-form-label">客户QQ群</label>
+					<div class="layui-input-inline" style= "width:230px">
+						<input class="layui-input" type="text" value="{:config('web_site_qqqun')}" style="background-color: #f6f6f6" disabled="true">
+					</div>
+					<!-- <div class="layui-form-mid layui-word-aux">
+						<a style="color: #1e9fff !important;" href="{:config('web_site_qunurl')}" target="_blank" title="QQ群">一键加群</a>
+					</div> -->
+				</div>
+				{/if}
+				</form>
+			  </div>
+			</div>
+		</div>
+		{/if}
+	</div>
+</div>
+<!--在线客服-->
+
+<script>
+// 多事件弹窗
+function commonClickHandler(elementId, contentId) {
+    $('#' + elementId).click(function() {
+        layer.open({
+            type: 1,//弹窗类型
+            anim: 2,//动画效果
+            title: false,//不显示标题
+            closeBtn: 2,//关闭按钮(0=不显示，1/2=显示)
+            shade: 0,//遮罩透明度（0~0.9）
+            shadeClose: false,
+            //捕获的元素，注意：最好该指定的元素要存放在body最外层，否则可能被其它的相对元素所影响
+            content: $('#' + contentId),
+            // 弹出框消失后回调
+            end: function() {
+                $("#" + contentId).css('display', 'none');
+            },
+            // 点击关闭按钮回调
+            cancel: function() {
+                $("#" + contentId).css('display', 'none');
+            }
+        });
+    });
+}
+// 绑定事件处理函数到特定的点击元素上
+commonClickHandler('tcu_a', 'tcn_a');
+commonClickHandler('tcu_b', 'tcn_b');
+commonClickHandler('tcu_c', 'tcn_c');
+commonClickHandler('tcu_d', 'tcn_d');
+// 如果有更多的点击元素，可以继续调用 commonClickHandler 函数绑定事件
+</script>
+<script>
+$("#kfurl").click(function(){
+	layer.open({
+		type: 2,
+		title: "在线客服",
+		area: ['1000px', '800px'],
+		content: "{:config('web_site_zdyh5kfurl')}" //这里content是一个普通的String
+	});
+});
+</script>

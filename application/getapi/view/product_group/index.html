@@ -1,0 +1,49 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">接口组管理</div>
+    <div class="layui-card-body">
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="nameTpl">
+    <a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" title="编辑接口组">{{d.name}}</a>
+</script>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("products")}?id={{ d.id }}' class="layui-btn layui-btn-normal layui-btn-xs" title="查看组内接口">查看接口</a>
+    <a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" title="编辑接口组">编辑</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('add')}",
+        delete_url: "{:url('del')}",
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh', 'add', 'delete'],
+        url: '{:url("index")}',
+        cols: [
+            [
+                { type: 'checkbox' },
+                { field: 'id', title: 'ID', width: 70 },
+                { field: 'name', title: '接口名称组', templet: '#nameTpl' },
+                { field: 'product_count', width: 100, title: '接口数(个)' },
+                { field: 'product_ids', title: '关联接口标识' },
+                { fixed: 'right', width: 230, title: '操作', templet: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+});
+</script>
+{/block}

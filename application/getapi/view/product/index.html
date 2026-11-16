@@ -1,0 +1,170 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">接口列表</div>
+    <div class="layui-card-body">
+        <div class="layui-form layui-col-space10" style="margin-bottom:5px;">
+            <div class="layui-inline">
+                <select id="filterCategory">
+                    <option value="">分类</option>
+                    {volist name="categoryList" id="cat"}
+                    <option value="{$cat.id}">{$cat.name}</option>
+                    {/volist}
+                </select>
+            </div>
+            <div class="layui-inline">
+                <select id="filterStatus">
+                    <option value="">状态</option>
+                    <option value="1">已上架</option>
+                    <option value="0">已下架</option>
+                </select>
+            </div>
+            <div class="layui-inline">
+                <select id="filterPriceMode">
+                    <option value="">计费模式</option>
+                    <option value="per_call">按次数</option>
+                    <option value="per_upstream_cost">按用量</option>
+                    <option value="per_input_chars">按输入</option>
+                </select>
+            </div>
+            <div class="layui-inline">
+                <input type="text" id="filterKeyword" placeholder="接口名称 / 接口标识" autocomplete="off" class="layui-input" style="width:220px;">
+            </div>
+            <div class="layui-inline">
+                <button class="layui-btn" id="btnSearch"><i class="iconfont icon-search"></i> 搜索</button>
+                <button class="layui-btn layui-btn-primary" id="btnReset">重置</button>
+            </div>
+        </div>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="nameTpl">
+    <a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-width="1050" data-height="900" title="编辑接口">{{d.name}}</a>
+</script>
+<script type="text/html" id="statusTpl">
+{{# if(d.status == 1){ }}
+	<a data-open='{:url("status")}?ids={{ d.id }}&status=0' data-width="500" data-height="180" class="layui-btn layui-btn-xs" title="状态修改">已上架</a>
+{{#}else{}}
+	<a data-open='{:url("status")}?ids={{ d.id }}&status=1' data-width="500" data-height="180" class="layui-btn layui-btn-danger layui-btn-xs" title="状态修改">已下架</a>
+{{# }}}
+</script>
+<script type="text/html" id="freeTpl">
+{{# if(parseFloat(d.price) === 0){ }}
+    <span class="layui-badge layui-bg-green">免费</span>
+{{# } else { }}
+    <span class="layui-badge layui-bg-blue">付费</span>
+{{# } }}
+</script>
+<script type="text/html" id="hotTpl">
+{{# if(d.is_hot == 1){ }}
+    <span class="layui-badge">热门</span>
+{{# } else { }}
+    <span class="layui-badge layui-bg-gray">普通</span>
+{{# } }}
+</script>
+<script type="text/html" id="priceModeTpl">
+{{# if(d.price_mode == 'per_upstream_cost'){ }}
+    <span class="layui-badge layui-bg-orange">按用量</span>
+{{# } else if(d.price_mode == 'per_input_chars'){ }}
+    <span class="layui-badge layui-bg-cyan">按输入</span>
+{{# } else { }}
+    <span class="layui-badge layui-bg-blue">按次数</span>
+{{# } }}
+</script>
+<script type="text/html" id="priceTpl">
+{{# var v=parseFloat(d.price)||0; }}
+{{# if(d.price_mode === 'per_upstream_cost'){ }}
+{{# var mr=parseFloat(d.markup_ratio)||1; }}
+<a data-open='{:url("price")}?id={{ d.id }}' class="price-edit-link" title="点击配置价格">成本×{{ mr }}</a>
+{{# } else if(v<=0){ }}
+<a data-open='{:url("price")}?id={{ d.id }}' class="price-edit-link" style="color:#999;" title="点击配置价格">未设置</a>
+{{# } else { var s=v.toFixed(4); }}
+<a data-open='{:url("price")}?id={{ d.id }}' class="price-edit-link" title="点击配置价格">¥{{ s }}</a>
+{{# } }}
+</script>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-width="1050" data-height="900" title="编辑接口">查看/编辑</a>
+    <a data-open='{:url("docFields")}?id={{ d.id }}' class="layui-btn layui-btn-warm layui-btn-xs" data-width="1200" data-height="900" title="查看字段">查看字段</a>
+    <a href="/docs/api/{{ d.jk_mark }}" target="_blank" class="layui-btn layui-btn-normal layui-btn-xs" title="查看前端页面">前端URL</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'form'], function() {
+    var table = layui.yznTable;
+    var form  = layui.form;
+    var $     = layui.$;
+    form.render();
+
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('add')}",
+        delete_url: "{:url('del')}",
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: [
+            'refresh',
+        ],
+        url: '{:url("index")}',
+        cols: [
+            [
+                { type: 'checkbox' },
+                { field: 'id', title: 'ID', width: 70 },
+                { field: 'name', title: '接口名称', templet: '#nameTpl' },
+                { field: 'jk_mark', width: 160, title: '接口标识' },
+                { field: 'category_text', width: 160, title: '分类', search: false },
+                { field: 'price_mode', width: 95, title: '计费模式', templet: '#priceModeTpl' },
+                { field: 'price_display', width: 110, title: '销售价', templet: '#priceTpl' },
+                { field: 'status', width: 80, title: '状态', templet: '#statusTpl' },
+                //{ field: 'listorder', width: 70, title: '排序' },
+                { fixed: 'right', width: 235, title: '操作', templet: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+
+    // 收集筛选条件（全部键始终传递，空值后端忽略；避免 layui reload 深合并导致旧条件残留）
+    function buildWhere() {
+        var cat = $('#filterCategory').val();
+        var st  = $('#filterStatus').val();
+        var pm  = $('#filterPriceMode').val();
+        var kw  = $.trim($('#filterKeyword').val());
+        return {
+            category_id:  cat || '',
+            status: st || '',
+            price_mode: pm || '',
+            keyword: kw
+        };
+    }
+
+    // 搜索（yznTable 封装无 reload，须用原生 layui.table.reload）
+    $('#btnSearch').on('click', function() {
+        layui.table.reload('currentTable', { where: buildWhere(), page: { curr: 1 } });
+    });
+
+    // 重置
+    $('#btnReset').on('click', function() {
+        $('#filterCategory').val('');
+        $('#filterStatus').val('');
+        $('#filterPriceMode').val('');
+        $('#filterKeyword').val('');
+        form.render('select');
+        layui.table.reload('currentTable', { where: buildWhere(), page: { curr: 1 } });
+    });
+
+    // 回车搜索
+    $('#filterKeyword').on('keydown', function(e) {
+        if (e.keyCode === 13) $('#btnSearch').click();
+    });
+
+    // 价格列点击 → 弹窗打开价格配置页
+    $(document).on('click', '.price-edit-link', function(e) {
+        // data-open 属性由 yznTable 自动处理
+    });
+});
+</script>
+{/block}

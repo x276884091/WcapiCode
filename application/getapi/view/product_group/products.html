@@ -1,0 +1,44 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">接口组「{$group.name}」- 关联接口列表</div>
+    <div class="layui-card-body">
+        {if empty($products)}
+        <div style="text-align:center;color:#999;padding:40px 0;">该接口组暂无关联接口</div>
+        {else/}
+        <table class="layui-table">
+            <thead>
+                <tr>
+                    <th style="width:70px;">ID</th>
+                    <th>接口名称</th>
+                    <th style="width:150px;">接口标识</th>
+                    <th style="width:100px;">状态</th>
+                    <th style="width:200px;">前端URL</th>
+                </tr>
+            </thead>
+            <tbody>
+                {volist name="products" id="p"}
+                <tr>
+                    <td>{$p.id}</td>
+                    <td>{$p.name}</td>
+                    <td><code>{$p.jk_mark}</code></td>
+                    <td>
+                        {if $p.status == 1}
+                        <span class="layui-badge layui-bg-green">已上架</span>
+                        {else/}
+                        <span class="layui-badge layui-bg-gray">已下架</span>
+                        {/if}
+                    </td>
+                    <td><a href="/docs/api/{$p.jk_mark}" target="_blank" style="color:#1E9FFF;">/docs/api/{$p.jk_mark}</a></td>
+                </tr>
+                {/volist}
+            </tbody>
+        </table>
+        {/if}
+    </div>
+</div>
+<div style="margin-top:16px;">
+    <a href="{:url('index')}" class="layui-btn layui-btn-primary"><i class="fa fa-arrow-left"></i> 返回接口组列表</a>
+    <a data-open='{:url("edit")}?id={$group.id}' class="layui-btn"><i class="fa fa-edit"></i> 编辑接口组</a>
+</div>
+{/block}

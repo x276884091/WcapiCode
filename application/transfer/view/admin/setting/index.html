@@ -1,0 +1,306 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+<style type="text/css">
+/* 证书上传组件样式 */
+.cert-upload-wrap {
+    padding-top: 8px;
+}
+.cert-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.cert-input-row .layui-input {
+    flex: 1;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+}
+.cert-upload-btn,
+.cert-read-btn {
+    flex-shrink: 0;
+}
+.cert-file-input {
+    display: none;
+}
+</style>
+
+<div class="layui-card">
+<div class="layui-card-body">
+<form class="layui-form" method="post">
+
+<div class="layui-tab layui-tab-brief">
+<ul class="layui-tab-title">
+	<li class="layui-this">微信配置</li>
+	<li>支付宝配置</li>
+</ul>
+
+<div class="layui-tab-content">
+
+    <!-- 微信配置 -->
+	<div class="layui-tab-item layui-show">
+		<div class="layui-card">
+		<div class="layui-card-header">微信V3商家转账配置（平台公钥模式）</div>
+		<div class="layui-card-body">
+			<div class="layui-form-item">
+				<label class="layui-form-label">AppID</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="wx_appid" id="wx_appid" value="{$setting['wx_appid']}" placeholder="微信支付绑定的公众号/小程序AppID">
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">商户号MCHID</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="wx_mchid" id="wx_mchid" value="{$setting['wx_mchid']}" placeholder="微信支付商户号">
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">商户证书序列号</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="wx_serial" value="{$setting['wx_serial']}" placeholder="商户API证书序列号">
+				</div>
+			</div>
+			<!-- 商户私钥 -->
+			<div class="layui-form-item">
+				<label class="layui-form-label">商户私钥</label>
+				<div class="layui-input-block cert-upload-wrap">
+					<div class="cert-input-row">
+						<input type="text" class="layui-input" name="wx_private_key_path" id="wx_private_key_path" value="{$setting['wx_private_key_path']}" placeholder="/public/certificate/admin/wechat/xxx/apiclient_key.pem">
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-normal cert-upload-btn" data-field="wx_private_key" data-type="wechat">上传证书</button>
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-primary cert-read-btn" data-field="wx_private_key">读取内容</button>
+					</div>
+					<input type="file" class="cert-file-input" id="file-wx_private_key" accept=".pem,.key,.crt,.cer">
+					<div class="layui-form-mid layui-word-aux">WXCertUtil 生成的商户私钥文件：apiclient_key.pem</div>
+				</div>
+			</div>
+			<!-- 平台公钥 -->
+			<div class="layui-form-item">
+				<label class="layui-form-label">平台公钥</label>
+				<div class="layui-input-block cert-upload-wrap">
+					<div class="cert-input-row">
+						<input type="text" class="layui-input" name="wx_public_key_path" id="wx_public_key_path" value="{$setting['wx_public_key_path']}" placeholder="/public/certificate/admin/wechat/xxx/wx_public_key.pem">
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-normal cert-upload-btn" data-field="wx_public_key" data-type="wechat">上传证书</button>
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-primary cert-read-btn" data-field="wx_public_key">读取内容</button>
+					</div>
+					<input type="file" class="cert-file-input" id="file-wx_public_key" accept=".pem,.key,.crt,.cer">
+					<div class="layui-form-mid layui-word-aux">从微信支付商户平台【账户中心-API安全-管理公钥】下载的平台公钥文件</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">平台公钥ID</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="wx_public_key_id" value="{$setting['wx_public_key_id']}" placeholder="如：PUB_KEY_ID_01142321349124100000000000********">
+					<div class="layui-form-mid layui-word-aux">微信支付平台公钥ID，用于验证应答签名</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">转账场景ID</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="wx_transfer_scene_id" value="{$setting['wx_transfer_scene_id']}" placeholder="如：1003">
+					<div class="layui-form-mid layui-word-aux">微信商家转账场景ID，默认1003（佣金报酬）。其他如：1000现金营销、1006企业报销等</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">场景报备信息</label>
+				<div class="layui-input-block">
+					<textarea class="layui-textarea" name="wx_transfer_scene_report_infos" placeholder='JSON格式，如：[{&quot;info_type&quot;:&quot;任务名称&quot;,&quot;info_content&quot;:&quot;佣金结算&quot;}]' rows="3">{$setting['wx_transfer_scene_report_infos']}</textarea>
+					<div class="layui-form-mid layui-word-aux">微信转账场景报备信息（JSON数组），不同场景要求不同，请按商户平台要求填写</div>
+				</div>
+			</div>
+		</div>
+		</div>
+	</div>
+
+    <!-- 支付宝配置 -->
+	<div class="layui-tab-item">
+		<div class="layui-card">
+		<div class="layui-card-header">支付宝证书模式配置</div>
+		<div class="layui-card-body">
+			<div class="layui-form-item">
+				<label class="layui-form-label">AppID</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="ali_appid" id="ali_appid" value="{$setting['ali_appid']}" placeholder="支付宝应用AppID">
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">应用私钥</label>
+				<div class="layui-input-block">
+					<textarea class="layui-textarea" name="ali_private_key" placeholder="支付宝应用私钥（RSA2）" rows="6">{$setting['ali_private_key']}</textarea>
+					<div class="layui-form-mid layui-word-aux">可直接粘贴私钥文本内容，或从文件中复制</div>
+				</div>
+			</div>
+			<!-- 应用公钥证书 -->
+			<div class="layui-form-item">
+				<label class="layui-form-label">应用公钥证书</label>
+				<div class="layui-input-block cert-upload-wrap">
+					<div class="cert-input-row">
+						<input type="text" class="layui-input" name="ali_app_cert_path" id="ali_app_cert_path" value="{$setting['ali_app_cert_path']}" placeholder="/public/certificate/admin/alipay/xxx/appCertPublicKey.crt">
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-normal cert-upload-btn" data-field="ali_app_cert" data-type="alipay">上传证书</button>
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-primary cert-read-btn" data-field="ali_app_cert">读取内容</button>
+					</div>
+					<input type="file" class="cert-file-input" id="file-ali_app_cert" accept=".pem,.key,.crt,.cer">
+					<div class="layui-form-mid layui-word-aux">上传商户应用证书（appCertPublicKey.crt）</div>
+				</div>
+			</div>
+			<!-- 支付宝根证书 -->
+			<div class="layui-form-item">
+				<label class="layui-form-label">支付宝根证书</label>
+				<div class="layui-input-block cert-upload-wrap">
+					<div class="cert-input-row">
+						<input type="text" class="layui-input" name="ali_alipay_root_path" id="ali_root_cert_path" value="{$setting['ali_alipay_root_path']}" placeholder="/public/certificate/admin/alipay/xxx/alipayRootCert.crt">
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-normal cert-upload-btn" data-field="ali_root_cert" data-type="alipay">上传证书</button>
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-primary cert-read-btn" data-field="ali_root_cert">读取内容</button>
+					</div>
+					<input type="file" class="cert-file-input" id="file-ali_root_cert" accept=".pem,.key,.crt,.cer">
+					<div class="layui-form-mid layui-word-aux">上传支付宝根证书（alipayRootCert.crt）</div>
+				</div>
+			</div>
+			<!-- 支付宝公钥证书 -->
+			<div class="layui-form-item">
+				<label class="layui-form-label">支付宝公钥证书</label>
+				<div class="layui-input-block cert-upload-wrap">
+					<div class="cert-input-row">
+						<input type="text" class="layui-input" name="ali_alipay_cert_path" id="ali_alipay_cert_path" value="{$setting['ali_alipay_cert_path']}" placeholder="/public/certificate/admin/alipay/xxx/alipayCertPublicKey_RSA2.crt">
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-normal cert-upload-btn" data-field="ali_alipay_cert" data-type="alipay">上传证书</button>
+						<button type="button" class="layui-btn layui-btn-sm layui-btn-primary cert-read-btn" data-field="ali_alipay_cert">读取内容</button>
+					</div>
+					<input type="file" class="cert-file-input" id="file-ali_alipay_cert" accept=".pem,.key,.crt,.cer">
+					<div class="layui-form-mid layui-word-aux">上传支付宝公钥证书（alipayCertPublicKey_RSA2.crt）</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">付款方显示名称</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="ali_payer_name" value="{$setting['ali_payer_name']}" placeholder="转账时付款方显示的名称">
+				</div>
+			</div>
+		</div>
+		</div>
+	</div>
+</div>
+</div>
+
+<div class="layui-form-item layer-footer">
+	<div class="layui-input-block">
+		<button class="layui-btn" lay-submit data-refresh="false">立即提交</button>
+		<button type="reset" class="layui-btn layui-btn-primary">重置</button>
+	</div>
+</div>
+
+</form>
+</div>
+</div>
+
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use(['yznForm', 'layer'], function() {
+    var yznForm = layui.yznForm;
+    var layer = layui.layer;
+    yznForm.listen();
+
+    // 证书上传公共函数
+    window.uploadCertificate = function(field, type) {
+        var $fileInput = $('#file-' + field);
+        var $pathInput = $('#' + field + '_path');
+
+        // 获取对应的商户号 / AppID
+        var id = '';
+        if (type === 'wechat') {
+            id = $('#wx_mchid').val().trim();
+        } else if (type === 'alipay') {
+            id = $('#ali_appid').val().trim();
+        }
+
+        if (!id) {
+            layer.msg('请先填写' + (type === 'wechat' ? '微信商户号' : '支付宝AppID'), {icon: 2});
+            return;
+        }
+
+        // 清空并触发文件选择
+        $fileInput.val('').off('change').on('change', function() {
+            var file = this.files[0];
+            if (!file) return;
+
+            var formData = new FormData();
+            formData.append('file', file);
+            formData.append('type', type);
+            formData.append('id', id);
+            formData.append('field', field);
+
+            var loadIdx = layer.load(1);
+            $.ajax({
+                url: '/transfer/admin/uploadCert',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                success: function(res) {
+                    layer.close(loadIdx);
+                    if (res.code === 1 && res.data && res.data.path) {
+                        // 更新文本输入框的值
+                        $pathInput.val(res.data.path);
+                        layer.msg(res.msg, {icon: 1});
+                    } else {
+                        layer.msg(res.msg || '上传失败', {icon: 2});
+                    }
+                },
+                error: function() {
+                    layer.close(loadIdx);
+                    layer.msg('网络请求失败', {icon: 2});
+                }
+            });
+        });
+
+        $fileInput.trigger('click');
+    };
+
+    // 绑定上传按钮点击事件
+    $(document).on('click', '.cert-upload-btn', function() {
+        var field = $(this).data('field');
+        var type  = $(this).data('type');
+        uploadCertificate(field, type);
+    });
+
+    // 绑定读取内容按钮点击事件
+    $(document).on('click', '.cert-read-btn', function() {
+        var field = $(this).data('field');
+        var $pathInput = $('#' + field + '_path');
+        var path = $pathInput.val().trim();
+
+        if (!path) {
+            layer.msg('请先填写或上传证书文件路径', {icon: 2});
+            return;
+        }
+
+        var loadIdx = layer.load(1);
+        $.ajax({
+            url: '/transfer/admin/readCert',
+            type: 'GET',
+            data: {path: path},
+            dataType: 'json',
+            success: function(res) {
+                layer.close(loadIdx);
+                if (res.code === 1 && res.data) {
+                    layer.open({
+                        type: 1,
+                        title: '证书文件内容',
+                        area: ['700px', '500px'],
+                        shadeClose: true,
+                        content: '<div style="padding:15px;"><textarea class="layui-textarea" style="width:100%;height:380px;font-family:Consolas,monospace;font-size:13px;resize:none;" readonly>' + $('<div>').text(res.data.content).html() + '</textarea></div>'
+                    });
+                } else {
+                    layer.msg(res.msg || '读取失败', {icon: 2});
+                }
+            },
+            error: function() {
+                layer.close(loadIdx);
+                layer.msg('网络请求失败', {icon: 2});
+            }
+        });
+    });
+});
+</script>
+{/block}

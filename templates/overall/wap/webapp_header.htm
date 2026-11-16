@@ -1,0 +1,13 @@
+<script type="text/javascript">
+if (zmfou == true){
+	var url_clickcount = sessionStorage.clickcount;
+	var url_zhfw = localStorage.urlzhfw;
+	// 如果webapp进程被打断
+	if (!url_clickcount && url_zhfw) {
+		//alert("你最后在："+url_zhfw);
+		setTimeout(function(){
+			window.location.href=url_zhfw;
+		},200);
+	}
+}
+</script>

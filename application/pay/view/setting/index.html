@@ -1,0 +1,101 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">PAY模块-参数设置</div>
+    <div class="layui-card-body">
+        <form class="layui-form" method="post">
+            <div class="layui-tab layui-tab-brief" lay-filter="paySettingTab">
+                <ul class="layui-tab-title">
+                    <li class="layui-this">基础设置</li>
+                    <li>支付参数配置</li>
+                </ul>
+                <div class="layui-tab-content">
+                    <!-- 选项卡1：基础设置 -->
+                    <div class="layui-tab-item layui-show">
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>充值控制</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">支持支付方式</label>
+                            <div class="layui-input-block">
+                                <input type="checkbox" name="setting[support_paytypes][]" value="alipay" title="支付宝" {if strpos($setting.support_paytypes ?? '', 'alipay') !== false}checked{/if}>
+                                <input type="checkbox" name="setting[support_paytypes][]" value="wxpay" title="微信" {if strpos($setting.support_paytypes ?? '', 'wxpay') !== false}checked{/if}>
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">未勾选则不限制（全部可用）</div>
+                        </div>
+
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>充值返佣</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">开启充值返佣</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[cz_proportion]" value="1" title="开启" {if 1 == $setting['cz_proportion']}checked{/if}>
+                                <input type="radio" name="setting[cz_proportion]" value="0" title="关闭" {if 0 == $setting['cz_proportion']}checked{/if}>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">充值返佣比例</label>
+                            <div class="layui-input-inline">
+                                <input type="number" name="setting[sy_proportion]" placeholder="请输入百分比数值" autocomplete="off" class="layui-input" value="{$setting.sy_proportion}">
+                                <div class="layui-form-mid layui-word-aux">%，如设置为 1，则按下级充值金额的 1% 返佣</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 选项卡2：支付参数配置 -->
+                    <div class="layui-tab-item">
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>易支付网关配置（推荐：<a class="color: #1e9fff;" href="https://pay.phpwc.com" target="_blank">https://pay.phpwc.com</a>）</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">接口域名</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[epay_domain]" lay-verify="required" placeholder="如 https://pay.phpwc.com" autocomplete="off" class="layui-input" value="{$setting.epay_domain}">
+                                <div class="layui-form-mid layui-word-aux">支付网关根地址，末尾无需 /</div>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">商户PID</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[epay_pid]" lay-verify="required" placeholder="商户PID"
+                                       autocomplete="off" class="layui-input" value="{$setting.epay_pid}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">商户密钥</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[epay_key]" lay-verify="required" placeholder="商户密钥"
+                                       autocomplete="off" class="layui-input" value="{$setting.epay_key}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">接口类型</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[epay_type]" value="mapi" title="mapi" {if $setting.epay_type == 'mapi'}checked{/if}>
+                                <input type="radio" name="setting[epay_type]" value="api" title="api" {if $setting.epay_type == 'api'}checked{/if}>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-form-item layer-footer">
+                <div class="layui-input-block">
+                    <button class="layui-btn" lay-submit data-refresh="false">立即保存</button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['yznForm', 'element'], function() {
+    layui.element.render('tab', 'paySettingTab');
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

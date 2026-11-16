@@ -1,0 +1,73 @@
+{include file="../templates/overall/wap/header.html" /}
+{include file="../templates/overall/wap/header_ty.html" /}
+<link rel="stylesheet" type="text/css" href="__STATIC__/myjscss/qita/css/bianjiqi_m.css">
+<div class="weui-panel weui-panel_access">
+<div class="weui-content">
+<div class="weui-c-inner">
+
+	<div class="weui-c-content">
+		<h1>{$title}</h1>
+		<hr/>
+		<form class="layui-form layui-form-pane">
+			<div class="layui-form-item">
+				<label class="layui-form-label">网站名称</label>
+				<div class="layui-input-block">
+					<div class="layui-input" style="padding-top:8px;background-color: #fff;">
+						{$title}
+					</div>
+				</div>
+			</div>
+			{if $weburl}
+			<div class="layui-form-item">
+				<label class="layui-form-label">网站地址</label>
+				<div class="layui-input-block">
+					<div class="layui-input" style="padding-top:8px;background-color: #fff;">
+						<a href="{$weburl}" target="_blank" style="color: #1e9fff;">{$weburl}</a>
+					</div>
+					<div class="layui-form-mid layui-word-aux">
+						<img src="{:getQrcode($weburl)}" width="200">
+					</div>
+				</div>
+			</div>
+			{/if}
+			{if $xcxm}
+			<div class="layui-form-item">
+				<label class="layui-form-label">小程序码</label>
+				<div class="layui-input-block">
+					<div class="layui-input" style="padding-top:8px;background-color: #fff;">
+						微信扫码查看
+					</div>
+					<div class="layui-form-mid layui-word-aux">
+						<img src="{$xcxm}" width="200">
+					</div>
+				</div>
+			</div>
+			{/if}
+		</form>
+		<hr/>
+		<div class="neirong">
+			{$content|raw}
+		</div>
+		
+		<div class="weui-c-tools">
+		  <div class="weui-c-readnum">阅读：<span id="readnum">{$hits}</span></div>
+		</div>
+		
+	</div>
+	
+	<div class="weui-c-tools">
+	  {yzn module="cms" action="pre" catid="$catid" id="$id" cache="3600" return="data"}
+	  <a href="{$data.url}" {$data.target}>上一篇</a>
+	  {/yzn}
+	  <div class="weui-c-like">
+		{yzn module="cms" action="next" catid="$catid" id="$id" cache="3600" return="data"}
+		<a href="{$data.url}" {$data.target}>下一篇</a>
+		{/yzn}
+	  </div>
+	</div>
+
+</div>
+</div>
+</div>
+{include file="../templates/overall/wap/footer.html" /}
+{include file="common/viewer_init" /}

@@ -1,0 +1,26 @@
+# robots.txt for WcapiCode
+# 默认规则：适用于所有爬虫
+User-agent: *
+
+# === 禁止抓取的后台/系统路径 ===
+Disallow: /admin/
+Disallow: /member/
+Disallow: /apay/
+Disallow: /api/
+Disallow: /install/
+Disallow: /runtime/
+Disallow: /cgi-bin/
+Disallow: /wechatgzh/
+Disallow: /aimodule/
+Disallow: /seotool/
+
+# === 允许抓取的公开内容路径 ===
+Allow: /doc
+Allow: /lists/
+Allow: /shows/
+Allow: /tag/
+Allow: /search
+Allow: /about/
+Allow: /cms/
+
+# 如需站点地图，可在后台 SEO 工具生成后在此添加 Sitemap: https://你的域名/sitemap.xml

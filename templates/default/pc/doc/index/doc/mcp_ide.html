@@ -1,0 +1,81 @@
+<h2>在IDE/编辑器中接入MCP</h2>
+<p>主流 AI IDE / 编辑器 / 客户端均支持 MCP。把平台添加为 MCP 服务器后，工具列表自动下发，在对话中即可直接调用平台全部接口。下文以 <b>Bearer 鉴权</b>为例，key 用主key 或副key 均可。</p>
+
+<h3>连接信息</h3>
+<table>
+    <tr><th>配置项</th><th>值</th></tr>
+    <tr><td><b>连接地址</b></td><td><code class="inline">https://{:config('web_site_apiym')}/mcp</code></td></tr>
+    <tr><td><b>传输方式</b></td><td>Streamable HTTP（无状态），协议版本 2025-06-18，配置中声明 <code class="inline">"type": "streamable-http"</code></td></tr>
+    <tr><td><b>认证（推荐）</b></td><td>请求头 <code class="inline">Authorization: Bearer 你的key</code></td></tr>
+    <tr><td><b>认证（备选）</b></td><td>等价头 <code class="inline">token: 你的key</code>；或 URL <code class="inline">?token=你的key</code>（仅用于不支持自定义头的客户端）</td></tr>
+</table>
+
+<h3>通用 JSON 配置（Bearer 推荐）</h3>
+<pre data-code-type="json">{literal}{
+  "mcpServers": {
+    "{/literal}{:config('web_site_jc')}{literal}": {
+      "type": "streamable-http",
+      "url": "https://{/literal}{:config('web_site_apiym')}{literal}/mcp",
+      "headers": {
+        "Authorization": "Bearer 你的key"
+      }
+    }
+  }
+}{/literal}</pre>
+
+<h3>各工具配置入口</h3>
+<table>
+    <tr><th>工具</th><th>配置入口</th><th>说明</th></tr>
+    <tr><td><b>Cursor</b></td><td>Settings → MCP → Add Server，或编辑 <code class="inline">mcp.json</code></td><td>粘贴上方通用 JSON</td></tr>
+    <tr><td><b>Claude Desktop</b></td><td>Settings → Developer → Edit Config（<code class="inline">claude_desktop_config.json</code>）</td><td>粘贴上方通用 JSON，保存后重启</td></tr>
+    <tr><td><b>Cline</b></td><td>MCP Servers → Configure → 编辑配置文件</td><td>粘贴上方通用 JSON（必须带 type 字段）</td></tr>
+    <tr><td><b>Qoder</b></td><td>设置 → MCP 服务 → 添加</td><td>粘贴上方通用 JSON</td></tr>
+    <tr><td><b>Cherry Studio</b></td><td>设置 → MCP 服务器 → 添加</td><td>类型选 streamable-http，填 URL 与请求头 Authorization</td></tr>
+    <tr><td><b>DeepChat</b></td><td>设置 → MCP → 添加服务器</td><td>粘贴上方通用 JSON</td></tr>
+    <tr><td><b>VS Code</b></td><td><code class="inline">.vscode/mcp.json</code> 或设置项 <code class="inline">mcp.servers</code></td><td>VS Code 的类型名为 <code class="inline">http</code>，见下方专用配置</td></tr>
+</table>
+
+<h4>VS Code 专用配置</h4>
+<pre data-code-type="json">{literal}{
+  "servers": {
+    "{/literal}{:config('web_site_jc')}{literal}": {
+      "type": "http",
+      "url": "https://{/literal}{:config('web_site_apiym')}{literal}/mcp",
+      "headers": {
+        "Authorization": "Bearer 你的key"
+      }
+    }
+  }
+}{/literal}</pre>
+
+<h4>不支持自定义请求头时：URL 形态</h4>
+<pre data-code-type="json">{literal}{
+  "mcpServers": {
+    "{/literal}{:config('web_site_jc')}{literal}": {
+      "type": "streamable-http",
+      "url": "https://{/literal}{:config('web_site_apiym')}{literal}/mcp?token=你的key"
+    }
+  }
+}{/literal}</pre>
+<div class="doc-tip">
+    URL 形态会把 key 暴露在 URL 与访问日志中，仅临时调试用；生产环境请用 Bearer 请求头。
+</div>
+
+<h3>验证连接</h3>
+<p>保存配置后客户端会自动连接并拉取工具列表。在对话中发送「查询 IP 8.8.8.8 的归属地」，能返回结果即接入成功。异步任务类工具（文档翻译等）提交后需轮询 taskresult，约定见 <a href="/doc?page=auth">key鉴权方法介绍</a>。</p>
+
+<h3>常见问题</h3>
+<h4>连接失败 / Authentication required（40101）</h4>
+<p>检查 key 是否已生成且未被重置；<code class="inline">Bearer</code> 与密钥之间有一个空格；key 不含空格换行、长度 ≥ 32 位。</p>
+<h4>该 key 已关闭（403，40104）</h4>
+<p>到 <a href="/member/settings/appkey" target="_blank">用户中心 → API设置</a>打开对应 key 的调用开关；两把 key 开关独立；若两把都被拒，检查「通用配置」账号级总开关。</p>
+<h4>IP 不在白名单中（403，40106）</h4>
+<p>白名单按 key 独立生效。确认客户端出口 IP 已加入所用 key 的列表（支持单 IP 与 CIDR）；<b>开关开启而列表为空 = 全部拒绝</b>。</p>
+<h4>工具列表为空</h4>
+<p>工具列表与 <a href="/docs" target="_blank">API市场</a>同源动态加载，新上线接口自动映射为工具；请确认账号与 key 开关正常。</p>
+<h4>调用返回「点数不足」</h4>
+<p>前往 <a href="/pay/addmoney/pay" target="_blank">点数充值</a> 充值后重试。</p>
+
+<h3>下一步</h3>
+<a href="/doc?page=mcp_agent" class="doc-btn">AI智能体指令接入（免配置）</a>
+<a href="/doc?page=keys" class="doc-btn gray">密钥管理与安全</a>

@@ -1,0 +1,46 @@
+/* getapi - Api控制器 - detail方法 */
+.doc-wrap{max-width:1100px;margin:30px auto;padding:0 15px;}
+.doc-header{display:flex;align-items:center;margin-bottom:20px;padding-bottom:15px;border-bottom:1px solid #e6e6e6;}
+.doc-icon{width:52px;height:52px;border-radius:8px;overflow:hidden;background:#f2f2f2;display:flex;align-items:center;justify-content:center;margin-right:15px;flex-shrink:0;}
+.doc-icon img{width:100%;height:100%;object-fit:cover;}
+.doc-icon .fa{font-size:26px;color:#1E9FFF;}
+.doc-info{flex:1;}
+.doc-name{font-size:22px;color:#333;font-weight:bold;margin:0 0 6px;}
+.doc-meta{font-size:13px;color:#999;}
+.doc-meta span{margin-right:15px;}
+.doc-actions{margin-left:20px;flex-shrink:0;text-align:right;}
+.doc-actions .layui-btn{margin-left:6px;}
+.doc-section{background:#fff;border:1px solid #e6e6e6;border-radius:4px;margin-bottom:20px;}
+.doc-section-head{padding:12px 16px;border-bottom:1px solid #e6e6e6;font-size:16px;color:#333;font-weight:bold;background:#fafafa;}
+.doc-section-body{padding:16px;}
+/* 正文（接口介绍 Markdown）区块专用：内容贴标题栏，去掉上内边距 */
+.doc-content-body{padding-top:0;}
+.doc-table{width:100%;border-collapse:collapse;}
+.doc-table th,.doc-table td{padding:10px 12px;border:1px solid #e6e6e6;font-size:13px;text-align:left;}
+.doc-table th{background:#f8f8f8;color:#666;font-weight:bold;}
+.doc-code{background:#000;color:#cdd6f4;border:none;border-radius:6px;padding:16px;font-family:'Consolas','Monaco','Courier New',monospace;font-size:13px;line-height:1.6;overflow-x:auto;white-space:pre;tab-size:2;}
+.json-key{color:#89b4fa;}.json-string{color:#a6e3a1;}.json-number{color:#fab387;}.json-boolean{color:#cba6f7;}.json-null{color:#f38ba8;}.json-brace{color:#89dceb;}.json-comment{color:#6c7086;font-style:italic;}.php-keyword{color:#cba6f7;}.php-var{color:#89b4fa;}
+.doc-tabs .layui-tab-title li{font-size:13px;}
+.param-toggle{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;cursor:pointer;background:#1E9FFF;color:#fff;border-radius:3px;font-size:14px;margin-left:6px;user-select:none;vertical-align:middle;}
+.param-toggle:hover{background:#0d8de6;}
+.param-child td:first-child{padding-left:36px;}
+.param-grandchild td:first-child{padding-left:60px;}
+.doc-test-result{margin-top:15px;}
+.doc-test-result pre{background:#000;color:#cdd6f4;border:none;border-radius:6px;padding:16px;max-height:460px;overflow:auto;font-size:12px;font-family:'Consolas','Monaco','Courier New',monospace;line-height:1.6;white-space:pre;tab-size:2;}
+/* 主选项卡 */
+.main-tabs .layui-tab-title{padding:0 16px;background:#fff;}
+.main-tabs .layui-tab-title li{font-size:15px;padding:14px 24px;color:#666;}
+.main-tabs .layui-tab-content{background:#fff;border:1px solid #e6e6e6;border-top:none;border-radius:0 0 4px 4px;padding:24px;}
+.api-info-bar{background:#f8f8f8;border:1px solid #e6e6e6;border-radius:4px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;}
+.api-info-bar .api-label{color:#999;font-size:13px;}
+.api-info-bar .api-value{font-family:monospace;font-size:14px;color:#333;font-weight:bold;}
+.api-info-bar .api-method{display:inline-block;background:#1E9FFF;color:#fff;padding:2px 10px;border-radius:3px;font-size:12px;font-weight:bold;}
+/* 常见问题（faq_json，视觉对齐文章详情页 pc/cms/common/faq.html） */
+.doc-faq-item{margin-bottom:14px;}
+.doc-faq-item:last-child{margin-bottom:0;}
+.doc-faq-q{font-size:15px;font-weight:600;color:#333;margin-bottom:6px;}
+.doc-faq-a{font-size:14px;color:#666;line-height:1.8;background:#fafafa;border-radius:4px;padding:10px 14px;}
+/* 标签（tags，视觉对齐文章详情页 detaLabels/labelList） */
+.doc-tags{display:flex;flex-wrap:wrap;align-items:center;}
+.doc-tag{display:inline-block;padding:2px 10px;margin:3px 4px;background:#f0f0f0;border-radius:3px;color:#333;font-size:13px;text-decoration:none;}
+.doc-tag:hover{background:#1E9FFF;color:#fff;}

@@ -1,0 +1,103 @@
+<style>
+.ainuo_quick_bot{
+	position:fixed;
+	bottom:70px;
+	width:40px;
+	right:10px;
+}
+.ainuo_quick_bot i{
+	font-size:13px;
+}
+.ainuo_quick_post {
+	margin-bottom:6px;
+	display:inline-block;
+	height:32px;
+	width:32px;
+	border-radius:50%;
+	background:#f13030;
+	text-align:center;
+}
+.ainuo_quick_post i{
+	line-height:32px;
+	color:#fff;
+}
+</style>
+
+<div class="ainuo_quick_bot">
+	{if empty($_G['uid'])}
+	<a href="forum.php?mod=guide" class="ainuo_quick_post"><i class="icon icon-29"></i></a>
+	{else}
+	<a href="plugin.php?id=phpwc_weike&type=index" class="ainuo_quick_post"><i class="icon icon-29"></i></a>
+	{/if}
+	<a href="javascript:;" id="show-actions" class="ainuo_quick_post"><i class="icon icon-81"></i></a>
+	<a href="javascript:;" onclick="location.reload();" class="ainuo_quick_post" style = "background: #b0abab;"><i class="icon icon-21"></i></a>
+</div>
+
+<!--{eval}-->
+$url_fx = "http://{$_SERVER['HTTP_HOST']}{$_SERVER['REQUEST_URI']}&yqid={$_G['uid']}"; //分享URL
+<!--{/eval}-->
+
+<a id='urlfuzhi' data-clipboard-text="{$url_fx}"></a>
+<a id='fxurlfuzhi' data-clipboard-text="{$navtitle}-{$_G['setting']['bbname']}，{$url_fx}，点击链接查看详情！"></a>
+
+<script src="../source/plugin/phpwc_basics/sdk/clipboard/clipboard.min.js" type="text/javascript"></script>
+<script>
+// 一键复制方法1
+var Copynr = document.getElementById('urlfuzhi');    
+var clipboard = new ClipboardJS(Copynr);
+clipboard.on('success', function(e) {
+	$.alert("复制成功了,快去使用吧!","提示");
+});
+clipboard.on('error', function(e) {
+	$.alert("复制失败了,请手动复制!","提示");
+});
+
+// 一键复制方法2
+var Copynr = document.getElementById('fxurlfuzhi');    
+var clipboard = new ClipboardJS(Copynr);    
+clipboard.on('success', function(e) {
+	$.alert("复制成功了,快去使用吧!","提示");
+});    
+clipboard.on('error', function(e) {
+	$.alert("复制失败了,请手动复制!","提示");
+});
+</script>
+
+<script>
+// 点击悬浮按钮弹出
+$(document).on("click", "#show-actions", function() {
+	$.actions({
+		title: "选择操作",
+		onClose: function() {
+			console.log("close");
+		},
+		actions: [
+			{
+				text: "返回上页",
+				className: "color-danger",
+				onClick: function() {
+					javascript:history.back(-1)
+				}
+			},
+			{
+				text: "复制链接",
+				className: 'color-warning',
+				onClick: function() {
+					var e = document.createEvent("MouseEvents");
+					e.initEvent("click", true, true);
+					document.getElementById("urlfuzhi").dispatchEvent(e);
+				}
+			},
+			{
+				text: "分享链接",
+				className: "color-primary",
+				onClick: function() {
+					var e = document.createEvent("MouseEvents");
+					e.initEvent("click", true, true);
+					document.getElementById("fxurlfuzhi").dispatchEvent(e);
+				}
+			}
+		]
+	});
+});
+</script>

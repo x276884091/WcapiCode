@@ -1,0 +1,89 @@
+<!-- 默认头部文件，带导航 -->
+<!DOCTYPE html>
+<html>
+{include file="../templates/overall/inc/inc.html" /}
+<!-- 全局css/js/ -->
+{include file="../templates/overall/wap/header_common.html" /}
+
+<body style="background-color: #fafafa;">
+<div class="scrollEle">
+<div class="weui-header" style="margin-bottom: 8px;"> 
+	<div class="weui-header-left">
+		{if isset($id) && $id}
+		<a class="icon icon-27 f-green f22" href="/"></a>
+		{else/}
+		<span class="icon icon-81 f-green f25" navbar-toggle="" sidebarjs-toggle="navbar"></span>
+		{/if}
+	</div>
+	<h1 class="weui-header-title f-green">{:config('web_site_xtname')}</h1>
+	<a class="weui-header-right" href="javascript:history.back(-1)">
+		<span class="icon icon-109 f-green">返回</span> 
+	</a>
+</div>
+
+<div class="weui-navs sidebarjs--left" navbar="">
+	<ul>
+		<div class="border-t w">
+			<li class="nav-item">
+				<a href="/"><span>首页</span></a>
+			</li>
+			{if isset($parentid) && $parentid}
+			<li class="nav-item">
+				<a href="{:getCategory($parentid,'url')}"><span>{:getCategory($parentid,'catname')}</span></a>
+			</li>
+			{/if}
+		</div>
+		
+		<div class="border-t w">
+			{php}
+				if (isset($child) && $child){
+					$lmid = $catid;
+				}elseif (isset($parentid) && $parentid) {
+					$lmid = $parentid;
+				}else{
+					$lmid = 0;
+				}
+			{/php}
+			{yzn module="cms" action="category" catid="$lmid" cache="3600" order="listorder ASC" num="10" return="data"}
+			{foreach $data as $key=>$vo }
+				<a href="{$vo.url}"><span>{$vo.catname}</span></a>
+			{/foreach}
+			{/yzn}
+			<a href="/search"><span>🔍 搜索</span></a>
+		</div>
+		
+		<div class="border-t w">
+			{if $userinfo}
+			<li class="nav-item">
+				<a href="/member/index/index.html"><span>个人中心</span></a>
+			</li>
+			<a href="{:url('member/index/logout')}"><span>退出登录</span></a>
+			{else}
+			<a href="{:url('member/index/login')}"><span>登录帐号</span></a>
+			{/if}
+		</div>
+	</ul>
+</div>
+<script>
+	$(function(){
+		$('.nav-item>a').on('click', function () {
+			$(".weui-navs ul ul li").removeClass('active');
+			$('.nav-item').children('ul').hide();
+			if ($(this).next().css('display') == "none") {
+				//展开
+				$('.nav-item').children('ul').hide();
+				$(this).next('ul').show();
+				$(this).parent('li').addClass('nav-show').siblings('li').removeClass('nav-show');
+			} else {
+				//收缩
+				$(this).next('ul').hide();
+				$('.nav-item.nav-show').removeClass('nav-show');
+			}
+		});
+	})
+
+	//var sidebarjs = new SidebarJS('navbar');
+	var sidebarjs = new SidebarJS('navbar', {
+		nativeSwipeOpen: false // 禁用屏幕边缘滑动打开侧边栏
+	});
+</script>

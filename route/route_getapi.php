@@ -1,0 +1,50 @@
+<?php
+// +----------------------------------------------------------------------
+// | Wccms [ 网程CMS ]
+// +----------------------------------------------------------------------
+// | Copyright (c) 2025 网程科技 http://www.phpwc.com
+// | Author: 网程科技 <276884091@qq.com> 商用请联系获得授权，侵权必究。
+// +----------------------------------------------------------------------
+
+// +----------------------------------------------------------------------
+// | 聚合API平台路由（仿juhe.cn）
+// +----------------------------------------------------------------------
+use think\facade\Route;
+
+// API市场首页
+Route::get('docs$', 'getapi/Index/index');
+
+// 分页列表 /docs/2
+Route::get('docs/:page', 'getapi/Index/lists')->pattern(['page' => '\d+']);
+
+// 分类列表 /docs/c1
+Route::get('docs/c:code', 'getapi/Index/category');
+
+// 专区标签（已废弃，筛选功能已移至首页下拉）
+// Route::get('docs/o:code', 'getapi/Index/tag');
+// Route::get('docs/e:code', 'getapi/Index/tag');
+
+// API详情 /docs/api/ipquery
+Route::get('docs/api/:jk_mark', 'getapi/Api/detail')->pattern(['jk_mark' => '[a-z0-9][a-z0-9_]+']);
+
+// API详情页在线测试代理（登录用户走站内受信通道 GatewayService::handleTrusted，真实扣点）
+Route::post('docs/api/test', 'getapi/Api/test');
+
+// API详情页收藏/取消收藏（登录用户）
+Route::post('docs/api/favorite', 'getapi/Api/favorite');
+
+// 搜索 /search/天气
+Route::get('search/:kw', 'getapi/Index/search');
+
+// 对外API调用入口（GET/POST；凭证只有两种：Authorization: Bearer 头 或 query ?appkey=）
+Route::post('api/:api', 'getapi/Gateway/call');
+Route::get('api/:api', 'getapi/Gateway/call');
+
+// 上游账单通知（per_upstream_cost 异步扣费，按 上游成本×加价倍数）
+Route::post('getapi/acceptnotice/cost', 'getapi/Acceptnotice/cost');
+
+// MCP (Model Context Protocol) Server 端点
+Route::post('mcp', 'getapi/Mcp/rpc');
+Route::options('mcp', 'getapi/Mcp/rpc');
+// 无状态工具服务器不提供 SSE 流，GET 返回 405
+Route::get('mcp', 'getapi/Mcp/methodNotAllowed');

@@ -1,0 +1,69 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <!-- 统计卡片 -->
+        <div class="layui-col-md2">
+            <div class="layui-card">
+                <div class="layui-card-header">启用模型</div>
+                <div class="layui-card-body"><h2>{$stats.model_count}</h2></div>
+            </div>
+        </div>
+        <div class="layui-col-md2">
+            <div class="layui-card">
+                <div class="layui-card-header">启用角色</div>
+                <div class="layui-card-body"><h2>{$stats.role_count}</h2></div>
+            </div>
+        </div>
+        <div class="layui-col-md2">
+            <div class="layui-card">
+                <div class="layui-card-header">启用任务</div>
+                <div class="layui-card-body"><h2>{$stats.task_count}</h2></div>
+            </div>
+        </div>
+        <div class="layui-col-md2">
+            <div class="layui-card">
+                <div class="layui-card-header">今日执行</div>
+                <div class="layui-card-body"><h2>{$stats.today_run}</h2></div>
+            </div>
+        </div>
+        <div class="layui-col-md2">
+            <div class="layui-card">
+                <div class="layui-card-header">今日Token/花费</div>
+                <div class="layui-card-body"><h2>{$stats.today_tokens} / ¥{$stats.today_cost}</h2></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最近执行记录 -->
+    <div class="layui-card">
+        <div class="layui-card-header">最近执行记录</div>
+        <div class="layui-card-body">
+            <table class="layui-table" lay-size="sm">
+                <thead><tr>
+                    <th>任务名称</th><th>状态</th><th>Token</th><th>花费</th><th>耗时</th><th>触发方式</th><th>时间</th>
+                </tr></thead>
+                <tbody>
+                {volist name="recentLogs" id="log"}
+                <tr>
+                    <td>{$log.task_name|default='-'}</td>
+                    <td>
+                        {if $log.status == 0}<span class="layui-badge layui-bg-blue">执行中</span>
+                        {elseif $log.status == 1/}<span class="layui-badge layui-bg-green">成功</span>
+                        {elseif $log.status == 2/}<span class="layui-badge">失败</span>
+                        {/if}
+                    </td>
+                    <td>{$log.tokens_used}</td>
+                    <td>¥{$log.cost}</td>
+                    <td>{$log.duration_ms}ms</td>
+                    <td>{$log.trigger_type}</td>
+                    <td>{$log.create_time|date='m-d H:i'}</td>
+                </tr>
+                {/volist}
+                {empty name="recentLogs"}<tr><td colspan="7" style="text-align:center;">暂无执行记录</td></tr>{/empty}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{/block}

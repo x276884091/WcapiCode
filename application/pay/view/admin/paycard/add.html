@@ -1,0 +1,53 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+	<div class="layui-form-item">
+		<label class="layui-form-label">充值卡面值</label>
+		<div class="layui-input-block">
+			<input type="radio" name="face_value" value="10" title="10元">
+			<input type="radio" name="face_value" value="50" title="50元">
+			<input type="radio" name="face_value" value="100" checked title="100元">
+			<input type="radio" name="face_value" value="500" title="500元">
+			<input type="radio" name="face_value" value="1000" title="1000元">
+			<input type="radio" name="face_value" value="2000" title="2000元">
+			<input type="radio" name="face_value" value="5000" title="5000元">
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">生成数量</label>
+		<div class="layui-input-inline">
+			<input type="text" name="num" lay-verify="required|number" placeholder="每次最多2000张" autocomplete="off" class="layui-input">
+			<div class="layui-form-mid layui-word-aux">每次生成数量限 1~2000 张</div>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">有效天数</label>
+		<div class="layui-input-inline">
+			<input type="text" name="valid_days" lay-verify="required|number" placeholder="单位：天" autocomplete="off" class="layui-input">
+			<div class="layui-form-mid layui-word-aux">到期时间 = 生成时间 + 有效天数</div>
+		</div>
+	</div>
+	<div class="layui-form-item layui-form-text">
+		<label class="layui-form-label">批次备注</label>
+		<div class="layui-input-block">
+			<textarea name="remark" placeholder="请输入批次备注" class="layui-textarea"></textarea>
+		</div>
+	</div>
+	
+	<div class="layui-form-item layer-footer">
+		<div class="layui-input-block">
+			<button class="layui-btn" lay-submit>立即生成</button>
+		</div>
+	</div>
+</form>
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+
+{/block}

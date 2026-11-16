@@ -1,0 +1,21 @@
+{php}
+$addon_config = get_addon_config('synclogin');
+$config_type = explode(",", $addon_config['type']);
+$forward = isset($forward) ? $forward : '';
+$_qsForward = $forward ? array('forward' => $forward) : array();
+{/php}
+
+<label>社交账号登入</label>
+{if in_array('Qq',$config_type)}
+<a href="{:url('addons/synclogin/login',array_merge(array('type'=>'qq'), $_qsForward))}"><i class="layui-icon layui-icon-login-qq"></i></a>
+{/if}
+
+{if is_weixin_visit()}
+	{if in_array('Weixin',$config_type)}
+	<a href="{:url('addons/synclogin/login',array_merge(array('type'=>'weixin'), $_qsForward))}"><i class="layui-icon layui-icon-login-wechat"></i></a>
+	{/if}
+{else}
+	{if in_array('Weixinpc',$config_type)}
+	<a href="{:url('addons/synclogin/login',array_merge(array('type'=>'weixin'), $_qsForward))}"><i class="layui-icon layui-icon-login-wechat"></i></a>
+	{/if}
+{/if}

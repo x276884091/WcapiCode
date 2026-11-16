@@ -1,0 +1,524 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<style>
+.card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media(max-width:1200px){.card-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:768px){.card-grid{grid-template-columns:1fr;}}
+.wx-card{border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:box-shadow .2s;}
+.wx-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.12);}
+.wx-card-cover{width:100%;height:160px;object-fit:cover;background:#f5f5f5;display:block;}
+.wx-card-cover-empty{width:100%;height:160px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:40px;}
+.wx-card-body{padding:12px 14px;min-height:80px;}
+.wx-card-title{font-size:14px;font-weight:600;color:#333;margin-bottom:8px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.wx-card-list{list-style:none;padding:0;margin:0;}
+.wx-card-list li{padding:5px 0;border-top:1px solid #f0f0f0;font-size:13px;color:#555;display:flex;align-items:center;gap:8px;}
+.wx-card-list li:first-child{border-top:none;}
+.wx-card-list .thumb{width:40px;height:40px;object-fit:cover;border-radius:4px;flex-shrink:0;}
+.wx-card-list .title-link{color:#555;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.wx-card-list .title-link:hover{color:#1677ff;}
+.wx-card-footer{padding:10px 14px;border-top:1px solid #f0f0f0;background:#fafafa;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.wx-card-footer .tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;line-height:1.6;}
+.tag-draft{background:#fff7e6;color:#d48806;}
+.tag-published{background:#f6ffed;color:#389e0d;}
+.tag-push-none{background:#f5f5f5;color:#999;}
+.tag-push-scheduled{background:#e6f7ff;color:#1890ff;}
+.tag-push-done{background:#f6ffed;color:#389e0d;}
+.wx-card-footer .btn-del{margin-left:auto;font-size:12px;color:#ff4d4f;cursor:pointer;border:1px solid #ffccc7;background:#fff;padding:2px 8px;border-radius:3px;}
+.wx-card-footer .btn-del:hover{background:#fff1f0;}
+.wx-card-footer .btn-publish{font-size:12px;color:#fff;background:#1677ff;border:none;padding:3px 10px;border-radius:3px;cursor:pointer;}
+.wx-card-footer .btn-publish:hover{background:#0958d9;}
+.wx-card-time{font-size:11px;color:#999;margin-top:6px;}
+</style>
+<div class="layui-card">
+    <div class="layui-card-header">图文管理</div>
+    <div class="layui-card-body">
+        <div class="layui-tab layui-tab-brief" lay-filter="articleTab">
+            <ul class="layui-tab-title">
+                <li class="layui-this">创建草稿</li>
+                <li>草稿箱</li>
+                <li>已发布</li>
+                <li>同步到本站</li>
+            </ul>
+            <div class="layui-tab-content">
+                <!-- Tab1: 创建草稿 -->
+                <div class="layui-tab-item layui-show">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-normal" id="btnLoadArticles">
+                            <i class="layui-icon layui-icon-refresh"></i> 刷新文章列表
+                        </button>
+                        <span class="layui-word-aux" style="margin-left:10px;">从绑定栏目中加载未发布的文章，勾选后创建草稿（单次最多8篇）</span>
+                    </div>
+                    <table id="articleList" lay-filter="articleList"></table>
+                    <div style="margin-top:15px;">
+                        <button class="layui-btn" id="btnCreateDraft" disabled>
+                            <i class="layui-icon layui-icon-release"></i> 创建草稿
+                        </button>
+                        <button class="layui-btn layui-btn-warm" id="btnRemoveFlag" disabled>
+                            <i class="layui-icon layui-icon-delete"></i> 移除推荐
+                        </button>
+                        <span id="selectedCount" class="layui-word-aux" style="margin-left:10px;"></span>
+                    </div>
+                </div>
+                <!-- Tab2: 草稿箱 -->
+                <div class="layui-tab-item">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm" onclick="loadDraftCards()">
+                            <i class="layui-icon layui-icon-refresh"></i> 刷新
+                        </button>
+                    </div>
+                    <div id="draftCards" class="card-grid"></div>
+                </div>
+                <!-- Tab3: 已发布 -->
+                <div class="layui-tab-item">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm" onclick="loadPublishedCards()">
+                            <i class="layui-icon layui-icon-refresh"></i> 刷新
+                        </button>
+                    </div>
+                    <div id="publishedCards" class="card-grid"></div>
+                </div>
+                <!-- Tab4: 同步到本站 -->
+                <div class="layui-tab-item">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-normal" id="btnLoadWxDrafts">
+                            <i class="layui-icon layui-icon-download-circle"></i> 拉取公众号草稿
+                        </button>
+                    </div>
+                    <table id="syncTable" lay-filter="syncTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{/block}
+
+{block name="script"}
+<script type="text/html" id="draftBar">
+    {{# if(d.status == 0){ }}
+    <a class="layui-btn layui-btn-xs" lay-event="publish">发布</a>
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
+    {{# } else if(d.status == 1){ }}
+    <a class="layui-btn layui-btn-warm layui-btn-xs" lay-event="refresh">刷新状态</a>
+    {{# } else if(d.status == 3){ }}
+    <a class="layui-btn layui-btn-warm layui-btn-xs" lay-event="refresh">刷新状态</a>
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
+    {{# } else { }}
+    <span class="layui-badge layui-bg-green">已发布</span>
+    {{# } }}
+</script>
+<script type="text/html" id="syncBar">
+    {{# if(d.synced == 0){ }}
+    <a class="layui-btn layui-btn-xs" lay-event="sync">同步到本站</a>
+    {{# } else { }}
+    <span class="layui-badge layui-bg-blue">已同步</span>
+    {{# } }}
+</script>
+<script type="text/html" id="publishedBar">
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="deletePublished">删除</a>
+</script>
+<script type="text/javascript">
+layui.use(['table', 'element', 'layer'], function(){
+    var table = layui.table;
+    var element = layui.element;
+    var layer = layui.layer;
+    var $ = layui.$;
+
+    // === Tab1: 创建草稿 ===
+    var articleTableIns = null;
+
+    function loadArticles(){
+        if(articleTableIns){
+            table.reload('articleList');
+        } else {
+            articleTableIns = table.render({
+                elem: '#articleList',
+                url: '{:url("ajaxArticleList")}',
+                method: 'get',
+                cols: [[
+                    {type:'checkbox'},
+                    {field:'id', title:'ID', width:60},
+                    {field:'title', title:'标题', minWidth:200},
+                    {field:'description', title:'摘要', minWidth:200, templet:function(d){
+                        return d.description || '<span style="color:#999">无摘要</span>';
+                    }},
+                    {field:'inputtime', title:'发布时间', width:160, templet:function(d){
+                        var dt = new Date(d.inputtime * 1000);
+                        return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate())+' '+pad(dt.getHours())+':'+pad(dt.getMinutes());
+                    }}
+                ]],
+                page: false,
+                limit: 20,
+                done: function(res){
+                    if(res.code != 0){
+                        layer.msg(res.msg || '加载失败', {icon:2});
+                    }
+                }
+            });
+        }
+    }
+
+    // 页面加载后自动加载文章列表
+    loadArticles();
+
+    // 点击刷新按钮
+    $('#btnLoadArticles').on('click', function(){
+        loadArticles();
+    });
+
+    // 勾选监听
+    table.on('checkbox(articleList)', function(obj){
+        var checked = table.checkStatus('articleList').data;
+        $('#selectedCount').text(checked.length > 0 ? '已选 ' + checked.length + ' 篇' : '');
+        $('#btnCreateDraft').prop('disabled', checked.length === 0 || checked.length > 8);
+        $('#btnRemoveFlag').prop('disabled', checked.length === 0);
+        if(checked.length > 8){
+            layer.msg('最多选择8篇文章', {icon:0});
+        }
+    });
+
+    $('#btnCreateDraft').on('click', function(){
+        var checked = table.checkStatus('articleList').data;
+        if(checked.length === 0) return;
+        if(checked.length > 8){
+            layer.msg('最多选择8篇文章', {icon:0});
+            return;
+        }
+        var ids = checked.map(function(d){ return d.id; });
+        layer.confirm('确认将选中的 ' + ids.length + ' 篇文章创建为公众号草稿？', function(index){
+            layer.close(index);
+            var loadIdx = layer.load(2);
+            $.ajax({
+                url: '{:url("createDraft")}',
+                type: 'POST',
+                data: {ids: ids},
+                dataType: 'json',
+                success: function(res){
+                    layer.close(loadIdx);
+                    if(res.code == 1){
+                        layer.msg(res.msg || '操作成功', {icon:1, time:2000});
+                        // 清空选择
+                        table.reload('articleList');
+                        $('#btnCreateDraft').prop('disabled', true);
+                        $('#selectedCount').text('');
+                    } else {
+                        layer.msg(res.msg || '创建失败', {icon:2});
+                    }
+                },
+                error: function(){
+                    layer.close(loadIdx);
+                    layer.msg('网络请求失败', {icon:2});
+                }
+            });
+        });
+    });
+
+    // 移除推荐
+    $('#btnRemoveFlag').on('click', function(){
+        var checked = table.checkStatus('articleList').data;
+        if(checked.length === 0) return;
+        var ids = checked.map(function(d){ return d.id; });
+        layer.confirm('确认移除选中的 ' + ids.length + ' 篇文章的推荐标记？', function(index){
+            layer.close(index);
+            var loadIdx = layer.load(2);
+            $.ajax({
+                url: '{:url("removeFlag")}',
+                type: 'POST',
+                data: {ids: ids},
+                dataType: 'json',
+                success: function(res){
+                    layer.close(loadIdx);
+                    if(res.code == 1){
+                        layer.msg(res.msg || '操作成功', {icon:1});
+                        table.reload('articleList');
+                        $('#btnRemoveFlag').prop('disabled', true);
+                        $('#btnCreateDraft').prop('disabled', true);
+                        $('#selectedCount').text('');
+                    } else {
+                        layer.msg(res.msg || '操作失败', {icon:2});
+                    }
+                },
+                error: function(){
+                    layer.close(loadIdx);
+                    layer.msg('网络请求失败', {icon:2});
+                }
+            });
+        });
+    });
+
+    // === Tab2: 草稿箱（卡片布局）===
+    var draftLoaded = false;
+    element.on('tab(articleTab)', function(data){
+        if(data.index == 1 && !draftLoaded){
+            draftLoaded = true;
+            loadDraftCards();
+        }
+        if(data.index == 2 && !publishedLoaded){
+            publishedLoaded = true;
+            loadPublishedCards();
+        }
+    });
+
+    var publishedLoaded = false;
+
+    // 渲染草稿卡片
+    window.loadDraftCards = function(){
+        var $container = $('#draftCards');
+        $container.html('<div style="text-align:center;padding:40px;color:#999;">加载中...</div>');
+        $.get('{:url("index")}', {tab: 'draft'}, function(res){
+            if(res.code != 0 || !res.data || res.data.length == 0){
+                $container.html('<div style="text-align:center;padding:40px;color:#999;">暂无草稿</div>');
+                return;
+            }
+            var html = '';
+            res.data.forEach(function(d){
+                var articles = d.articles || [];
+                var coverThumb = '';
+                articles.forEach(function(a){ if(!coverThumb && a.thumb) coverThumb = a.thumb; });
+                html += '<div class="wx-card">';
+                if(coverThumb){
+                    html += '<img class="wx-card-cover" src="'+coverThumb+'" onerror="this.style.display=\'none\'">';
+                } else {
+                    html += '<div class="wx-card-cover-empty"><i class="layui-icon layui-icon-picture"></i></div>';
+                }
+                html += '<div class="wx-card-body">';
+                html += '<div class="wx-card-title">'+escHtml(d.title)+'</div>';
+                html += '<ul class="wx-card-list">';
+                articles.forEach(function(a, idx){
+                    html += '<li>';
+                    if(a.thumb) html += '<img class="thumb" src="'+a.thumb+'" onerror="this.style.display=\'none\'">';
+                    html += '<a class="title-link draft-article-link" data-draft-id="'+d.id+'" data-idx="'+idx+'" href="javascript:;" title="'+escHtml(a.title)+'">'+escHtml(a.title)+'</a>';
+                    html += '</li>';
+                });
+                html += '</ul>';
+                html += '<div class="wx-card-time">'+d._inputtime+' · '+d.article_count+'篇</div>';
+                html += '</div>';
+                // footer
+                html += '<div class="wx-card-footer">';
+                if(d.status == 0){
+                    html += '<span class="tag tag-draft">待发布</span>';
+                    html += '<button class="btn-publish" onclick="openPublishDialog('+d.id+',\''+escHtml(d.title)+'\')">发布</button>';
+                } else if(d.status == 1){
+                    html += '<span class="tag tag-push-scheduled">发布中</span>';
+                    html += '<button class="btn-publish" onclick="refreshDraftStatus('+d.id+')">刷新状态</button>';
+                } else if(d.status == 2){
+                    html += '<span class="tag tag-published">已发布</span>';
+                    if(d.article_url){
+                        html += '<a href="'+d.article_url+'" target="_blank" class="btn-publish" style="text-decoration:none;">查看</a>';
+                    }
+                } else if(d.status == 3){
+                    html += '<span class="tag tag-draft">失败</span>';
+                    html += '<button class="btn-publish" onclick="refreshDraftStatus('+d.id+')">刷新状态</button>';
+                }
+                html += '<button class="btn-del" onclick="deleteDraftCard('+d.id+',\''+escHtml(d.title)+'\')">删除</button>';
+                html += '</div>';
+                html += '</div>';
+            });
+            $container.html(html);
+        });
+    };
+
+    // 渲染已发布卡片
+    window.loadPublishedCards = function(){
+        var $container = $('#publishedCards');
+        $container.html('<div style="text-align:center;padding:40px;color:#999;">加载中...</div>');
+        $.get('{:url("index")}', {tab: 'published'}, function(res){
+            if(res.code != 0 || !res.data || res.data.length == 0){
+                $container.html('<div style="text-align:center;padding:40px;color:#999;">暂无已发布图文</div>');
+                return;
+            }
+            var html = '';
+            res.data.forEach(function(d){
+                var articles = d.articles || [];
+                var coverThumb = '';
+                articles.forEach(function(a){ if(!coverThumb && a.thumb) coverThumb = a.thumb; });
+                html += '<div class="wx-card">';
+                if(coverThumb){
+                    html += '<img class="wx-card-cover" src="'+coverThumb+'" onerror="this.style.display=\'none\'">';
+                } else {
+                    html += '<div class="wx-card-cover-empty"><i class="layui-icon layui-icon-picture"></i></div>';
+                }
+                html += '<div class="wx-card-body">';
+                if(d.article_url){
+                    html += '<div class="wx-card-title"><a href="'+d.article_url+'" target="_blank" style="color:#333;text-decoration:none;">'+escHtml(d.title)+'</a></div>';
+                } else {
+                    html += '<div class="wx-card-title">'+escHtml(d.title)+'</div>';
+                }
+                html += '<ul class="wx-card-list">';
+                articles.forEach(function(a){
+                    var linkUrl = a.url || d.article_url || '';
+                    html += '<li>';
+                    if(a.thumb) html += '<img class="thumb" src="'+a.thumb+'" onerror="this.style.display=\'none\'">';
+                    if(linkUrl){
+                        html += '<a class="title-link" href="'+linkUrl+'" target="_blank" title="'+escHtml(a.title)+'">'+escHtml(a.title)+'</a>';
+                    } else {
+                        html += '<span class="title-link" title="'+escHtml(a.title)+'">'+escHtml(a.title)+'</span>';
+                    }
+                    html += '</li>';
+                });
+                html += '</ul>';
+                html += '<div class="wx-card-time">'+d.update_time+' · '+d.count+'篇</div>';
+                html += '</div>';
+                html += '<div class="wx-card-footer">';
+                html += '<span class="tag tag-published">已发布</span>';
+                html += '<span class="tag tag-push-done">已推送</span>';
+                html += '<button class="btn-del" onclick="deletePublishedCard(\''+d.article_id+'\',\''+escHtml(d.title)+'\')">删除</button>';
+                html += '</div>';
+                html += '</div>';
+            });
+            $container.html(html);
+        });
+    };
+
+    // 发布选项弹窗（复用）
+    window.openPublishDialog = function(id, title){
+        var today = new Date();
+        var dateStr = today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
+        var formHtml = '<div style="padding:25px 30px;">'
+            + '<div style="margin-bottom:25px;">'
+            + '<label style="display:block;font-weight:bold;margin-bottom:8px;color:#333;">群发通知</label>'
+            + '<input type="checkbox" id="sendNotify" lay-skin="switch" lay-text="是|否">'
+            + '</div>'
+            + '<div style="margin-bottom:10px;">'
+            + '<label style="display:block;font-weight:bold;margin-bottom:8px;color:#333;">定时发表</label>'
+            + '<div style="display:flex;align-items:center;gap:10px;">'
+            + '<input type="date" id="publishDate" value="'+dateStr+'" style="height:38px;border:1px solid #e6e6e6;border-radius:2px;padding:0 10px;flex:1;">'
+            + '<input type="time" id="publishTime" value="" style="height:38px;border:1px solid #e6e6e6;border-radius:2px;padding:0 10px;flex:1;">'
+            + '</div>'
+            + '<div style="margin-top:6px;color:#999;font-size:12px;">不填时间则立即发布</div>'
+            + '</div>'
+            + '</div>';
+        layer.open({
+            type: 1,
+            title: '发布选项',
+            area: ['460px', '320px'],
+            content: formHtml,
+            btn: ['确认发布', '取消'],
+            yes: function(index){
+                var notify = document.getElementById('sendNotify').checked ? 1 : 0;
+                var pDate = document.getElementById('publishDate').value;
+                var pTime = document.getElementById('publishTime').value;
+                var publishTimestamp = 0;
+                if(pDate && pTime){
+                    publishTimestamp = Math.floor(new Date(pDate + 'T' + pTime + ':00').getTime() / 1000);
+                }
+                layer.close(index);
+                $.post('{:url("publishDraft")}', {
+                    id: id,
+                    publish_time: publishTimestamp,
+                    send_notify: notify
+                }, function(res){
+                    layer.msg(res.msg, {icon: res.code == 1 ? 1 : 2, time: 5000});
+                    loadDraftCards();
+                });
+            }
+        });
+    };
+
+    // 删除草稿
+    window.deleteDraftCard = function(id, title){
+        layer.confirm('确认删除草稿「'+title+'」？', function(index){
+            layer.close(index);
+            $.post('{:url("deleteDraft")}', {id: id}, function(res){
+                layer.msg(res.msg, {icon: res.code == 1 ? 1 : 2});
+                loadDraftCards();
+            });
+        });
+    };
+
+    // 手动刷新发布状态
+    window.refreshDraftStatus = function(id){
+        var loadIdx = layer.load(2);
+        $.post('{:url("refreshStatus")}', {id: id}, function(res){
+            layer.close(loadIdx);
+            layer.msg(res.msg, {icon: res.code == 1 ? 1 : 2, time: 2000});
+            loadDraftCards();
+        });
+    };
+
+    // 删除已发布
+    window.deletePublishedCard = function(articleId, title){
+        layer.confirm('确认删除已发布图文「'+title+'」？\n删除后对应本站文章可重新创建草稿。', function(index){
+            layer.close(index);
+            $.post('{:url("deletePublished")}', {article_id: articleId}, function(res){
+                layer.msg(res.msg, {icon: res.code == 1 ? 1 : 2});
+                loadPublishedCards();
+            });
+        });
+    };
+
+    // HTML转义
+    function escHtml(s){
+        if(!s) return '';
+        return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    // 草稿文章点击 - 懒加载临时链接
+    var draftUrlCache = {};
+    $(document).on('click', '.draft-article-link', function(e){
+        e.preventDefault();
+        var $el = $(this);
+        var draftId = $el.data('draft-id');
+        var idx = $el.data('idx');
+
+        if(draftUrlCache[draftId]){
+            // 已缓存，直接跳转
+            var url = draftUrlCache[draftId][idx] ? draftUrlCache[draftId][idx].url : '';
+            if(url) window.open(url, '_blank');
+            else layer.msg('无法获取临时链接', {icon:2});
+            return;
+        }
+
+        // 未缓存，请求API
+        var loadIdx = layer.load(2);
+        $.get('{:url("getDraftUrls")}', {id: draftId}, function(res){
+            layer.close(loadIdx);
+            if(res.code == 1 && res.data && res.data.length > 0){
+                draftUrlCache[draftId] = res.data;
+                var url = res.data[idx] ? res.data[idx].url : '';
+                if(url) window.open(url, '_blank');
+                else layer.msg('该图文无临时链接', {icon:0});
+            } else {
+                layer.msg(res.msg || '获取链接失败', {icon:2});
+            }
+        });
+    });
+
+    // === Tab4: 同步到本站 ===
+    $('#btnLoadWxDrafts').on('click', function(){
+        table.render({
+            elem: '#syncTable',
+            url: '{:url("index")}',
+            where: {tab: 'sync_wx'},
+            method: 'get',
+            cols: [[
+                {field:'media_id', title:'Media ID', width:200, templet:function(d){
+                    return '<span style="font-size:12px;color:#666">'+d.media_id+'</span>';
+                }},
+                {field:'title', title:'标题', minWidth:200},
+                {field:'count', title:'篇数', width:70},
+                {field:'update_time', title:'更新时间', width:160},
+                {field:'right', title:'操作', width:120, toolbar:'#syncBar'}
+            ]],
+            page: false
+        });
+    });
+
+    table.on('tool(syncTable)', function(obj){
+        var data = obj.data;
+        if(obj.event === 'sync'){
+            layer.confirm('确认将草稿「'+data.title+'」同步到本站？', function(index){
+                layer.close(index);
+                var loadIdx = layer.load(2);
+                $.post('{:url("syncFromWx")}', {media_id: data.media_id}, function(res){
+                    layer.close(loadIdx);
+                    layer.msg(res.msg, {icon: res.code == 1 ? 1 : 2});
+                    table.reload('syncTable');
+                });
+            });
+        }
+    });
+
+    function pad(n){ return n < 10 ? '0'+n : ''+n; }
+});
+</script>
+{/block}

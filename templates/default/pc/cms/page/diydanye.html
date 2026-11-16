@@ -1,0 +1,291 @@
+{include file="../templates/overall/header.html" /}
+
+<link rel="stylesheet" href="__STATIC__/myjscss/danye/css/ym.css">
+<script src="__STATIC__/myjscss/jquery/jquery.SuperSlide.2.1.3.js"></script>
+
+{php}
+$fg_cpjszlm = explode(",", $zlmarr); //获取栏目下的子栏目并分割
+{/php}
+
+<div class="main" style="position: relative;">
+	<div class="layui-tab-content" style="padding:0px"></div>
+	
+	<div style="padding:70px 0px 70px;background-color:#f6f6f6">
+		<div style="font-size: 46px;color: #333;text-align: center;font-family:'微软雅黑';">
+			{:getCategory($catid,'description')}
+		</div>
+	</div>
+	
+	<div class="layui-tab-content" style="padding: 10px 10px 20px;background-color:#eee">
+	<div style="text-align: center;margin:0 auto">
+		<div class="layui-tab layui-tab-brief" lay-filter="docDemoTabBrief">
+		  <ul class="layui-tab-title" style="border-bottom-width: 1px;text-align: center;margin:0 auto">
+				{yzn module="cms" action="category" catid="$top_parentid" cache="3600" order="listorder ASC" num="10" return="data"}
+				{foreach $data as $key=>$vo }
+					<li style="font-size: 18px;" class="{if $vo['id']==$catid}layui-this{/if}"><a href="{$vo.url}">{$vo.catname}</a></li>
+				{/foreach}
+				{/yzn}
+		  </ul>
+		</div>
+	</div>
+	</div>
+
+	<!-- 0-产品简介 -->
+	{if '1'== getCategory($fg_cpjszlm['0'],'status')}
+	<div class="ymkj_1" style="background-color:fff;">
+	<div class="k1200">
+	<div class="ymkj_2" style="margin-top: 80px;margin-bottom: 40px;">	
+		<div class="global_subbanner min">
+		<div class="wrap">
+			<div class="title" style="color:#666">{:getCategory($fg_cpjszlm['0'],'catname')}</div>
+			<div class="intro" style="color:#999">{:getCategory($fg_cpjszlm['0'],'description')}</div>
+			<div class="img">
+				<img src="{:getCategory($fg_cpjszlm['0'],'image')}" style="max-height:600px">
+			</div>
+		</div>
+		<div class="layui-row" style="margin:30px 10px 10px;text-align: center;">
+		{yzn module="cms" action="lists" catid="$fg_cpjszlm['0']" cache="3600" order="listorder" limit="4" return="data"}
+		{volist name="data" id="vo"}
+			<!-- <a class="layui-btn layui-btn-lg" href="{$vo.url}" target="_blank">{$vo.vice}</a> -->
+			<a data-open="{$vo.url}?ajax=1" data-width="850" data-height="750" title="{$vo.vice}" class="layui-btn layui-btn-lg" >{$vo.vice}</a>
+		{/volist}
+		{/yzn}
+		</div>
+		</div>
+	</div>
+	</div>
+	</div>
+	{/if}
+	
+	<!-- 1-产品购买 -->
+	<style type="text/css">
+		{:getCategory($fg_cpjszlm['1'],'css')}
+	</style>
+	{if '1'== getCategory($fg_cpjszlm['1'],'status')}
+	<div class="ymkj_1" style="background-color:#fafafa">
+	<div class="k1200">
+	<div class="ymkj_2" style="margin-top: 70px;margin-bottom: 70px;">
+		<div class="title_td" style="padding-bottom: 10px;">{:getCategory($fg_cpjszlm['1'],'catname')}</div>
+		{if config('web_site_yhcxsm')}
+		<div class="title_jd" style="margin-top: 18px;color: #666;font-size: 18px;">
+			{:config('web_site_yhcxsm')} <a class="layui-btn layui-btn-danger layui-btn-sm"  href="{:config('web_site_yhcxsmurl')}" target="_blank">查看详情</a>
+		</div>
+		{/if}
+		<div class="price_list wrap">
+			<div class="price_list_box" style="text-align: center;">
+				{yzn module="cms" action="lists" catid="$fg_cpjszlm['1']" cache="3600" order="listorder" limit="12" return="data"}
+				{volist name="data" id="vo"}
+				<div class="price_item move_slow">
+					<div class="title_box move_slow">
+						<div class="item_title move_slow">{$vo.vice}</div>
+						<div class="brief_desc move_slow">{$vo['description']}</div>
+					</div>
+					<div class="price_box">
+						<div class="price"><span class="cur">￥</span><span class="price_num">{$vo.price}</span></div>
+					</div>
+					<div class="func_list">
+						<ul>
+							<li class="true">
+								<pre>{$vo.set}</pre>
+							</li>								
+								{if getCategory($fg_cpjszlm['7'],'catname')}
+								<div class="layui-row" style="text-align: center;padding: 30px 0px 10px;text-align-last: justify;">
+									<a class="layui-btn layui-btn-normal" data-open="{:getCategory($fg_cpjszlm['7'],'url')}?ajax=1" data-width="950" data-height="850" title="{:getCategory($fg_cpjszlm['7'],'catname')}"><i class="fa fa-eye"></i>&nbsp;{:getCategory($fg_cpjszlm['7'],'catname')}</a>
+								</div>
+								{/if}
+						</ul>
+					</div>
+				</div>
+				{/volist}
+				{/yzn}			
+			</div>
+			<div style="text-align: center;padding: 5px 0px 0px;"></div>
+		</div>
+	</div>
+	</div>
+	</div>
+	{/if}
+	
+	<!-- 2-能带来什么 -->
+	{if '1'== getCategory($fg_cpjszlm['2'],'status')}
+	<div class="ymkj_1" style="background-color:#fff">
+	<div class="w1200">
+	<div class="ymkj_2" style="margin-top: 70px;margin-bottom: 70px;">
+	<div class="title_td">{:getCategory($fg_cpjszlm['2'],'catname')}</div>
+		<div class="index_item function">
+			<div class="list">
+				{yzn module="cms" action="lists" catid="$fg_cpjszlm['2']" cache="3600" order="listorder" limit="4" return="data"}
+				{volist name="data" id="vo"}
+				<div class="item fl">
+					<div class="img"><img src="{$vo.thumb}" width="130" height="130"><span></span>
+					</div>
+					<div class="title">{$vo.title}</div>
+				</div>
+				{/volist}
+				{/yzn}
+				<div class="clear"></div>
+			</div>
+		</div>
+	</div>
+	</div>
+	</div>
+	{/if}
+	
+	<!-- 3-为什么选我？ -->
+	{if '1'== getCategory($fg_cpjszlm['3'],'status')}
+	<div class="ymkj_1" style="background-color:#fafafa">
+	<div class="w1200">
+	<div class="ymkj_2" style="margin-top: 70px;margin-bottom: 70px;">	
+	<div class="title_td">{:getCategory($fg_cpjszlm['3'],'catname')}</div>
+		<div class="index_item help">
+			<div class="list wrap">
+			<div class="item">
+				<div class="img fr wow fadeInRight">
+					<div class="table">
+						<div class="table_cell">
+							<img src="{:getCategory($fg_cpjszlm['3'],'image')}">
+						</div>
+					</div>
+				</div>
+				<div class="txt fl wow fadeInLeft">
+					<div class="table">
+						<div class="table_cell">
+							<div class="txt_list">
+								{yzn module="cms" action="lists" catid="$fg_cpjszlm['3']" cache="3600" order="listorder" limit="12" return="data"}
+								{volist name="data" id="vo"}
+								<div class="row">
+									<span class="row_icon img fl">
+										<i style="font-size:18px;color: #009688;" class="fa fa-check-square-o"></i><span></span>
+									</span>
+									<span class="row_txt fl">
+										{$vo.description|raw}
+									</span>
+									<div class="clear"></div>
+								</div>
+								{/volist}
+								{/yzn}
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="clear"></div>
+			</div>
+		</div>
+		</div>
+	</div>
+	</div>
+	</div>
+	{/if}
+	
+	<!-- 4-我的能力？ -->
+	{if '1'== getCategory($fg_cpjszlm['4'],'status')}
+	<div class="ymkj_1" style="background-color:#fff">
+	<div class="main_about" style="margin-top: 70px;margin-bottom: 70px;">
+	<div class="w1200">
+	<div class="title_td">{:getCategory($fg_cpjszlm['4'],'catname')}</div>
+		<div class="case_list">
+		<div class="youshi">
+		<div class="clear"></div>
+		<div class="container">
+			<div class="tedian g_cw g_animation translate reset">
+			{yzn module="cms" action="lists" catid="$fg_cpjszlm['4']" cache="3600" order="listorder" limit="16" return="data"}
+			{volist name="data" id="vo"}
+			<li class="sytese">
+				<p class="pic">
+					<img src="{$vo.thumb}" style="width: 50px;height:50px;padding:23px;">
+				</p>
+				<p class="h1">{$vo.title}</p>
+				<p class="h2">{$vo.description}</p>
+			</li>
+			{/volist}
+			{/yzn}
+			<div class="clear"></div>
+			</div>
+		</div>
+		</div>
+		</div>
+	</div>
+	</div>
+	</div>
+	{/if}
+	
+	<!-- 5-客户案例 -->
+	{if '1'== getCategory($fg_cpjszlm['5'],'status')}
+	<div class="ymkj_1" style="background-color:#fafafa">
+	<div class="main_case" style="margin-top: 70px;margin-bottom: 70px;">
+	<div class="w1200">
+	<div class="title_td">{:getCategory($fg_cpjszlm['5'],'catname')}</div>	
+        <div class="case_list">
+            <ul>
+            {yzn module="cms" action="lists" catid="getCategory($fg_cpjszlm['5'],'gllmid')" cache="3600" order="id DESC" num="10" return="data"}
+            {volist name="data" id="vo"}
+			<li>
+				<a href="{$vo.url}" class="pr">
+					<img src="{$vo.thumb|default='https://via.placeholder.com/380x285'}" height="285" width="380" alt="{$vo.title}"/>
+					<div class="top-Floor pa transition"> <span class="white-cross pa"></span></div>
+				</a>
+				<a href="{$vo.url}" class="case_a transition pr">
+					<h2 class="el">{$vo.title}</h2>
+					<div class="nr">{$vo.description|str_cut=###,100}</div>
+				</a>
+			</li>
+            {/volist}
+            {/yzn}
+            </ul>
+            <a class="x_arrs prev" href="javascript:void(0)"></a>
+            <a class="x_arrs next" href="javascript:void(0)"></a>
+        </div>
+    </div>
+	</div>
+	</div>
+	{/if}
+	
+	<!-- 6-售后服务 -->
+	{if '1'== getCategory($fg_cpjszlm['6'],'status')}
+	<div class="ymkj_1" style="background-color:#fff">
+	<div class="k1200">
+	<div class="ymkj_2" style="margin-top: 70px;margin-bottom: 70px;">
+	<div class="title_td">{:getCategory($fg_cpjszlm['6'],'catname')}</div>
+		<div class="deanlistimg" style="margin-top: 40px;">
+			{php}
+				$gllmid6 = getCategory($fg_cpjszlm['6'],'gllmid');
+				if ($gllmid6){
+					$lmid6 = $gllmid6;
+				}else{
+					$lmid6 = $fg_cpjszlm['6'];
+				}
+			{/php}
+			{yzn module="cms" action="lists" catid="$lmid6" cache="3600" order="listorder" limit="4" return="data"}
+			{volist name="data" id="vo"}
+			<li>
+				<div class="hover">
+					<div class="deantechinfo">
+						<div class="deantechavar deanxz">
+							<img src="{$vo.thumb}" style="width: 100px;height:100px;">
+						</div>
+						<div class="clear"></div>
+						<div class="deantechname">{$vo.title}</div>
+					</div>
+					<div class="deantechp">
+						{$vo.description}
+					</div>
+				</div>
+			</li>
+			{/volist}
+			{/yzn}
+		</div>
+	</div>
+	{/if}
+	<!-- 联系客服 -->
+	<div class="layui-row" style="margin:50px 10px 30px;text-align: center;">
+		{if config('web_site_aifanfan')}
+		<a id="aifanfanzdy" href="javascript:void(0);" class="layui-btn layui-btn-lg layui-btn layui-btn-normal" style="width:300px"><i class="fa fa-commenting-o"></i>&nbsp;联系客服</a>
+		{else}
+		<a class="layui-btn layui-btn-lg layui-btn layui-btn-normal" style="width:300px" data-open="{:config('web_site_zdykfurl')}?ajax=1" data-width="350" data-height="450">联系在线客服</a>
+		{/if}
+	</div>
+
+</div>
+<div class="layui-tab-content"></div>
+<script src="__JS_PATH__/base.js"></script>
+{include file="../templates/overall/footer_menu.html" /}

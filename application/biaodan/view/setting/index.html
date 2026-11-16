@@ -1,0 +1,220 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+<div class="layui-card">
+<div class="layui-card-body">
+<form class="layui-form" method="post">
+            
+<div class="layui-tab layui-tab-brief">
+<ul class="layui-tab-title">
+	<li class="layui-this">基本配置</li>
+	<li>代理设置</li>
+	<li>进件设置</li>
+</ul>
+
+<div class="layui-tab-content">
+	
+	<div class="layui-tab-item layui-show">
+		<div class="layui-card">
+		<div class="layui-card-header">基础设置</div>
+		<div class="layui-card-body">
+			<div class="layui-form-item">
+				<label class="layui-form-label">API接口域名</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="apiym" value="{$setting['apiym']}" placeholder="" >
+					<div class="layui-form-mid layui-word-aux">示例：http://pay.phpwc.com</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">默认渠道商UID</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="supply" value="{$setting['supply']}" placeholder="" >
+					<div class="layui-form-mid layui-word-aux">示例：http://pay.phpwc.com</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">默认交易费率</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="feilv" value="{$setting['feilv']}" placeholder="" >
+					<div class="layui-form-mid layui-word-aux">单位：‱(万分)</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">最小充值金额</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="dsczje" value="{$setting['dsczje']}" placeholder="" >
+					<div class="layui-form-mid layui-word-aux">如设置为1，则最少充值1元。</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">进件费用</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="jinjianfeiyong" value="{$setting['jinjianfeiyong']}" placeholder="" >
+					<div class="layui-form-mid layui-word-aux">0为免费，如设置为1，则最少收费1元。</div>
+				</div>
+			</div>
+		</div>
+		</div>
+		
+	</div>
+										
+	<div class="layui-tab-item">
+		<div class="layui-card">
+		<div class="layui-card-header">用户组关联</div>
+		<div class="layui-card-body">
+						
+			<div class="layui-form-item">
+			<label class="layui-form-label">普通代理用户组ID</label>
+			<div class="layui-input-block">
+				<input type="text" class="layui-input" name="ptdlid" value="{$setting['ptdlid']}" placeholder="" >
+				<div class="layui-form-mid layui-word-aux"></div>
+			</div>
+			</div>
+			
+			<div class="layui-form-item">
+			<label class="layui-form-label">渠道代理用户组ID</label>
+			<div class="layui-input-block">
+				<input type="text" class="layui-input" name="qddlid" value="{$setting['qddlid']}" placeholder="" >
+				<div class="layui-form-mid layui-word-aux"></div>
+			</div>
+			</div>
+			
+		</div>
+		</div>
+	</div>	
+	
+	<div class="layui-tab-item">
+		<div class="layui-card">
+		<div class="layui-card-header">进件设置</div>
+		<div class="layui-card-body">
+			<div class="layui-form-item">
+				<label class="layui-form-label">进件默认收费</label>
+				<div class="layui-input-block">
+					<input type="text" class="layui-input" name="jinjianfy" value="{$setting['jinjianfy']}" placeholder="" >
+					<div class="layui-form-mid layui-word-aux">单位：元</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">身份证人像面示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('legal_cert_front_pic','',$setting['legal_cert_front_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">身份证国徽面示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('legal_cert_back_pic','',$setting['legal_cert_back_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">法人手持身份证示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('legal_scsfz_pic','',$setting['legal_scsfz_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">法人手持证明资料示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('legal_sczmzl_pic','',$setting['legal_sczmzl_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">营业执照示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('license_pic','',$setting['license_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">经营门头照示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('store_header_pic','',$setting['store_header_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">办公环境照片示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('store_indoor_pic','',$setting['store_indoor_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">店内环境照片示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('store_indoor_picb','',$setting['store_indoor_picb']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">办公位照片示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('store_csyt_pic','',$setting['store_csyt_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">收银台照片示例图</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('store_csyt_picb','',$setting['store_csyt_picb']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">银行卡正面照片</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('settle_cardf_pic','',$setting['settle_cardf_pic']){/php}
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">银行卡反面照片</label>
+				<div class="layui-input-block">
+					<div class="js-upload-image">
+						{php}echo \util\Form::images('settle_cardg_pic','',$setting['settle_cardg_pic']){/php}
+					</div>
+				</div>
+			</div>
+		</div>
+		</div>
+	</div>
+	
+</div>
+</div>
+			
+<div class="layui-form-item layer-footer">
+	<div class="layui-input-block">
+		<button class="layui-btn" lay-submit data-refresh="false">立即提交</button>
+		<button type="reset" class="layui-btn layui-btn-primary">重置</button>
+	</div>
+</div>
+
+</form>
+</div>
+</div>
+
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

@@ -1,0 +1,97 @@
+{template file="pc/member/header.html"/}
+
+<div class="layui-tab layui-tab-brief">
+    <ul class="layui-tab-title">
+		<li class="layui-this">返佣订单</li>
+	</ul>
+	<div class="layui-tab-content">
+		<!-- 推广信息 -->
+		<form class="layui-form" style="padding-top:10px;">
+			<div class="layui-form-item">
+				<label class="layui-form-label">邀请URL</label>
+				<div class="layui-input-inline" style="width: 380px;">
+					<input type="text" class="layui-input" value="{$invite_url}" readonly>
+				</div>
+				<div class="layui-form-mid layui-word-aux">将此链接发给好友注册，即可成为您的下级</div>
+			</div>
+			{if $rebate_on}
+			<div class="layui-form-item">
+				<label class="layui-form-label">返佣比例</label>
+				<div class="layui-input-inline" style="width: 380px;">
+					<input type="text" class="layui-input" value="{$rebate_rate} %" readonly>
+				</div>
+				<div class="layui-form-mid layui-word-aux">下级每充值 100 元，您获得 {$rebate_rate} 元佣金</div>
+			</div>
+			{/if}
+			<div class="layui-form-item">
+				<label class="layui-form-label">累计已返佣</label>
+				<div class="layui-input-inline" style="width: 380px;">
+					<input type="text" class="layui-input" value="{$total_rebate} 元" readonly style="color:#f86738;font-weight:bold;">
+				</div>
+			</div>
+		</form>
+		<!-- 返佣订单表格 -->
+		<div class="layui-tab-item layui-show">
+			<table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="statusTpl">
+{{# if(d.status == 0){ }}
+	<span class="layui-btn layui-btn-primary layui-btn-xs">待结算</span>
+{{# } else if(d.status == 1){ }}
+	<span class="layui-btn layui-btn-normal layui-btn-xs">已结算</span>
+{{# } else if(d.status == 2){ }}
+	<span class="layui-btn layui-btn-warm layui-btn-xs">已撤销</span>
+{{# } else { }}
+	<span class="layui-btn layui-btn-primary layui-btn-xs">未知</span>
+{{# } }}
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+	
+	var init = {
+        table_elem: '#currentTable',
+    };
+
+    table.render({
+		init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh'],
+		url: "{:url('rebate')}?ymid=list",
+        cols: [[
+			{ field: 'id', width: 80, title: 'ID' },
+			{ field: 'uid', width: 100, title: '用户UID' },
+			{ field: 'order_no', minWidth: 230, title: '订单号',
+				templet: function(data){
+					return '<span style="color:#1e9fff;">' + data.order_no + '</span>';
+				}
+			},
+			{ field: 'recharge_amount', width: 120, title: '充值金额(元)',
+				templet:function(data){
+					return parseFloat(data.recharge_amount).toFixed(3);
+				}
+			},
+			{ field: 'rebate_amount', width: 120, title: '返佣金额(元)',
+				templet:function(data){
+					return '<span style="color:#f86738;font-weight:bold;">' + parseFloat(data.rebate_amount).toFixed(3) + '</span>';
+				}
+			},
+			{ field: 'create_time', width: 150, title: '创建时间',
+				templet:function(data){
+					return layui.util.toDateString(data.create_time*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'status', width: 90, title: '状态', templet: '#statusTpl'}
+        ]],
+		page: {}
+    });
+});
+</script>
+
+{template file="pc/member/footer.html"/}

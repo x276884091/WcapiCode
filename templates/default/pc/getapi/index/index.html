@@ -1,0 +1,100 @@
+{include file="../templates/overall/header_menu.html" /}
+<link rel="stylesheet" href="__STATIC__/cssjs/getapi_index_index.css?v=20261116">
+<div class="market-wrap">
+
+    <!-- Hero 搜索区 -->
+    <div class="market-hero">
+        <h1>API 市场 — 所有接口，免费试用</h1>
+        <div class="market-hero-tags">
+            <span class="market-hero-tag"><i class="fa fa-check-circle"></i> 严选多种品类</span>
+            <span class="market-hero-tag"><i class="fa fa-check-circle"></i> 即刻接入调试</span>
+            <span class="market-hero-tag"><i class="fa fa-check-circle"></i> 专业服务保障</span>
+        </div>
+        <form class="market-search-form" method="get" action="/docs">
+            <input type="text" name="kw" placeholder="搜索 API 接口名称" value="{$kw}" autocomplete="off">
+            <button type="submit" class="market-search-btn"><i class="fa fa-search"></i> 搜索</button>
+        </form>
+        {if !empty($hot_keywords)}
+        <div class="market-hotwords">
+            <span class="label">热门搜索：</span>
+            {volist name="hot_keywords" id="word"}
+            <a href="/docs?kw={$word}">{$word}</a>
+            {/volist}
+        </div>
+        {/if}
+    </div>
+
+    <!-- 分类标签导航 -->
+    <div class="market-tabs">
+        <a href="/docs" class="market-tab{if $filter == '' && $kw == ''} active{/if}">全部</a>
+        <a href="/docs?filter=free" class="market-tab{if $filter == 'free'} active{/if}">免费接口</a>
+        <a href="/docs?filter=new" class="market-tab{if $filter == 'new'} active{/if}">最近上新</a>
+        {volist name="categories" id="cat"}
+        <a href="/docs/c{$cat.code}" class="market-tab">{$cat.name}</a>
+        {/volist}
+        <div class="market-sort-dropdown" id="sortDropdown">
+            <div class="market-sort-trigger" onclick="this.parentElement.classList.toggle('open')">
+                {if $sort == 'new'}最热{elseif $sort == 'fav' /}收藏{elseif $sort == 'use' /}使用人数{else/}最新{/if}
+                <i class="fa fa-caret-down"></i>
+            </div>
+            <div class="market-sort-menu">
+                {if $filter != '' || $kw != ''}
+                <a href="/docs?filter={$filter}&kw={$kw}" class="{if $sort == ''}active{/if}">最新</a>
+                <a href="/docs?filter={$filter}&kw={$kw}&sort=new" class="{if $sort == 'new'}active{/if}">最热</a>
+                <a href="/docs?filter={$filter}&kw={$kw}&sort=fav" class="{if $sort == 'fav'}active{/if}">收藏</a>
+                <a href="/docs?filter={$filter}&kw={$kw}&sort=use" class="{if $sort == 'use'}active{/if}">使用人数</a>
+                {else/}
+                <a href="/docs" class="{if $sort == ''}active{/if}">最新</a>
+                <a href="/docs?sort=new" class="{if $sort == 'new'}active{/if}">最热</a>
+                <a href="/docs?sort=fav" class="{if $sort == 'fav'}active{/if}">收藏</a>
+                <a href="/docs?sort=use" class="{if $sort == 'use'}active{/if}">使用人数</a>
+                {/if}
+            </div>
+        </div>
+    </div>
+
+    <!-- 接口卡片网格 -->
+    {if !empty($list)}
+    <div class="market-grid">
+        {volist name="list" id="vo"}
+        <div class="market-card">
+            <a href="/docs/api/{$vo.jk_mark}#intro" class="market-card-head">
+                <div class="market-card-icon">
+                    {if $vo.icon}{if condition="strpos($vo['icon'], 'fa-') === 0"}<i class="fa {$vo.icon}"></i>{else/}<img src="{$vo.icon|get_file_path}" alt="{$vo.name}">{/if}{else/}<i class="fa fa-plug"></i>{/if}
+                </div>
+                <div class="market-card-title">{$vo.name}</div>
+                {if $vo.is_async}<span class="market-card-badge async">异步响应</span>{else/}<span class="market-card-badge sync">同步响应</span>{/if}
+            </a>
+            <a href="/docs/api/{$vo.jk_mark}#intro" class="market-card-desc">{$vo.description|str_cut=###,66}</a>
+            <div class="market-card-foot">
+                {if $vo.price == 0 && $vo.price_mode != 'per_upstream_cost'}
+                <span class="market-card-price free">免费</span>
+                {elseif $vo.price_mode == 'per_upstream_cost'/}
+                <!-- 后付费对客价随实际用量浮动，固定写「按量付费」；不读 price_des，避免写死的单价文案与实扣不符 -->
+                <span class="market-card-price">按量付费</span>
+                {else/}
+                <span class="market-card-price">¥{:rtrim(rtrim(number_format($vo['price'], 4, '.', ''), '0'), '.')}{if $vo.price_mode == 'per_input_chars'}/百字符{else/}/每次{/if}</span>
+                {/if}
+                <div class="market-card-btns">
+                    <a href="/docs/api/{$vo.jk_mark}#doc" class="market-card-btn doc">接入文档</a>
+                    <a href="/docs/api/{$vo.jk_mark}#test" class="market-card-btn try">在线测试</a>
+                </div>
+            </div>
+        </div>
+        {/volist}
+    </div>
+    {else/}
+    <div class="market-empty"><i class="fa fa-search"></i>暂无匹配的 API 接口</div>
+    {/if}
+
+    <!-- 分页 -->
+    <div class="market-page">{$list|raw}</div>
+
+    <script>
+    document.addEventListener('click', function(e) {
+        var dd = document.getElementById('sortDropdown');
+        if (dd && !dd.contains(e.target)) dd.classList.remove('open');
+    });
+    </script>
+</div>
+{include file="../templates/overall/footer_menu.html" /}

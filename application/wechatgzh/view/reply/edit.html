@@ -1,0 +1,66 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">编辑自动回复</div>
+    <div class="layui-card-body">
+        <form class="layui-form" method="post">
+            <div class="layui-form-item">
+                <label class="layui-form-label">类型</label>
+                <div class="layui-input-block">
+                    <input type="radio" name="row[type]" value="keyword" title="关键词回复" {if $data.type == 'keyword'}checked{/if}>
+                    <input type="radio" name="row[type]" value="subscribe" title="关注回复" {if $data.type == 'subscribe'}checked{/if}>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">关键词</label>
+                <div class="layui-input-block">
+                    <input type="text" name="row[keyword]" value="{$data.keyword}" placeholder="多个关键词用英文逗号分割" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">匹配方式</label>
+                <div class="layui-input-block">
+                    <input type="radio" name="row[match_mode]" value="1" title="完全匹配" {if $data.match_mode == 1}checked{/if}>
+                    <input type="radio" name="row[match_mode]" value="2" title="模糊匹配" {if $data.match_mode == 2}checked{/if}>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">回复类型</label>
+                <div class="layui-input-block">
+                    <select name="row[reply_type]">
+                        <option value="text" {if $data.reply_type == 'text'}selected{/if}>文本</option>
+                        <option value="news" {if $data.reply_type == 'news'}selected{/if}>图文（JSON）</option>
+                        <option value="image" {if $data.reply_type == 'image'}selected{/if}>图片（MediaId）</option>
+                        <option value="voice" {if $data.reply_type == 'voice'}selected{/if}>语音（MediaId）</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+                <label class="layui-form-label">回复内容</label>
+                <div class="layui-input-block">
+                    <textarea name="row[content]" class="layui-textarea" rows="6">{$data.content}</textarea>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">排序</label>
+                <div class="layui-input-inline">
+                    <input type="number" name="row[listorder]" value="{$data.listorder}" class="layui-input">
+                </div>
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline">
+                    <input type="radio" name="row[status]" value="1" title="启用" {if $data.status == 1}checked{/if}>
+                    <input type="radio" name="row[status]" value="0" title="禁用" {if $data.status == 0}checked{/if}>
+                </div>
+            </div>
+            <div class="layui-form-item layer-footer">
+                <div class="layui-input-block">
+                    <button class="layui-btn" lay-submit>保存修改</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script>layui.use('yznForm', function () { layui.yznForm.listen(); });</script>
+{/block}

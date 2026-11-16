@@ -1,0 +1,65 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">公众号自动回复</div>
+    <div class="layui-card-body">
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("edit")}?id={{ d.id }}' data-width="800" data-height="500" class="layui-btn layui-btn-xs">编辑</a>
+    <a href='{:url("del")}?id={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+<script type="text/html" id="typeTpl">
+    {{# if (d.type == 'subscribe') { }}
+    <span class="layui-badge layui-bg-blue">关注回复</span>
+    {{# } else { }}
+    <span class="layui-badge layui-bg-green">关键词</span>
+    {{# } }}
+</script>
+<script type="text/html" id="matchTpl">
+    {{# if (d.match_mode == 2) { }}模糊{{# } else { }}完全{{# } }}
+</script>
+<script type="text/html" id="statusTpl">
+    {{# if (d.status == 1) { }}
+    <i class="iconfont text-success icon-success_fill"></i>
+    {{# } else { }}
+    <i class="iconfont text-danger icon-delete_fill"></i>
+    {{# } }}
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use('yznTable', function () {
+    var table = layui.yznTable;
+    table.render({
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh',
+            [{
+                text: '添加',
+                url: '{:url("add")}',
+                method: 'open',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-add',
+                extend: 'data-width="800" data-height="500"'
+            }]
+        ],
+        url: '{:url("index")}',
+        page: true,
+        limit: 20,
+        cols: [[
+            { field: 'id', width: 70, title: 'ID' },
+            { field: 'listorder', width: 80, title: '排序', edit: 'text' },
+            { field: 'type', width: 100, title: '类型', templet: '#typeTpl' },
+            { field: 'keyword', width: 160, title: '关键词' },
+            { field: 'match_mode', width: 80, title: '匹配', align: 'center', templet: '#matchTpl' },
+            { field: 'reply_type', width: 90, title: '回复类型', align: 'center' },
+            { field: 'content', title: '回复内容' },
+            { field: 'status', width: 80, title: '状态', align: 'center', templet: '#statusTpl' },
+            { fixed: 'right', width: 140, title: '操作', templet: '#barTool' }
+        ]]
+    });
+});
+</script>
+{/block}

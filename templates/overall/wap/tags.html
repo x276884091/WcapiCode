@@ -1,0 +1,35 @@
+{include file="../templates/overall/header.html" /}
+{include file="common/header_ty" /}
+<style type="text/css">
+body {
+    background: #f6f6f6;
+}
+</style>
+
+<div class="content newsPage">
+	<!--S 右侧内容 -->
+	<div class="tag_list">
+		<!--S 文章列表-->
+		<ul class="list">
+		{yzn module="cms" action="tags" tag="$tag" order="listorder ASC" num="10"  return="data"}
+		{volist name="data" id="vo"}
+			<li class="item clearfix">
+				<a href="{$vo.url}" title="{$vo.title}"><img class="fl" loading="lazy" src="{if $vo.thumb}{$vo.thumb}{else}/static/modules/cms/images/nopic.png{/if}" alt="{$vo.title}" width="168" height="126">
+					<div class="time fr"><span class="day">{$vo.updatetime|date="m-d"}</span><span class="year">{$vo.updatetime|date="Y"}</span></div>
+					<h3>{$vo.title}</h3>
+					<div class="txt">{$vo.description|str_cut=###,60}</div>
+				</a>
+			</li>
+		{/volist}
+		{/yzn}
+		</ul>
+		<!--E 文章列表-->
+		<!--S 分页-->
+		{if isset($pages)}{$pages|raw}{/if}
+		<!--E 分页-->
+	</div>
+	<!--E 右侧内容 -->
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../templates/overall/footer.html" /}

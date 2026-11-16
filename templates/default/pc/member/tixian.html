@@ -1,0 +1,60 @@
+{include file="header" /}
+{include file="../templates/overall/inc/layui_form_q.html" /}
+<div class="layui-tab layui-tab-brief" lay-filter="user">
+    <ul class="layui-tab-title" id="LAY_mine">
+		<li class="{if $_W['action']=='profile'} layui-this {/if}"><a href="/member/index/profile">账号设置</a></li>
+		<li class="{if $_W['action']=='ext'} layui-this {/if}"><a href="/member/index/ext">资料设置</a></li>
+		<li class="{if $_W['action']=='tixian'} layui-this {/if}"><a href="/member/index/tixian">提现设置</a></li>
+		<li class="{if $_W['action']=='tongzhi'} layui-this {/if}"><a href="/member/index/tongzhi">通知设置</a></li>
+    </ul>
+<div class="layui-tab-content">
+	<blockquote class="layui-elem-quote">
+		为安全起见，姓名，账号一旦设置不可自行修改，如需修改请联系平台客服。
+	</blockquote>
+	<form class="layui-form" method="post">
+		<div class="layui-form-item">
+			<label class="layui-form-label">账号类型</label>
+			<div class="layui-input-label">
+				<input type="radio" name="type" value="0" {if !$dt['type']}checked {/if} title="支付宝">
+			</div>
+			<div class="layui-form-mid layui-word-aux">目前仅支持设置支付宝账号</div>
+		</div>
+		<div class="layui-form-item">
+			<label class="layui-form-label"><span style="color:#f00;">*</span>真实姓名</label>
+			<div class="layui-input-inline">
+				<input type="text" name="name" autocomplete="off" placeholder="如：张三" class="layui-input" lay-verify="required" lay-reqText="请填写真实姓名" value="{if $dt['name']}{$dt['name']}{else}{$mcsm['name']}{/if}" {if $dt['status']==9}style="background-color: #f6f6f6" disabled="true"{/if}>
+			</div>
+		</div>
+		<div class="layui-form-item">
+			<label class="layui-form-label"><span style="color:#f00;">*</span>收款账号</label>
+			<div class="layui-input-inline">
+				<input type="text" name="account" autocomplete="off" placeholder="如：18888888888" class="layui-input" lay-verify="required" lay-reqText="请填写收款账号" value="{$dt['account']}" {if $dt['status']==9}style="background-color: #f6f6f6" disabled="true"{/if}>
+				<div class="layui-form-mid layui-word-aux">您账号实名信息必须同上面设置的一致，否则会打款失败。</div>
+			</div>
+		</div>
+		<div class="layui-form-item">
+		  <div class="layui-form-label"></div>
+		  <button class="layui-btn" lay-submit >马上提交</button>
+		</div>
+	</form>
+</div>
+</div>
+<br/>
+{include file="layui" /}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+	yznForm.listen('', function (res) {
+        layer.msg(res.msg, {
+            offset: '35%',
+            icon: 1,
+            time: 2000
+        }, function() {
+            window.location.href = res.url;
+        });
+        return false;
+    });
+});
+</script>
+{include file="footer" /}

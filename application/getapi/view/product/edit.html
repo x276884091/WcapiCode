@@ -1,0 +1,214 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-tab layui-tab-brief" lay-filter="productTab">
+        <ul class="layui-tab-title">
+            <li class="layui-this">基本信息</li>
+            <li>SEO & AI</li>
+            <li>其他设置</li>
+        </ul>
+        <div class="layui-tab-content">
+            <!-- 基本信息 -->
+            <div class="layui-tab-item layui-show">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">接口名称</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="row[name]" lay-verify="required" autocomplete="off" value="{$data.name}" class="layui-input">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">所属分类</label>
+                    <div class="layui-input-block">
+                        <select name="row[category_id]" lay-verify="required">
+                            <option value="">请选择分类</option>
+                            {volist name="categoryList" id="cat"}
+                            <option value="{$cat.id}" {if $data.category_id == $cat.id}selected{/if}>{$cat.name}</option>
+                            {/volist}
+                        </select>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">图标</label>
+                    <div class="layui-input-block">
+                        <div class="js-upload-image">
+                            <div class="layui-col-xs4"><input type="text" name="row[icon]" id="c-icon" value="{$data.icon|default=''}" autocomplete="off" placeholder="fa-xxx 图标类名 或 上传图片" class="layui-input"></div>
+                            <div class="webUpload" id="picker_icon" data-multiple="false" data-input-id="c-icon" data-type="image"><i class="layui-icon layui-icon-upload"></i> 上传</div>
+                            <div id="icon-preview" style="margin-top:10px;"></div>
+                        </div>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">支持两种格式：Font Awesome 4.7 图标类名（fa- 开头，如 fa-shield，推荐）或图片附件路径（可上传）；下方为前台实际显示效果预览</div>
+                </div>
+                <div class="layui-form-item layui-form-text">
+                    <label class="layui-form-label">接口简介</label>
+                    <div class="layui-input-block">
+                        <textarea name="row[description]" placeholder="简要描述接口功能" class="layui-textarea">{$data.description}</textarea>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">封面图</label>
+                    <div class="layui-input-block">
+                        <div class="js-upload-image">
+                            <div class="layui-col-xs4"><input type="text" name="row[cover_image]" id="c-cover" value="{$data.cover_image|default=''}" autocomplete="off" placeholder="封面图 URL 或 上传图片" class="layui-input"></div>
+                            <div class="webUpload" id="picker_cover" data-multiple="false" data-input-id="c-cover" data-type="image"><i class="layui-icon layui-icon-upload"></i> 上传</div>
+                            <div id="cover-preview" style="margin-top:10px;"></div>
+                        </div>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">留空则保存时自动取正文第一张图作为封面；同步接口时封面与正文远程媒体将分批本地化（防盗链）</div>
+                </div>
+                <!-- editormd 编辑器统一走插件 hook（与 software 模块一致），插件模板自带样式/脚本/上传初始化 -->
+                {php}$vo = ['title'=>'接口介绍', 'name'=>'content', 'value'=>$data['content'], 'fieldArr'=>'row', 'remark'=>'支持 Markdown 格式，展示于前台接口详情页'];echo hook('markdown', $vo);{/php}
+                <div class="layui-form-item">
+                    <label class="layui-form-label">热门推荐</label>
+                    <div class="layui-input-block">
+                        <input type="radio" name="row[is_hot]" value="1" title="是" {eq name="data.is_hot" value="1"}checked{/eq}>
+                        <input type="radio" name="row[is_hot]" value="0" title="否" {eq name="data.is_hot" value="0"}checked{/eq}>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">状态</label>
+                    <div class="layui-input-block">
+                        <input type="radio" name="row[status]" value="1" title="上架" {eq name="data.status" value="1"}checked{/eq}>
+                        <input type="radio" name="row[status]" value="0" title="下架" {eq name="data.status" value="0"}checked{/eq}>
+                    </div>
+                </div>
+            </div>
+            <!-- SEO & AI -->
+            <div class="layui-tab-item">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">SEO标题</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="row[seo_title]" autocomplete="off" value="{$data.seo_title}" class="layui-input">
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">搜索引擎标题，建议包含核心功能词，如「IP归属地查询API - 高精度IP定位接口」</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">SEO关键字</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="row[seo_keywords]" autocomplete="off" value="{$data.seo_keywords}" class="layui-input">
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">meta keywords，如「IP查询,IP定位,IP归属地,地理位置API」</div>
+                </div>
+                <div class="layui-form-item layui-form-text">
+                    <label class="layui-form-label">SEO摘要</label>
+                    <div class="layui-input-block">
+                        <textarea name="row[seo_description]" class="layui-textarea">{$data.seo_description}</textarea>
+                    </div>
+                </div>
+                <div class="layui-form-item layui-form-text">
+                    <label class="layui-form-label">AI摘要</label>
+                    <div class="layui-input-block">
+                        <textarea name="row[ai_summary]" class="layui-textarea">{$data.ai_summary}</textarea>
+                    </div>
+                </div>
+                <div class="layui-form-item layui-form-text">
+                    <label class="layui-form-label">FAQ数据</label>
+                    <div class="layui-input-block">
+                        <textarea name="row[faq_json]" class="layui-textarea" style="height:120px;font-family:monospace;font-size:12px;">{$data.faq_json}</textarea>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">JSON 数组格式，每项含 q(问题) 和 a(回答)，用于 FAQ 结构化数据</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">Tags标签</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="row[tags]" autocomplete="off" value="{$data.tags}" class="layui-input">
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">如「身份核验,实名认证,身份证验证」，用于前台标签筛选和搜索</div>
+                </div>
+            </div>
+            <!-- 其他设置 -->
+            <div class="layui-tab-item">
+                <!--
+                <div class="layui-form-item">
+                    <label class="layui-form-label">API文档</label>
+                    <div class="layui-input-block" style="display:flex;gap:8px;">
+                        <input type="text" name="row[api_doc_url]" id="api_doc_url" autocomplete="off" value="{$data.api_doc_url}" placeholder="可免填，如：https://market.aliyun.com/detail/cmapi034086#sku=yuncode2808600009" class="layui-input">
+                        <a href="javascript:;" class="layui-btn layui-btn-primary" onclick="var u=document.getElementById('api_doc_url').value;if(u)window.open(u);else layer.msg('请先输入文档地址')">查看</a>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">上游接口文档页面地址，便于开发时查阅接口说明</div>
+                </div>
+                -->
+                <div class="layui-form-item">
+                    <label class="layui-form-label">日志写入</label>
+                    <div class="layui-input-block">
+                        <input type="text" value="{eq name='data.log_disabled' value='0'}开启{else/}关闭{/eq}" class="layui-input layui-disabled" disabled>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">同步自 网程聚合数据 配置，不可在此修改</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">辅助接口</label>
+                    <div class="layui-input-block">
+                        <input type="text" value="{eq name='data.subsidiary' value='1'}是{else/}否{/eq}" class="layui-input layui-disabled" disabled>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">同步自 网程聚合数据 配置，不可在此修改</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">被调用次数</label>
+                    <div class="layui-input-block">
+                        <input type="text" value="{$data.call_count|default='0'}" class="layui-input layui-disabled" disabled>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">系统自动统计，每次 API 调用 +1，不可手动修改</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">MCP调用支持</label>
+                    <div class="layui-input-block">
+                        <input type="text" value="{eq name='data.mcp_enabled' value='1'}支持{else/}不支持{/eq}" class="layui-input layui-disabled" disabled>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">同步自 网程聚合数据 配置，不可在此修改</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['yznForm', 'element', 'form'], function() {
+    var yznForm = layui.yznForm;
+    var form = layui.form;
+    yznForm.listen();
+
+    // 图标预览：icon 双格式（fa- 开头=FA 图标字体；其他=图片路径），后台布局未引入 FA，此处按需加载
+    if (!$('#fa-css-icon-preview').length) {
+        $('<link id="fa-css-icon-preview" rel="stylesheet" href="__STATIC__/font-awesome/css/font-awesome.min.css">').appendTo('head');
+    }
+    function renderIconPreview() {
+        var val = $.trim($('#c-icon').val());
+        var html = '<div style="width:48px;height:48px;border:1px solid #e6e6e6;border-radius:6px;background:#f0f7ff;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;">';
+        if (val.indexOf('fa-') === 0) {
+            html += '<i class="fa ' + val + '" style="font-size:24px;color:#1E9FFF;"></i>';
+        } else if (val && !/^\d+(,\d+)*$/.test(val)) {
+            html += '<img src="' + val + '" style="max-width:40px;max-height:40px;">';
+        } else {
+            html += '<i class="fa fa-plug" style="font-size:24px;color:#999;"></i>';
+        }
+        html += '</div>';
+        if (/^\d+(,\d+)*$/.test(val)) {
+            html += '<span class="layui-form-mid layui-word-aux">附件ID：' + val + '（前台按图片显示）</span>';
+        }
+        $('#icon-preview').html(html);
+    }
+    $('#c-icon').on('keyup change', renderIconPreview);
+    renderIconPreview();
+
+    // 封面图预览（cover_image 为图片 URL/路径或附件ID）
+    function renderCoverPreview() {
+        var val = $.trim($('#c-cover').val());
+        var html = '';
+        if (val && !/^\d+(,\d+)*$/.test(val)) {
+            html = '<img src="' + val + '" style="max-width:160px;max-height:90px;border:1px solid #e6e6e6;border-radius:6px;">';
+        } else if (/^\d+(,\d+)*$/.test(val)) {
+            html = '<span class="layui-form-mid layui-word-aux">附件ID：' + val + '（前台按图片显示）</span>';
+        }
+        $('#cover-preview').html(html);
+    }
+    $('#c-cover').on('keyup change', renderCoverPreview);
+    renderCoverPreview();
+});
+</script>
+{/block}

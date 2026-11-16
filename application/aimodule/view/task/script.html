@@ -1,0 +1,36 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">任务触发配置 - {$task.name}（{$task.code}）</div>
+    <div class="layui-card-body">
+
+        <div class="layui-card" style="margin-top:10px;">
+            <div class="layui-card-header">触发地址（永久有效）</div>
+            <div class="layui-card-body">
+                {if $trigger_key}
+                <p><strong>GET 触发 URL：</strong></p>
+                <pre style="background:#e8f5e9;padding:10px;border-radius:4px;word-wrap:break-word;font-size:13px;">{$domain}/ai-task/run?code={$task.code}&key={$trigger_key}</pre>
+                <p style="margin-top:10px;"><strong>POST 触发：</strong><code>POST {$domain}/ai-task/run</code></p>
+                <pre style="background:#f8f8f8;padding:10px;border-radius:4px;word-wrap:break-word;">{"code":"{$task.code}", "key":"{$trigger_key}"}</pre>
+                {else}
+                <div class="layui-alert layui-alert-warning" style="padding:10px;background:#fff3cd;border:1px solid #ffc107;border-radius:4px;">
+                    <strong>触发器密钥未配置！</strong>请前往 <a href="/aimodule/setting/index">模块设置</a> 配置【触发器密钥】后使用。
+                </div>
+                {/if}
+            </div>
+        </div>
+
+        {if $trigger_key}
+        <div class="layui-card" style="margin-top:15px;">
+            <div class="layui-card-header">宝塔计划任务配置</div>
+            <div class="layui-card-body">
+                <p><strong>Shell 命令（可直接粘贴到宝塔计划任务）：</strong></p>
+                <pre style="background:#f0f0f0;padding:10px;border-radius:4px;word-wrap:break-word;font-size:13px;">curl -s "{$domain}/ai-task/run?code={$task.code}&key={$trigger_key}"</pre>
+                <p class="layui-word-aux" style="margin-top:5px;">此 URL 永久有效，无需刷新签名，可直接用于 crontab 或宝塔计划任务</p>
+            </div>
+        </div>
+        {/if}
+
+    </div>
+</div>
+{/block}

@@ -1,0 +1,93 @@
+<h2>输入字符计算方法</h2>
+
+<p>API 按输入字符计费时，系统会根据请求参数自动统计输入字符数。本文档说明各参数类型的字符数计算方式，帮助开发者了解计费逻辑。</p>
+
+<h3>概述</h3>
+
+<p>系统按<strong>固定字段名</strong>识别参数类型，只对以下三个字段计算字符数，其他字段忽略不计：</p>
+
+<table>
+    <tr><th>字段名</th><th>类型</th><th>计算方式</th></tr>
+    <tr><td><code class="inline">content</code></td><td>文本</td><td>直接统计 UTF-8 字符数（mb_strlen）</td></tr>
+    <tr><td><code class="inline">file_url</code></td><td>文件 URL</td><td>HEAD 请求获取文件大小 × URL 后缀对应的经验比率（字符/KB）</td></tr>
+    <tr><td><code class="inline">file_base64</code></td><td>Data URI 格式 Base64</td><td>从 Data URI 提取 MIME 类型 + 字符串长度推算文件大小 × 经验比率</td></tr>
+</table>
+
+<div class="doc-tip">以上三个字段互斥，每次请求只允许传入其中一个，同时传入多个将返回错误。每次请求最低计 100 字符。计费单位：元/百字符。</div>
+
+<h3>一、content（文本）</h3>
+
+<p>直接按 UTF-8 字符数统计，不区分字符类型，不需要额外的网络请求：</p>
+
+<pre data-code-type="bash">字符数 = mb_strlen(content, 'UTF-8')</pre>
+
+<p><strong>举例</strong>：<code class="inline">content = "请翻译这句话：Hello World"</code></p>
+
+<table>
+    <tr><th>字符</th><th>类型</th><th>计算</th></tr>
+    <tr><td>请翻译这句话：</td><td>7 个中文字符</td><td>7 字符</td></tr>
+    <tr><td>Hello World</td><td>11 个英文字符（含空格）</td><td>11 字符</td></tr>
+    <tr><td><strong>合计</strong></td><td></td><td><strong>18 字符</strong></td></tr>
+</table>
+
+<h3>二、file_url（文件 URL）</h3>
+
+<p>系统对 file_url 发送 HTTP HEAD 请求获取文件大小（Content-Length），再从 URL 后缀判断文件类型，乘以对应的经验比率：</p>
+
+<pre data-code-type="bash">字符数 = 文件大小(KB) × 比率(字符/KB)</pre>
+
+<p><strong>文件后缀 → 比率表</strong>：</p>
+
+<table>
+    <tr><th>文件类型</th><th>扩展名</th><th>比率（字符/KB）</th><th>说明</th></tr>
+    <tr><td>纯文本</td><td>.txt .csv .json .xml .html</td><td>1000</td><td>UTF-8 文本，1KB ≈ 1000 字符</td></tr>
+    <tr><td>压缩文档</td><td>.pdf .docx .doc .xlsx .xls .pptx</td><td>300</td><td>ZIP 压缩格式，实际内容约为文件大小 3-5 倍</td></tr>
+    <tr><td>图片</td><td>.png .jpg .jpeg .bmp .gif .tiff .webp</td><td>30</td><td>字符数取决于图片内容和分辨率，文件大小为近似</td></tr>
+    <tr><td>音视频</td><td>.mp3 .mp4 .wav .avi .flac</td><td>5</td><td>多媒体编码，信息密度低</td></tr>
+    <tr><td>其他/未知</td><td>无扩展名或无法识别</td><td>30</td><td>保守默认值（按图片计）</td></tr>
+</table>
+
+<div class="doc-tip">HEAD 请求超时 3 秒。如果 URL 格式无效或无法访问，本次请求将返回错误，不扣除费用。</div>
+
+<h3>三、file_base64（Data URI 格式 Base64）</h3>
+
+<p><code class="inline">file_base64</code> 必须传入 <strong>Data URI 格式</strong>，系统从前缀提取 MIME 类型判断文件种类，从数据部分计算文件大小：</p>
+
+<pre data-code-type="bash">data:image/png;base64,iVBORw0KGgo...
+data:application/pdf;base64,JVBERi0...
+data:image/jpeg;base64,/9j/4AAQSkZJ...</pre>
+
+<p><strong>计算步骤</strong>：</p>
+<ul class="doc-steps">
+    <li>从 Data URI 前缀提取 MIME 类型（<code class="inline">data:</code> 到 <code class="inline">;base64,</code> 之间）</li>
+    <li>计算 base64 数据部分大小：逗号之后的字符串长度 × 3/4 = 原始字节数</li>
+    <li>按 MIME 类型查比率表换算字符数</li>
+</ul>
+
+<pre data-code-type="bash">字符数 = 原始字节数(KB) × MIME比率(字符/KB)</pre>
+
+<p><strong>MIME 类型 → 比率表</strong>：</p>
+
+<table>
+    <tr><th>MIME 类型</th><th>比率（字符/KB）</th><th>说明</th></tr>
+    <tr><td><code class="inline">image/*</code>（png/jpeg/bmp/gif/webp/tiff）</td><td>30</td><td>图片类</td></tr>
+    <tr><td><code class="inline">application/pdf</code></td><td>300</td><td>PDF</td></tr>
+    <tr><td><code class="inline">application/vnd.openxmlformats-*</code>（docx/xlsx/pptx）</td><td>300</td><td>Office 文档</td></tr>
+    <tr><td><code class="inline">application/msword</code></td><td>300</td><td>.doc</td></tr>
+    <tr><td><code class="inline">application/vnd.ms-*</code>（xls 等）</td><td>300</td><td>旧版 Office</td></tr>
+    <tr><td><code class="inline">text/*</code>（plain/csv/html/xml）</td><td>1000</td><td>纯文本</td></tr>
+    <tr><td><code class="inline">audio/*</code>（mp3/wav/flac）</td><td>5</td><td>音频</td></tr>
+    <tr><td><code class="inline">video/*</code>（mp4/avi）</td><td>5</td><td>视频</td></tr>
+    <tr><td>其他/无法识别</td><td>30</td><td>默认按图片</td></tr>
+</table>
+
+<div class="doc-tip">非 Data URI 格式的 base64 字符串不会被计入字符数（格式不合规）。请确保传入完整的 Data URI 前缀。</div>
+
+<h3>四、计费模式总览</h3>
+
+<table>
+    <tr><th>模式</th><th>计价单位</th><th>说明</th></tr>
+    <tr><td>按次</td><td>元/每次</td><td>固定单价，与参数内容无关</td></tr>
+    <tr><td>按输入字符</td><td>元/百字符</td><td>按上述方法统计输入字符数计费</td></tr>
+    <tr><td>按用量后付费</td><td>按实际消耗</td><td>按接口实际消耗计费，调用完成后异步结算扣费</td></tr>
+</table>

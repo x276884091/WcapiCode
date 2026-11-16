@@ -1,0 +1,64 @@
+{if empty($_GET['ajax'])}
+{include file="../templates/overall/header.html" /}
+{include file="common/header_ty" /}
+<link rel="stylesheet" type="text/css" href="__STATIC__/myjscss/qita/css/bianjiqi.css">
+
+<div class="container" style="background-color: #eee;">
+<div class="layui-row">
+	
+	<!--S 右侧内容 -->
+	<div class="layui-col-md9" style="width: 100%">
+	<div class="layui-panel">
+	<div class="content_y">
+	<div class="content-right" style="width: 100%;">
+		<div class="about" deep="4">
+			<div class="newsshow">
+				<div class="new_til">
+					<h1>{$title}</h1>
+					<div class="date clearfix">
+						<span class="s3">作者：{$username}</span>
+						<span class="s1">更新时间：{$updatetime|date='Y-m-d H:i'}</span>
+						<span class="s2">访问：{$hits}</span>
+					</div>
+				</div>
+				<div style="margin-top:10px;">
+				{eq name="allow_visitor" value="1"}
+					<div class="neirong">{$content|raw}</div>
+				{else/}
+					<div class="allow_visitor">
+						<a href="{:url('cms/index/readpoint',['allow_visitor' => $allow_visitor])}"><font color="red">阅读此信息需要您支付 <B><I>{$readpoint} {if $paytype}元{else}点{/if}</I></B>，点击这里支付</font></a>
+					</div>
+				{/eq}
+				<!--S 分页-->
+				{$pages|raw}
+				<!--E 分页-->
+				</div>
+				<div class="layui-tab-content" style="padding:10px"></div>
+				
+				<div class="viewpage" style="margin-top:20px;">
+					<div class="main_r_nav" style="width: 600px;">
+						{yzn module="cms" action="pre" catid="$catid" id="$id" cache="3600" return="data"}
+						<a href="{$data.url}" {$data.target}>上一篇：{:str_cut($data.title,38)}</a>
+						{/yzn}
+						{yzn module="cms" action="next" catid="$catid" id="$id" cache="3600" return="data"}
+						<a href="{$data.url}" {$data.target}>下一篇：{:str_cut($data.title,38)}</a>
+						{/yzn}
+					</div>
+					<div class="returnlist"> <a href="javascript:history.go(-1);" title="返回列表">返回列表</a> </div>
+				</div>
+			</div>
+		</div>
+	</div>
+	</div>
+	</div>
+	</div>
+	<!--E 右侧内容 -->
+	<!--S 右侧 -->
+</div>
+</div>
+	{include file="common/footer_ty" /}
+	{include file="../templates/overall/footer_j.html" /}
+	{include file="common/viewer_init" /}
+{else/}
+	{include file="common/show_ajax" /}
+{/if}

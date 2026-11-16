@@ -1,0 +1,39 @@
+{if empty($_GET['ajax'])}
+	{include file="../templates/overall/header.html" /}
+	{include file="common/header_ty" /}
+	<link rel="stylesheet" type="text/css" href="__STATIC__/myjscss/qita/css/bianjiqi.css">
+	<style type="text/css">
+	body {
+		background: #f6f6f6;
+	}
+	.content {
+		padding: 30px 20px 30px;
+	}
+	</style>
+
+	<div class="container" style="background-color: #eee;">
+	<div class="layui-row">
+		
+		<div class="layui-col-md3" style="width: 19%">
+		<div class="content_z">
+			<!--S 左侧栏目 -->
+			{include file="sider" /}
+			<!--E 左侧栏目 -->
+		</div>
+		</div>
+
+		<div class="layui-col-md9" style="width: 81%">
+		<div class="content_y">
+			<div class="about" deep="4">
+				<div class="neirong">{$content|raw}</div>
+			</div>
+		</div>
+		</div>
+		
+	</div>
+	</div>
+	{include file="common/footer_ty" /}
+	{include file="../templates/overall/footer_menu.html" /}
+{else/}
+	{include file="common/page_ajax" /}
+{/if}

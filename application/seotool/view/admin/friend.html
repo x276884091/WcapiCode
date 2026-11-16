@@ -1,0 +1,175 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">
+        <i class="layui-icon layui-icon-user" style="color:#1E9FFF;"></i> 虚拟网友管理
+        <span style="margin-left:10px;font-size:12px;color:#999;">（用于文章评论区的虚拟身份）</span>
+    </div>
+    <div class="layui-card-body">
+
+        <!-- 工具栏 -->
+        <div class="layui-form" style="margin-bottom:10px;">
+            <div class="layui-inline">
+                <button class="layui-btn layui-btn-normal" id="btnAdd">
+                    <i class="layui-icon layui-icon-add-1"></i> 新增网友
+                </button>
+                <button class="layui-btn layui-btn-danger" id="btnBatchDel">
+                    <i class="layui-icon layui-icon-delete"></i> 批量删除
+                </button>
+            </div>
+        </div>
+
+        <!-- 数据表格 -->
+        <table class="layui-hide" id="friendTable" lay-filter="friendTable"></table>
+    </div>
+</div>
+
+<!-- 新增表单（隐藏弹窗） -->
+<form class="layui-form" id="addForm" lay-filter="addForm" style="display:none;padding:20px 30px 0 0;">
+    <div class="layui-form-item">
+        <label class="layui-form-label layui-form-item-required">昵称</label>
+        <div class="layui-input-block">
+            <input type="text" name="author" placeholder="请输入昵称"
+                   autocomplete="off" class="layui-input" lay-verify="required" maxlength="50">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label layui-form-item-required">邮箱</label>
+        <div class="layui-input-block">
+            <input type="text" name="author_email" placeholder="请输入邮箱地址"
+                   autocomplete="off" class="layui-input" lay-verify="required|email" maxlength="100">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">出场次数</label>
+        <div class="layui-input-block">
+            <input type="number" name="number" placeholder="请输入出场次数"
+                   autocomplete="off" class="layui-input" value="0" min="0" style="width:150px;">
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'table', 'layer'], function () {
+    var yznTable = layui.yznTable;
+    var table    = layui.table;
+    var layer    = layui.layer;
+    var $        = layui.$;
+
+    // 渲染表格
+    yznTable.render({
+        id: 'friendTable',
+        elem: '#friendTable',
+        toolbar: ['refresh'],
+        url: '{:url("friend")}',
+        page: true,
+        limit: 15,
+        cols: [[
+            { type: 'checkbox', width: 50 },
+            { field: 'id', width: 60, title: 'ID' },
+            { field: 'author', minWidth: 150, title: '昵称' },
+            { field: 'author_email', minWidth: 200, title: '邮箱' },
+            { field: 'number', width: 100, title: '出场次数', align: 'center' },
+            { field: 'create_time', width: 170, title: '创建时间', templet: function(d) {
+                if (!d.create_time) return '';
+                var dt = new Date(d.create_time * 1000);
+                var pad = function(n) { return n < 10 ? '0' + n : n; };
+                return dt.getFullYear() + '-' + pad(dt.getMonth()+1) + '-' + pad(dt.getDate())
+                    + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ':' + pad(dt.getSeconds());
+            }},
+            { field: 'update_time', width: 170, title: '更新时间', templet: function(d) {
+                if (!d.update_time) return '';
+                var dt = new Date(d.update_time * 1000);
+                var pad = function(n) { return n < 10 ? '0' + n : n; };
+                return dt.getFullYear() + '-' + pad(dt.getMonth()+1) + '-' + pad(dt.getDate())
+                    + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ':' + pad(dt.getSeconds());
+            }},
+            { title: '操作', width: 100, align: 'center', toolbar: '#actionBar' }
+        ]]
+    });
+
+    // 工具栏事件 — 新增
+    $('#btnAdd').on('click', function() {
+        layer.open({
+            type: 1,
+            title: '新增虚拟网友',
+            area: ['450px', '340px'],
+            content: $('#addForm'),
+            btn: ['保存', '取消'],
+            yes: function(index) {
+                var author = $.trim($('#addForm input[name="author"]').val());
+                var email  = $.trim($('#addForm input[name="author_email"]').val());
+                var number = parseInt($('#addForm input[name="number"]').val()) || 0;
+
+                if (!author) { layer.msg('请输入昵称', {icon: 2}); return; }
+                if (!email)  { layer.msg('请输入邮箱', {icon: 2}); return; }
+                if (!/^\S+@\S+\.\S+$/.test(email)) { layer.msg('邮箱格式不正确', {icon: 2}); return; }
+
+                $.post('{:url("friendAdd")}', {author: author, author_email: email, number: number}, function(res) {
+                    if (res.code == 1) {
+                        layer.close(index);
+                        layer.msg(res.msg, {icon: 1});
+                        table.reload('friendTable');
+                        $('#addForm')[0].reset();
+                    } else {
+                        layer.msg(res.msg, {icon: 2});
+                    }
+                });
+            },
+            btn2: function() {
+                $('#addForm')[0].reset();
+            }
+        });
+    });
+
+    // 批量删除
+    $('#btnBatchDel').on('click', function() {
+        var checked = table.checkStatus('friendTable');
+        if (checked.data.length === 0) {
+            layer.msg('请至少选择一条数据', {icon: 2});
+            return;
+        }
+        layer.confirm('确定删除选中的 ' + checked.data.length + ' 条数据吗？', function(idx) {
+            var ids = [];
+            $.each(checked.data, function(i, row) {
+                ids.push(row.id);
+            });
+            $.post('{:url("friendDel")}', {ids: ids.join(',')}, function(res) {
+                if (res.code == 1) {
+                    layer.msg(res.msg, {icon: 1});
+                    table.reload('friendTable');
+                } else {
+                    layer.msg(res.msg, {icon: 2});
+                }
+                layer.close(idx);
+            });
+        });
+    });
+
+    // 行操作 — 单个删除
+    table.on('tool(friendTable_LayFilter)', function(obj) {
+        if (obj.event === 'del') {
+            layer.confirm('确定删除「' + obj.data.author + '」吗？', function(idx) {
+                $.get('{:url("friendDel")}', {id: obj.data.id}, function(res) {
+                    if (res.code == 1) {
+                        layer.msg(res.msg, {icon: 1});
+                        table.reload('friendTable');
+                    } else {
+                        layer.msg(res.msg, {icon: 2});
+                    }
+                    layer.close(idx);
+                });
+            });
+        }
+    });
+});
+
+// 行操作按钮模板
+</script>
+<script type="text/html" id="actionBar">
+    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="del">
+        <i class="layui-icon layui-icon-delete"></i> 删除
+    </a>
+</script>
+{/block}

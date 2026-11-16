@@ -1,0 +1,104 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-body">
+        <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:10px;">
+            <i class="layui-icon layui-icon-tips" style="color:#1E9FFF;"></i>
+            【一键清理】只删除「打款成功」的历史记录，并永远保留最新一条（钉住自增ID，防止打款单号冲突）；待审核、审核失败、等待打款与打款失败的记录一律保留——审核失败时余额已扣但未打款，需凭记录人工处理。清理后用户中心「提现记录」同步减少，会员余额不受影响。
+        </blockquote>
+        <div class="layui-tab layui-tab-brief">
+            <ul class="layui-tab-title">
+                <li class="layui-this">转账记录</li>
+            </ul>
+			<!-- 表格内容区 -->
+            <div class="layui-tab-content">
+                <div class="layui-tab-item layui-show">
+                    <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="text/html" id="barTool">
+	<a data-open='{:url("balance")}?ymid=add&ids={{ d.id }}' class="layui-btn layui-btn-xs" title="修改">修改</a>
+    <a href='{:url("balance")}?ymid=dele&ids={{ d.id }}' class="layui-btn layui-btn-xs layui-btn-danger layui-tr-del">删除</a>
+</script>
+<script type="text/html" id="shenhe">
+{{# if(d.shenhe =='1'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-normal">审核通过</a>
+{{# }}}
+{{# if(d.shenhe =='2'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-warm">审核失败</a>
+{{# }}}
+{{# if(d.shenhe =='0'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-primary">等待审核</a>
+{{# }}}
+</script>
+
+<script type="text/html" id="status">
+{{# if(d.status =='1'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-normal">打款成功</a>
+{{# }}}
+{{# if(d.status =='2'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-warm">打款失败</a>
+{{# }}}
+{{# if(d.status =='0' && d.shenhe =='1' && d.type =='0'){ }}
+<a data-request='{:url("balance")}?ymid=transfer&ids={{ d.id }}' confirm data-title='确认立即调用API接口向该收款人账号转账吗？转账成功后不可撤销！' data-table='currentTable' class='layui-btn layui-btn-xs layui-btn-normal'>API转账</a>
+{{# } else if(d.status =='0'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-primary">等待打款</a>
+{{# }}}
+</script>
+<script type="text/html" id="login">
+	<a href='{:url("member/member/login")}?id={{ d.uid }}' target="_blank" class="layui-btn layui-btn-xs">{{d.uid}}</a>
+</script>
+{/block}
+
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+    var init = {
+        table_elem: '#currentTable',
+        delete_url: "{:url('balance')}?ymid=del",
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+		//toolbar: ['refresh', 'delete'],
+		toolbar: ['refresh',
+			[{
+				text: '一键清理',
+				url: '{:url("balance")}?ymid=truncate',
+				method: 'request',
+				// title 会被拼进 data-title="..."，禁止含双引号，否则按钮标签提前闭合、confirm 失效
+				title: '确定要清理已打款成功的提现记录吗？清理后不可恢复，未完成打款的记录与最新一条会自动保留。',
+				icon: 'iconfont icon-trash',
+				class: 'layui-btn layui-btn-sm layui-btn-danger',
+				extend: 'data-table="currentTable" confirm',
+			}]
+		],
+        url: '{:url("balance")}?ymid=list',
+        cols: [[
+			//{ type: 'checkbox', fixed: 'left' },
+			{ field: 'id', width: 100, title: 'ID' },
+			{ field: 'uid', title: 'UID' , width: 100, templet: '#login'},
+			{ field: 'title', title: '提现事由' },
+			{ field: 'out_trade_no', title: '请求单号' },
+			{ field: 'amount', width: 100, title: '打款金额' },
+			{ field: 'shouxufei', width: 100, title: '手续费' },
+			{ field: 'inputtime', width: 150, title: '打款时间', sort: true,
+				templet:function(data){
+					return layui.util.toDateString(data.inputtime*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'shenhe', width: 95, title: '审核状态', templet: '#shenhe'},
+			{ field: 'status', width: 95, title: '打款状态', templet: '#status'},
+			{ fixed: 'right', width: 110,title: '操作', toolbar: '#barTool' }
+        ]],
+        page: {}
+    });
+});
+</script>
+{/block}

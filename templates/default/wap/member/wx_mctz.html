@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	<title>绑定公众号</title>
+	<meta content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+	<!-- Mobile Devices Support @begin -->
+	<meta content="no-cache,must-revalidate" http-equiv="Cache-Control">
+	<meta content="no-cache" http-equiv="pragma">
+	<meta content="0" http-equiv="expires">
+	<meta content="telephone=no, address=no" name="format-detection">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<!-- apple devices fullscreen -->
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- Mobile Devices Support @end -->
+	<link rel="stylesheet" href="__STATIC__/libs/layui/css/layui.css">
+	<!-- 字体图标库 -->
+	<link rel="stylesheet" href="__STATIC__/font-awesome/css/font-awesome.min.css">
+	<style>
+		body {
+			width: 100%;
+			height: 100vh;
+			background: #f7f7f7;
+			overflow: hidden;
+			overflow: hidden;
+		}
+
+		.layui-container {
+			margin: 0 auto;
+			text-align: center;
+			font-size: 16px;
+		}
+
+		.zdy-body-p {
+			font-size: 14px;
+			color: #999;
+		}
+		.layui-container {
+			position: relative;
+			margin: 0 auto;
+			padding: 0 2px;
+			box-sizing: border-box;
+		}
+	</style>
+</head>
+
+<body>
+<div class="layui-container">
+	<div class="layui-row">
+		<div class="layui-card">
+			<div class="layui-card-body">
+				微信授权成功
+			</div>
+		</div>
+		
+		<div class="layui-card">
+			<div class="layui-card-body" style="font-size:18px;">
+				<p class="zdy-body-p">账号：{$member['username']}（{$member['id']}）</p>
+				<p class="zdy-body-p">微信ID：{$member['tz_openid']}</p>
+				<p class="zdy-body-p" style="color: #009688;">您的账号已经成功绑定微信，如果您是在电脑扫码的，请刷新电脑网页即可，若您还没关注公众号，请扫描下方二维码关注，以便接受通知。</p>
+			</div>
+		</div>
+		
+		<div class="layui-card">
+			<div class="layui-card-body" style="font-size:16px;">
+				<div class="layui-card-header" style="font-size: 16px;">公众号二维码</div>
+				<div class="layui-card-body">
+					<!-- <div id="qrcode" style="margin-top: 10px;margin-bottom: 10px;"></div> -->
+					<img style="width: 100%; max-width: 250px;" alt="二维码" src="{:config('wxgzh_gzherweima')}">
+					<div style="color:#009688;font-size:16px;">
+						请长按上方二维码识别后关注，已关注公众号无需理会！
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="layui-card">
+			<blockquote class="layui-elem-quote layui-quote-nm">
+			关注公众号后建议点右上角-再右上角三个点-设置-消息免打扰去掉打钩，以便您可以及时接收到重要提醒。
+			</blockquote>
+		</div>
+	</div>
+</div>
+</body>
+<script type="text/javascript" src="__STATIC__/myjscss/zzpay/js/jquery-1.10.2.min.js"></script>
+<script src="__JS_PATH__/jquery.SuperSlide.2.1.3.js"></script>
+<script src="__STATIC__/libs/layui/layui.js"></script>
+</html>

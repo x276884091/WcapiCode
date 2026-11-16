@@ -1,0 +1,348 @@
+{include file="../templates/overall/wap/header.html" /}
+<div class="main">
+    <div class="search-top-box">
+        <div class="search_box">
+            <form class="search radius6" method="get" name="search" action="{:url('cms/index/search')}">
+                <div class="select_box">
+                    <div class="select_showbox">搜索全部</div>
+                    <ul class="select_option">
+                        <li class="selected"><a href="javascript:set_option(0);">搜索全部</a></li>
+                        {volist name="modellist" id="vo"}
+                        <li><a href="javascript:set_option({$vo.id});">{$vo.name}</a></li>
+                        {/volist}
+                    </ul>
+                </div>
+                <input id="modelid" name="modelid" value="0" type="hidden">
+                <input class="inp_srh" name="keyword" placeholder="请输入搜索关键词" autocomplete="off">
+                <button class="btn_srh" type="submit">
+                    <i class="fa fa-search"></i>
+                </button>
+            </form>
+
+            <!-- 搜索历史 -->
+            {if !empty($shistory)}
+            <div class="search-history-wrap">
+                <div class="search-history-header">
+                    <i class="fa fa-clock-o history-icon"></i>
+                    <span class="history-title">搜索历史</span>
+                    <a class="history-clear" href="javascript:;" title="清空"><i class="fa fa-trash-o"></i></a>
+                </div>
+                <div class="search-history-list">
+                    {foreach $shistory as $kw}
+                    <a href="/search?modelid=0&keyword={$kw}" class="history-item">{$kw}</a>
+                    {/foreach}
+                </div>
+            </div>
+            {/if}
+
+            <!-- 标签云 -->
+            {if !empty($hotTags)}
+            <div class="tag-cloud-wrap">
+                <div class="tag-cloud-header">
+                    <i class="fa fa-fire tag-cloud-icon"></i>
+                    <span class="tag-cloud-title">热门标签</span>
+                </div>
+                <div class="tag-cloud">
+                    {foreach $hotTags as $tag}
+                    <a href="{:url('cms/index/tags', ['tag' => $tag.tag])}" 
+                       class="tag-item tag-w{$tag.weight}" 
+                       data-keyword="{$tag.tag}">
+                        {$tag.tag}
+                    </a>
+                    {/foreach}
+                </div>
+            </div>
+            {/if}
+        </div>
+    </div>
+</div>
+
+<style>
+/* ========== 搜索框 ========== */
+.search-top-box {
+    background: #fff;
+    padding: 24px 0 32px 0;
+}
+
+.search_box {
+    width: 92vw;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.search {
+    width: 100%;
+    background: #fff;
+    border: 2px solid #e0e3e8;
+    border-radius: 8px;
+    height: 44px;
+    line-height: 42px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.04);
+    transition: border-color .25s;
+}
+
+.search:focus-within {
+    border-color: #fa0712;
+    box-shadow: 0 1px 12px rgba(250,7,18,0.12);
+}
+
+/* 分类下拉 */
+.search .select_box {
+    font-size: 13px;
+    color: #555;
+    width: 80px;
+    height: 40px;
+    line-height: 40px;
+    flex-shrink: 0;
+    position: relative;
+    border-right: 1px solid #eee;
+    cursor: pointer;
+}
+
+.search .select_showbox {
+    height: 40px;
+    padding: 0 24px 0 10px;
+    background: url(__MODULE_IMG__/search_ico.png) no-repeat right 6px center;
+    background-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: none;
+}
+
+.search .select_showbox.active {
+    color: #fa0712;
+}
+
+.search .select_option {
+    display: none;
+    border: 1px solid #e0e3e8;
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+    left: -1px;
+    top: 40px;
+    position: absolute;
+    z-index: 99;
+    background: #fff;
+    min-width: 80px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    padding: 4px 0;
+}
+
+.search .select_option li {
+    padding: 0 10px;
+    height: 34px;
+    line-height: 34px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.search .select_option li a { color: #555; display: block; }
+
+.search .select_option li:hover {
+    background: #fff5f5;
+}
+
+.search .select_option li:hover a { color: #fa0712; }
+
+.search .select_option li.selected { background: #fff5f5; }
+.search .select_option li.selected a { color: #fa0712; font-weight: 600; }
+
+/* 输入框 */
+.search .inp_srh {
+    flex: 1;
+    height: 40px;
+    line-height: 40px;
+    border: none;
+    outline: none;
+    padding: 0 8px;
+    font-size: 14px;
+    color: #333;
+    background: transparent;
+    min-width: 0;
+}
+
+.search .inp_srh::placeholder { color: #bbb; font-size: 13px; }
+
+/* 搜索按钮 */
+.search .btn_srh {
+    flex-shrink: 0;
+    height: 40px;
+    width: 44px;
+    background: linear-gradient(135deg, #fa0712 0%, #e50610 100%);
+    color: #fff;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background .2s;
+    border-radius: 0 6px 6px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.search .btn_srh:active {
+    background: #cc0510;
+}
+
+/* ========== 搜索历史 ========== */
+.search-history-wrap {
+    margin: 16px auto 0;
+    text-align: center;
+}
+
+.search-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.history-icon { font-size: 14px; color: #999; }
+.history-title { font-size: 13px; color: #999; }
+
+.history-clear {
+    font-size: 12px;
+    color: #ccc;
+    margin-left: 2px;
+}
+
+.history-clear:active { color: #fa0712; }
+
+.search-history-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 10px;
+}
+
+.history-item {
+    display: inline-block;
+    font-size: 12px;
+    color: #888;
+    text-decoration: none;
+    padding: 3px 10px;
+    border: 1px solid #e8e8e8;
+    border-radius: 12px;
+    background: #fafafa;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.history-item:active {
+    color: #fa0712;
+    border-color: #fcc;
+    background: #fff5f5;
+}
+
+/* ========== 标签云 ========== */
+.tag-cloud-wrap {
+    margin: 20px auto 0;
+    text-align: center;
+}
+
+.tag-cloud-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.tag-cloud-icon {
+    font-size: 16px;
+    color: #fa0712;
+    animation: tag-pulse 2s ease-in-out infinite;
+}
+
+@keyframes tag-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.12); opacity: 0.7; }
+}
+
+.tag-cloud-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+.tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 0 6px;
+}
+
+.tag-item {
+    display: inline-block;
+    color: #777;
+    text-decoration: none;
+    transition: all .25s ease;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 权重与字体 */
+.tag-w1 { font-size: 12px; color: #aaa; opacity: 0.78; }
+.tag-w2 { font-size: 13px; color: #999; opacity: 0.84; }
+.tag-w3 { font-size: 14px; color: #666; font-weight: 500; opacity: 0.89; }
+.tag-w4 { font-size: 16px; color: #444; font-weight: 600; opacity: 0.93; }
+.tag-w5 { font-size: 18px; color: #222; font-weight: 700; opacity: 0.96; }
+
+.tag-item:hover,
+.tag-item:active {
+    color: #fa0712;
+    opacity: 1;
+    background: rgba(250,7,18,0.06);
+}
+
+.tag-item:active {
+    transform: scale(0.95);
+}
+</style>
+
+<script type="text/javascript">
+$(function() {
+    /* 分类下拉 */
+    var $selectBox = $(".select_showbox");
+    var $option = $(".select_option");
+    
+    $selectBox.click(function(e) {
+        e.stopPropagation();
+        $option.toggle();
+        $(this).toggleClass("active");
+    });
+    
+    $option.find("li").click(function(e) {
+        e.stopPropagation();
+        $selectBox.html($(this).text()).removeClass("active");
+        $option.hide();
+        $(this).addClass("selected").siblings().removeClass("selected");
+    });
+    
+    $(document).click(function() {
+        $option.hide();
+        $selectBox.removeClass("active");
+    });
+
+    /* 清空搜索历史 */
+    $(".history-clear").click(function(e) {
+        e.preventDefault();
+        document.cookie = "think_shistory=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        $(".search-history-wrap").fadeOut(300, function() { $(this).remove(); });
+    });
+});
+
+function set_option(id) {
+    $("#modelid").val(id);
+}
+</script>
+{include file="../templates/overall/wap/footer.html" /}

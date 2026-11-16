@@ -1,0 +1,168 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<style>
+.seo-stats { display:flex; gap:15px; margin-bottom:15px; flex-wrap:wrap; }
+.seo-stat-card { flex:1; min-width:180px; background:#f8f9fa; border-radius:8px; padding:15px 20px; border-left:4px solid #1E9FFF; }
+.seo-stat-card.bing { border-left-color:#00a65a; }
+.seo-stat-card .label { font-size:13px; color:#666; margin-bottom:5px; }
+.seo-stat-card .value { font-size:24px; font-weight:bold; color:#333; }
+.seo-stat-card .sub { font-size:12px; color:#999; margin-top:3px; }
+.seo-section { margin-bottom:20px; }
+.seo-section-title { font-size:15px; font-weight:bold; color:#333; padding-bottom:10px; border-bottom:1px solid #eee; margin-bottom:15px; }
+.push-btns { display:flex; gap:10px; margin-top:15px; }
+</style>
+
+<div class="layui-card">
+    <div class="layui-card-header">
+        <i class="layui-icon layui-icon-engine" style="color:#1E9FFF;"></i> SEO工具箱
+    </div>
+    <div class="layui-card-body">
+
+        <!-- 统计卡片 -->
+        <div class="seo-stats">
+            <div class="seo-stat-card">
+                <div class="label">百度 - 今日推送</div>
+                <div class="value">{$stats.baidu_today|default='0'}</div>
+                <div class="sub">累计 {$stats.baidu_total|default='0'} 次</div>
+            </div>
+            <div class="seo-stat-card bing">
+                <div class="label">必应 - 今日推送</div>
+                <div class="value">{$stats.bing_today|default='0'}</div>
+                <div class="sub">累计 {$stats.bing_total|default='0'} 次</div>
+            </div>
+        </div>
+
+        <!-- 手动推送 -->
+        <div class="seo-section">
+            <div class="seo-section-title">手动推送</div>
+            <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:10px;">
+                <i class="layui-icon layui-icon-tips" style="color:#FFB800;"></i>
+                推送最近更新的URL给搜索引擎，优先推送24h内更新内容，无则推送7天内更新内容。
+                <br>宝塔定时任务：<code>0 2 * * * cd /www/wwwroot/api.phpwc.com && /www/server/php/72/bin/php think SeoPush</code>
+            </blockquote>
+            <div class="push-btns">
+                <button class="layui-btn layui-btn-normal" onclick="doSeoPush('all')">
+                    <i class="layui-icon layui-icon-release"></i> 推送全部（百度+必应）
+                </button>
+                <button class="layui-btn" onclick="doSeoPush('baidu')">
+                    <i class="layui-icon layui-icon-release"></i> 仅推百度
+                </button>
+                <button class="layui-btn layui-btn-warm" onclick="doSeoPush('bing')">
+                    <i class="layui-icon layui-icon-release"></i> 仅推必应
+                </button>
+            </div>
+        </div>
+
+        <!-- 参数配置 -->
+        <div class="seo-section">
+            <div class="seo-section-title">推送配置</div>
+            <form class="layui-form" method="post" style="max-width:700px;">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">百度站点</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="seo[seo_baidu_site]" placeholder="https://www.phpwc.cn"
+                               autocomplete="off" class="layui-input" value="{$setting.seo_baidu_site|default=''}">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">百度 Token</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="seo[seo_baidu_token]" placeholder="百度搜索资源平台推送准入密钥"
+                               autocomplete="off" class="layui-input" value="{$setting.seo_baidu_token|default=''}">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">必应站点</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="seo[seo_bing_siteurl]" placeholder="https://www.phpwc.cn"
+                               autocomplete="off" class="layui-input" value="{$setting.seo_bing_siteurl|default=''}">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">必应 API Key</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="seo[seo_bing_apikey]" placeholder="Bing Webmaster Tools API密钥"
+                               autocomplete="off" class="layui-input" value="{$setting.seo_bing_apikey|default=''}">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">IndexNow Key</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="seo[seo_indexnow_key]" placeholder="IndexNow 推送密钥（需与 public 下 {key}.txt 文件名一致）"
+                               autocomplete="off" class="layui-input" value="{$setting.seo_indexnow_key|default=''}">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">推送上限</label>
+                    <div class="layui-input-block">
+                        <input type="number" name="seo[seo_push_limit]" placeholder="每次推送URL数量上限"
+                               autocomplete="off" class="layui-input" value="{$setting.seo_push_limit|default='100'}" style="width:150px;">
+                    </div>
+                </div>
+                <div class="layui-form-item layer-footer">
+                    <div class="layui-input-block">
+                        <button class="layui-btn" lay-submit data-refresh="false">保存配置</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 收录查询 -->
+        <div class="seo-section">
+            <div class="seo-section-title">收录查询入口</div>
+            <div style="display:flex;gap:15px;flex-wrap:wrap;">
+                <a href="https://ziyuan.baidu.com/dashboard/index" target="_blank" class="layui-btn layui-btn-sm layui-btn-primary">
+                    <i class="layui-icon layui-icon-website"></i> 百度站长平台
+                </a>
+                <a href="https://www.bing.com/webmasters" target="_blank" class="layui-btn layui-btn-sm layui-btn-primary">
+                    <i class="layui-icon layui-icon-website"></i> Bing站长平台
+                </a>
+                <a href="https://www.baidu.com/s?wd=site:{:config('web_site_xtym')}" target="_blank" class="layui-btn layui-btn-sm">
+                    <i class="layui-icon layui-icon-search"></i> 百度 site: 查询
+                </a>
+                <a href="https://cn.bing.com/search?q=site:{:config('web_site_xtym')}" target="_blank" class="layui-btn layui-btn-sm layui-btn-warm">
+                    <i class="layui-icon layui-icon-search"></i> 必应 site: 查询
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script>
+layui.use(['form', 'layer'], function () {
+    var form  = layui.form;
+    var layer = layui.layer;
+    var $     = layui.$;
+
+    // 配置表单提交
+    form.on('submit(*)', function(data) {
+        $.post(location.href, data.field, function(res) {
+            if (res.code == 1) {
+                layer.msg(res.msg, {icon: 1});
+            } else {
+                layer.msg(res.msg, {icon: 2});
+            }
+        });
+        return false;
+    });
+
+    // 推送日志表格已移至独立页面
+});
+
+// 手动推送
+function doSeoPush(engine) {
+    var layer = layui.layer;
+    var $ = layui.$;
+    var loadIdx = layer.load(1);
+    $.post('{:url("doPush")}', {engine: engine}, function(res) {
+        layer.close(loadIdx);
+        if (res.code == 1) {
+            layer.msg(res.msg, {icon: 1, time: 5000});
+        } else {
+            layer.msg(res.msg, {icon: 2});
+        }
+    }, 'json');
+}
+</script>
+{/block}

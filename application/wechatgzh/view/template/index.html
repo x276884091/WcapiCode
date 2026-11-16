@@ -1,0 +1,70 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">公众号模板消息</div>
+    <div class="layui-card-body">
+        <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:10px;" id="industryBox">
+            <i class="layui-icon layui-icon-tips" style="color:#1E9FFF;"></i>
+            公众号当前行业：<span id="primaryIndustry">加载中...</span>　副行业：<span id="secondaryIndustry">-</span>
+            <span style="color:#999;margin-left:8px;">（微信接口 get_all_private_template 不再返回每条模板的行业字段，行业是公众号全局属性）</span>
+        </blockquote>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="barTool">
+    <a href='{:url("del")}?id={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'jquery'], function () {
+    var table = layui.yznTable;
+    var $     = layui.jquery;
+
+    // 拉取公众号行业
+    $.get('{:url("industry")}', function (res) {
+        if (res && res.code === 0) {
+            $('#primaryIndustry').text(res.primary || '未设置');
+            $('#secondaryIndustry').text(res.secondary || '未设置');
+        } else {
+            $('#primaryIndustry').text('获取失败');
+            $('#secondaryIndustry').text(res && res.msg ? res.msg : '-');
+        }
+    });
+
+    table.render({
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh',
+            [{
+                text: '同步模板',
+                url: '{:url("syncTpl")}',
+                method: 'request',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-refresh',
+            }]
+        ],
+        url: '{:url("index")}',
+        page: true,
+        limit: 20,
+        cols: [[
+            { field: 'id', width: 70, title: 'ID' },
+            { field: 'template_id', width: 360, title: '模板ID' },
+            { field: 'title', title: '标题' },
+            { field: 'content', title: '内容', templet: function (d) {
+                var s = (d.content || '').replace(/</g, '&lt;');
+                return '<span title="' + s + '">' + (s.length > 60 ? s.substring(0, 60) + '...' : s) + '</span>';
+            }},
+            { field: 'updatetime', width: 160, title: '同步时间', templet: function (d) {
+                if (!d.updatetime) return '';
+                var dt = new Date(d.updatetime * 1000);
+                var pad = function (n) { return n < 10 ? '0' + n : n; };
+                return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate())
+                    + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+            }},
+            { fixed: 'right', width: 100, title: '操作', templet: '#barTool' }
+        ]]
+    });
+});
+</script>
+{/block}

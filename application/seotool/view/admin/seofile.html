@@ -1,0 +1,123 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<style>
+.seo-file-cards { display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap; }
+.seo-file-card { flex:1; min-width:220px; background:#f8f9fa; border-radius:8px; padding:18px 20px; border-left:4px solid #1E9FFF; position:relative; }
+.seo-file-card.rss { border-left-color:#00a65a; }
+.seo-file-card.llms { border-left-color:#FFB800; }
+.seo-file-card .file-name { font-size:15px; font-weight:bold; color:#333; margin-bottom:8px; }
+.seo-file-card .file-meta { font-size:12px; color:#666; line-height:1.8; }
+.seo-file-card .file-meta .ok { color:#00a65a; }
+.seo-file-card .file-meta .no { color:#FF5722; }
+.seo-file-card .file-url { font-size:12px; color:#1E9FFF; margin-top:6px; word-break:break-all; }
+.seo-file-card .file-url a { color:#1E9FFF; text-decoration:none; }
+.gen-btns { display:flex; gap:10px; margin-top:15px; flex-wrap:wrap; }
+.seo-tip { margin-top:20px; }
+</style>
+
+<div class="layui-card">
+    <div class="layui-card-header">
+        <i class="layui-icon layui-icon-file" style="color:#1E9FFF;"></i> SEO文件管理
+        <a href="{:url('index')}" class="layui-btn layui-btn-xs layui-btn-primary" style="float:right;margin-top:8px;">
+            <i class="layui-icon layui-icon-return"></i> 返回SEO工具箱
+        </a>
+    </div>
+    <div class="layui-card-body">
+
+        <!-- 文件状态卡片 -->
+        <div class="seo-file-cards">
+            <div class="seo-file-card">
+                <div class="file-name">sitemap.xml</div>
+                <div class="file-meta">
+                    {if $fileStatus['sitemap']['exists']}
+                    <span class="ok">● 已生成</span><br>
+                    更新时间：{$fileStatus['sitemap']['time']}<br>
+                    文件大小：{$fileStatus['sitemap']['size']}
+                    {else/}
+                    <span class="no">● 未生成</span>
+                    {/if}
+                </div>
+                <div class="file-url"><a href="{$domain}/sitemap.xml" target="_blank">{$domain}/sitemap.xml</a></div>
+            </div>
+            <div class="seo-file-card rss">
+                <div class="file-name">rss.xml</div>
+                <div class="file-meta">
+                    {if $fileStatus['rss']['exists']}
+                    <span class="ok">● 已生成</span><br>
+                    更新时间：{$fileStatus['rss']['time']}<br>
+                    文件大小：{$fileStatus['rss']['size']}
+                    {else/}
+                    <span class="no">● 未生成</span>
+                    {/if}
+                </div>
+                <div class="file-url">
+                    <a href="{$domain}/rss.xml" target="_blank">{$domain}/rss.xml</a><br>
+                    <a href="{$domain}/feed" target="_blank">{$domain}/feed</a>（别名）
+                </div>
+            </div>
+            <div class="seo-file-card llms">
+                <div class="file-name">llms-full.txt</div>
+                <div class="file-meta">
+                    {if $fileStatus['llms']['exists']}
+                    <span class="ok">● 已生成</span><br>
+                    更新时间：{$fileStatus['llms']['time']}<br>
+                    文件大小：{$fileStatus['llms']['size']}
+                    {else/}
+                    <span class="no">● 未生成</span>
+                    {/if}
+                </div>
+                <div class="file-url"><a href="{$domain}/llms-full.txt" target="_blank">{$domain}/llms-full.txt</a></div>
+            </div>
+        </div>
+
+        <!-- 手动生成 -->
+        <div class="gen-btns">
+            <button class="layui-btn layui-btn-normal" onclick="genSeoFile('all')">
+                <i class="layui-icon layui-icon-refresh"></i> 生成全部
+            </button>
+            <button class="layui-btn" onclick="genSeoFile('sitemap')">
+                <i class="layui-icon layui-icon-refresh-1"></i> 仅 sitemap.xml
+            </button>
+            <button class="layui-btn layui-btn-warm" onclick="genSeoFile('rss')">
+                <i class="layui-icon layui-icon-refresh-1"></i> 仅 rss.xml
+            </button>
+            <button class="layui-btn layui-btn-primary" onclick="genSeoFile('llms')">
+                <i class="layui-icon layui-icon-refresh-1"></i> 仅 llms-full.txt
+            </button>
+        </div>
+
+        <!-- 说明 -->
+        <div class="seo-tip">
+            <blockquote class="layui-elem-quote layui-quote-nm">
+                <i class="layui-icon layui-icon-tips" style="color:#FFB800;"></i>
+                <b>自动更新</b>：宝塔计划任务每天 03:00 执行
+                <code>cd /www/wwwroot/api.phpwc.com && /www/server/php/72/bin/php think SeoFileBuild</code>
+                <br><br>
+                <b>文件用途</b>：<br>
+                • sitemap.xml — 搜索引擎站点地图（百度/Bing/Google）<br>
+                • rss.xml / feed — RSS 内容订阅<br>
+                • llms-full.txt — AI 搜索引擎内容索引（豆包/千问/ChatGPT等）
+            </blockquote>
+        </div>
+
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script>
+function genSeoFile(type) {
+    var layer = layui.layer;
+    var $ = layui.$;
+    var loadIdx = layer.load(1);
+    $.post('{:url("seofile")}', {type: type}, function(res) {
+        layer.close(loadIdx);
+        if (res.code == 1) {
+            layer.msg(res.msg, {icon: 1, time: 5000});
+            setTimeout(function(){ location.reload(); }, 1500);
+        } else {
+            layer.msg(res.msg, {icon: 2, time: 5000});
+        }
+    }, 'json');
+}
+</script>
+{/block}

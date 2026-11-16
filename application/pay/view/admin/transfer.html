@@ -1,0 +1,53 @@
+1{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+	<div class="layui-card-body">
+		<form class="layui-form" method="post">	
+			<div class="layui-tab-content">
+				<div class="layui-form-item">
+					<label  class="layui-form-label">转账接口</label>
+					<div class="layui-input-inline w300">
+						<input type="radio" name="api_type" value="0" title="支付宝" {if !$data['api_type']}checked{/if}>
+						<input type="radio" name="api_type" value="1" title="微信" {if $data['api_type']==1}checked{/if}>
+						<div class="layui-form-mid layui-word-aux">站点关闭后前台将不能访问</div>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">转账金额</label>
+					<div class="layui-input-block">
+						<input type="text" class="layui-input" name="money" value="{$data['money']}" placeholder="如：0.31" >
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">接受账号</label>
+					<div class="layui-input-block">
+						<input type="text" class="layui-input" name="account" value="{$data['account']}" placeholder="如：18888888888">
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">姓名</label>
+					<div class="layui-input-block">
+						<input type="text" class="layui-input" name="name" value="{$data['name']}" placeholder="如果要效验就填写，否则留空。">
+					</div>
+				</div>
+			</div>
+			<div class="layui-form-item layer-footer">
+				<div class="layui-input-block">
+					<button class="layui-btn" lay-submit data-refresh="false">立即转账</button>
+					<button type="reset" class="layui-btn layui-btn-primary">重置</button>
+				</div>
+			</div>
+		</form>
+	</div>
+</div>
+
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

@@ -1,0 +1,23 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+	操作ID：{$_G['ids']}，
+	{if $_G['status']!=='1'}
+		点击下方按钮禁用！
+	{else}
+		点击下方按钮启用！
+	{/if}
+	<input type="hidden" name="status" value="{$_G['status']}" />
+	<div class="layui-form-item layer-footer">
+        <button class="layui-btn" lay-submit lay-filter="*">我确定要{if $_G['status']!=='1'}禁用{else}启用{/if}</button>
+    </div>	
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

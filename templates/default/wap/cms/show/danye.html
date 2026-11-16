@@ -1,0 +1,22 @@
+{if empty($_GET['ajax'])}
+	{include file="../templates/overall/wap/header.html" /}
+	{include file="../templates/overall/wap/header_ty.html" /}
+	<link rel="stylesheet" type="text/css" href="__STATIC__/myjscss/qita/css/bianjiqi_m.css">
+	<div class="weui-panel weui-panel_access">
+	<div class="weui-content">
+	<div class="weui-c-inner">
+		<div class="weui-c-content">
+			<h1>{$title}</h1>
+			<hr>
+			<div class="neirong">
+				{$content|raw}
+			</div>
+		</div>
+	</div>
+	</div>
+	</div>
+	{include file="../templates/overall/wap/footer.html" /}
+	{include file="common/viewer_init" /}
+{else/}
+	{include file="common/page_ajax" /}
+{/if}

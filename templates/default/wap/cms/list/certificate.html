@@ -1,0 +1,25 @@
+{include file="../templates/overall/wap/header.html" /}
+{include file="../templates/overall/wap/header_ty.html" /}
+<div class="weui-content" style="background-color:#f7f7f7;padding: 10px 0px 10px;">
+<div class="weui-c-inner">
+	<div class="weui-c-content">
+		{yzn module="cms" action="lists" catid="$catid" cache="3600" order="listorder ASC" num="10" page="$page" return="data"}
+		{volist name="data" id="vo" mod="3"}
+		<div class="weui-panel weui-panel_access">
+		<div class="weui-cells__title">{$vo.title}</div>
+		
+			<div class="weui-cell">
+			<div class="weui-media-box__desc" style="font-size: 14px;">
+				<img id="vodid2" src="{$vo.thumb}" width="100%"/>
+			</div>
+			</div>
+		</div>
+
+		{/volist}
+		{/yzn}
+	</div>
+</div>
+</div>
+
+{include file="list_page" /}
+{include file="../templates/overall/wap/footer.html" /}

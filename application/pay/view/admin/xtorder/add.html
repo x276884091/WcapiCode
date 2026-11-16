@@ -1,0 +1,145 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+	
+	<div class="layui-form-item">
+        <label class="layui-form-label">商户信息</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">UID：{$data.uid}，账号：{$data.username}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">请求流水号</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$data.out_trade_no}</div>
+        </div>
+    </div>
+	{if $data.orderno}
+	<div class="layui-form-item">
+        <label class="layui-form-label">系统单号</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$data.orderno}</div>
+        </div>
+    </div>
+	{/if}
+	<div class="layui-form-item">
+        <label class="layui-form-label">交易单号</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$data.orderid_wx_al}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">API单号</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$data.trade_no}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">内部订单号</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$data.orderid_id}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">订单类型</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">
+				{if !$data['event']}
+					其他
+				{elseif $data['event']=='addmoney_pay'}
+					点数充值
+				{elseif $data['event']=='amount_pay'}
+					保证金充值
+				{elseif $data['event']=='smrz_base'}
+					实名认证
+				{elseif $data['event']=='jinjian'}
+					商户进件
+				{else}
+					{$data.event}
+				{/if}
+			</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">商品描述</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$data.description}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">订单金额</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$data.amount} 元</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">支付方式</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">
+				{if $data['pay_type'] == 'wxpay'}
+					微信
+				{elseif $data['pay_type'] == 'alipay'}
+					支付宝
+				{elseif $data['pay_type'] == 'qqpay'}
+					QQ钱包
+				{else}
+					{$data.pay_type}
+				{/if}
+			</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">创建时间</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{:date('Y-m-d H:i:s',$data['inputtime'])}</div>
+        </div>
+    </div>
+
+	<div class="layui-form-item">
+        <label class="layui-form-label">支付状态</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{if $data.pay_status=='1'}已支付{else}未支付{/if}</div>
+        </div>
+    </div>
+	
+	<div class="layui-form-item">
+        <label class="layui-form-label">是否退款</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{if $data.refund=='1'}有退款{else}无退款{/if}</div>
+        </div>
+    </div>
+	
+	<div class="layui-form-item">
+        <label class="layui-form-label">订单状态</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{if $data.status=='1' && $data.refund=='1'}部分退款{elseif $data.status=='1'}已完成{elseif $data.status=='2'}已退款{elseif $data.status=='3'}处理中{else}未知{/if}</div>
+        </div>
+    </div>	
+
+	{if $data.refund_amount}
+	<div class="layui-form-item">
+        <label class="layui-form-label">累计退款</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$data.refund_amount} 元</div>
+        </div>
+    </div>
+	{/if}
+
+	<div class="layui-form-item layui-form-text">
+		<label class="layui-form-label">订单备注</label>
+		<div class="layui-input-block">
+		  <textarea class="layui-textarea" style="background-color: #f6f6f6" disabled="true" readonly="readonly">{$data.remark}</textarea>
+		</div>
+	</div>
+	
+</form>
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

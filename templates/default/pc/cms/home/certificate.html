@@ -1,0 +1,71 @@
+{include file="../templates/overall/header.html" /}
+{include file="common/header_ty" /}
+
+<style type="text/css">
+body {
+    background: #f6f6f6;
+}
+.content {
+    padding: 30px 20px 0px;
+}
+</style>
+
+<div class="container" style="background-color: #eee;">
+<div class="layui-row">
+	
+	<div class="layui-col-md3" style="width: 19%">
+	<div class="content_z">
+		<!--S 左侧栏目 -->
+		{include file="sider" /}
+		<!--E 左侧栏目 -->
+	</div>
+	</div>
+	
+	<div class="layui-col-md9" style="width: 81%">
+	<div class="content_y">
+	<div class="content-right">
+		<div class="honor">
+			<!-- SEO: 页面主标题 -->
+			<h1 style="font-size:22px;font-weight:700;padding:0 15px 10px;margin:0;color:#0f172a;">{$catname}</h1>
+			<div class="layui-tab-content" style="padding: 5px;"></div>
+			<!--S 荣誉资质 -->
+			<ul class="honor-list clearfix" id="honor">
+				{php}
+					$lbpxff_sql = getCategory($catid,'lbpxff');
+					if ($lbpxff_sql){
+						$lbpxff =$lbpxff_sql;
+					}else{
+						$lbpxff ="id DESC";
+					}
+				{/php}
+				{yzn module="cms" action="lists" catid="$catid" cache="3600" order="$lbpxff" num="10" page="$page" return="data"}
+				{volist name="data" id="vo" mod="3"}
+				<li {eq name="mod" value="2"}class="r"{/eq}>
+					<div class="img transition">
+						<div id="{$vo.id}" class="layer-photos-demo">
+							<img layer-pid="{$vo.id}" layer-src="{$vo.thumb}" src="{$vo.thumb}" alt="{$vo.title}">
+						</div>
+					</div>
+					<h3>{$vo.title}</h3>
+				</li>
+				<script>
+					layer.photos({
+					  photos: "#{$vo.id}"
+					  ,anim: 5 //0-6的选择，指定弹出图片动画类型，默认随机（请注意，3.0之前的版本用shift参数）
+					}); 
+				</script>
+				{/volist}
+				{/yzn}
+			</ul>
+			<!--E 荣誉资质 -->
+		</div>
+	</div>
+	</div>
+	</div>
+	<!--E 右侧内容 -->
+	
+</div>
+</div>
+	
+{include file="common/footer_ty" /}
+{include file="../templates/overall/footer_menu.html" /}

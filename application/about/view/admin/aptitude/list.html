@@ -1,0 +1,88 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="layui-tab layui-tab-brief">
+            <ul class="layui-tab-title">
+                <li class="{if $_W['action']=='aptitude'} layui-this {/if}">资质照片</li>
+            </ul>
+
+            <!-- 表格内容区 -->
+            <div class="layui-tab-content">
+                <div class="layui-tab-item layui-show">
+                    <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/html" id="barTool">
+    <a data-open="{url('admin/aptitude')}?ymid=add&id={{d.id}}" data-width="600" data-height="520" class="layui-btn layui-btn-xs" title="编辑">编辑</a>
+    <a href="{url('admin/aptitude')}?ymid=dele&id={{d.id}}" class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+
+<script type="text/html" id="imageTpl">
+{{# if(d.image){ }}
+    <img src="{{d.image}}" style="max-height:60px;cursor:pointer;" onclick="showImage('{{d.image}}')">
+{{# } }}
+</script>
+{/block}
+
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('admin/aptitude')}?ymid=add",
+        delete_url: "{:url('admin/aptitude')}?ymid=del",
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh',
+            [{
+                text: '添加',
+                url: init.add_url,
+                method: 'open',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-add',
+            }], 'delete'
+        ],
+        url: "{:url('admin/aptitude')}?ymid=list",
+        cols: [[
+            { type: 'checkbox', fixed: 'left' },
+            { field: 'id', width: 80, title: 'ID' },
+            { field: 'title', title: '标题', minWidth: 150 },
+            { field: 'image', width: 120, title: '图片', templet: '#imageTpl' },
+            { field: 'listorder', width: 80, title: '排序', sort: true },
+            { field: 'status', width: 80, title: '状态', templet: function(d) {
+                return d.status == 1 ? '<span style="color:#5FB878;">启用</span>' : '<span style="color:#FF5722;">停用</span>';
+            }},
+            { field: 'inputtime', width: 165, title: '创建时间', sort: true,
+                templet: function(d) {
+                    return layui.util.toDateString(d.inputtime * 1000, "yyyy-MM-dd HH:mm");
+                }
+            },
+            { fixed: 'right', width: 130, title: '操作', toolbar: '#barTool' }
+        ]],
+        page: {}
+    });
+});
+
+function showImage(src) {
+    layer.open({
+        type: 1,
+        title: false,
+        closeBtn: 1,
+        shadeClose: true,
+        area: ['auto', 'auto'],
+        content: '<img src="' + src + '" style="max-width:800px;max-height:600px;">'
+    });
+}
+</script>
+{/block}

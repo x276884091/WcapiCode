@@ -1,0 +1,47 @@
+{include file="../templates/overall/wap/header.html" /}
+{include file="../templates/overall/wap/header_ty.html" /}
+<h1 style="font-size:18px;font-weight:700;padding:10px 15px 5px;color:#0f172a;">{$catname}</h1>
+<div class="weui-panel weui-panel_access">
+	<div class="weui-form-preview">
+	<div class="weui-panel__bd">
+	{php}
+		$lbpxff_sql = getCategory($catid,'lbpxff');
+		if ($lbpxff_sql){
+			$lbpxff =$lbpxff_sql;
+		}else{
+			$lbpxff ="id DESC";
+		}
+	{/php}
+	{yzn module="cms" action="lists" where="status = 1" catid="$catid" cache="3600" order="$lbpxff" num="10" page="$page" return="data"}
+	{volist name="data" id="vo" mod="4"}
+	<a class="weui-news-item" href="{$vo.url}">
+		<div class="weui-news-inner">
+			<div class="weui-news-media" style="width: 4rem;">
+				<img src="{$vo['thumb']}">
+			</div>
+			<div class="weui-news-inners">
+				<div class="weui-news-title">
+					{:str_cut($vo['vice'],13)}
+				</div>
+				<div class="weui-news-text">
+					{$vo.title|str_cut=###,34}
+				</div>
+				<div class="weui-news-info">
+					<div class="weui-news-infoitem">
+						<span class="weui-badge" style="margin-left: 5px; background-color: #07C160;">￥ {$vo['price']} 元</span>
+					</div>
+					<div class="weui-news-infoitem">
+						<span class="weui-badge" style="margin-left: 5px;background-color: #10aeff;">查看详情</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</a>
+	{/volist}
+	{/yzn}
+	</div>
+	</div>
+</div>
+
+{include file="list_page" /}
+{include file="../templates/overall/wap/footer.html" /}

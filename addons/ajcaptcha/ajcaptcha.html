@@ -1,0 +1,63 @@
+<link rel="stylesheet" href="/static/addons/ajcaptcha/css/ajcaptcha.css">
+<script src="/static/addons/ajcaptcha/js/ajcaptcha.js"></script>
+<script>
+(function(){
+    function initAjCaptcha($){
+        var $boxes = $(".verify-box");
+        if (!$boxes.length) return;
+        // 外部 JS 未加载，保留原图片验证码
+        if (typeof AjCaptcha === 'undefined') {
+            if (window.console && console.warn) console.warn('[AjCaptcha] ajcaptcha.js 未加载');
+            return;
+        }
+        // 防重复初始化
+        if (window.__AJCAPTCHA_INITED__) return;
+        window.__AJCAPTCHA_INITED__ = true;
+
+        $boxes.each(function(idx){
+            var $box = $(this);
+            if ($box.data('ajcaptcha-init')) return;
+            $box.data('ajcaptcha-init', 1);
+
+            var containerId = 'ajcaptcha-container-' + idx;
+            $box.html('<input type="hidden" name="verify" value="" /><div id="' + containerId + '"></div>');
+
+            AjCaptcha.init({
+                el: '#' + containerId,
+                getUrl: '{:url("addons/ajcaptcha/get")}',
+                checkUrl: '{:url("addons/ajcaptcha/check")}',
+                inputName: 'verify',
+                onSuccess: function(token) {
+                    $box.find('input[name="verify"]').val(token);
+                },
+                onFail: function() {
+                    $box.find('input[name="verify"]').val('');
+                }
+            });
+        });
+
+        // 表单提交失败时重置验证
+        $('.layui-form, form').on("error.form", function(){
+            $boxes.find('input[name="verify"]').val('');
+            if (window.AjCaptcha && AjCaptcha.reset) AjCaptcha.reset();
+        });
+    }
+
+    function ready(){
+        if (typeof jQuery !== 'undefined') {
+            jQuery(function($){ initAjCaptcha($); });
+        } else if (typeof layui !== 'undefined' && layui.jquery) {
+            layui.jquery(function($){ initAjCaptcha($); });
+        } else {
+            var t = setInterval(function(){
+                if (typeof jQuery !== 'undefined') { clearInterval(t); jQuery(function($){ initAjCaptcha($); }); }
+            }, 50);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', ready);
+    } else {
+        ready();
+    }
+})();
+</script>

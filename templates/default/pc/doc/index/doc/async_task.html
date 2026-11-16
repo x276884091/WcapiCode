@@ -1,0 +1,119 @@
+<h2>异步任务接口</h2>
+<p>任务类接口（<code class="inline">pdf2word</code>、<code class="inline">doctranslate</code>、<code class="inline">texttoimage</code> 等）不同步返回业务结果：<b>提交后立即返回 task_id，平台后台处理，调用方轮询 <code class="inline">taskresult</code> 接口获取结果</b>。本页以 <code class="inline">pdf2word</code> 为例，说明响应机制与 taskresult 响应参数。</p>
+
+<div class="doc-tip">
+    哪些接口是任务类：接口详情页的返回字段含 <code class="inline">task_id</code> / <code class="inline">task_msg</code> 即为任务类，见 <a href="/docs" target="_blank">API市场</a>。
+    文件输入（<code class="inline">file</code> 参数）的三种形态见 <a href="/doc?page=file_upload">通过文件上传接口获取file_id</a>。
+</div>
+
+<h3>一、响应机制</h3>
+<p>调用时序：<b>提交接口 → 拿到 task_id → 每 5–10 秒调一次 taskresult → output_status 到达 finish / fail 终态</b>。</p>
+<p>提交响应 <code class="inline">data</code> 固定三个字段（pdf2word 示例）：</p>
+<pre data-code-type="json">{literal}{
+  "code": 0,
+  "desc": "成功",
+  "data": {
+    "task_id": "ac05561792675268510554",
+    "serialnumber": "order-20261115-001",
+    "task_msg": "任务已提交，正在处理中；通常 5 分钟内完成，请凭 task_id 轮询查询结果"
+  }
+}{/literal}</pre>
+<table>
+    <tr><th>字段</th><th>说明</th></tr>
+    <tr><td><code class="inline">task_id</code></td><td>系统生成的唯一任务 ID，轮询与续查的唯一凭据</td></tr>
+    <tr><td><code class="inline">serialnumber</code></td><td>调用方提交时传入的业务编号，原样返回；未传则为空串</td></tr>
+    <tr><td><code class="inline">task_msg</code></td><td>提交提示文案，<b>不是最终结果</b>，禁止把提交响应当业务结果使用</td></tr>
+</table>
+<ul class="doc-list">
+    <li><b>serialnumber 幂等</b>：选传，建议传业务唯一编号（如订单号）。同一账号同一接口下重复提交相同 serialnumber，<b>直接返回原任务的提交响应，不重建任务、不重复扣费</b>，可安全用于超时重试；</li>
+    <li><b>轮询免费</b>：taskresult 不扣点；提交成功才扣点，任务最终 fail 不扣费；</li>
+    <li><b>任务不丢</b>：处理超时或客户端中断后，可凭 task_id（或 serialnumber）随时续查；</li>
+    <li><b>归属校验</b>：只能查询本账号提交的任务，查他人任务返回「任务不存在或无权访问」；</li>
+    <li><b>前置依赖</b>：任务类接口的输入/产物依赖账号的远程附件存储，未配置时提交直接返回参数错误（不创建任务），desc 给出提示。</li>
+</ul>
+
+<h3>二、taskresult 接口</h3>
+<p><code class="inline">POST https://{:config('web_site_apiym')}/api/taskresult</code>，请求体 JSON，<code class="inline">task_id</code> 与 <code class="inline">serialnumber</code> <b>二选一</b>：</p>
+<pre data-code-type="json">{literal}{"task_id": "ac05561792675268510554"}{/literal}</pre>
+<p>所有任务类接口共用这一个查询入口，响应结构一致（下节以 pdf2word 为例）。</p>
+
+<h3>三、taskresult 响应参数详解（以 pdf2word 为例）</h3>
+<p><code class="inline">data</code> 固定九个字段：</p>
+<table>
+    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+    <tr><td><code class="inline">task_id</code></td><td>string</td><td>任务 ID，与提交响应一致</td></tr>
+    <tr><td><code class="inline">serialnumber</code></td><td>string</td><td>提交时传入的业务编号；未传则为空串</td></tr>
+    <tr><td><code class="inline">jk_mark</code></td><td>string</td><td>原提交接口标识，如 <code class="inline">pdf2word</code>，用于区分任务来源</td></tr>
+    <tr><td><code class="inline">output_status</code></td><td>string</td><td><code class="inline">not</code> 未开始 / <code class="inline">processing</code> 处理中 / <code class="inline">finish</code> 完成 / <code class="inline">fail</code> 失败；仅 finish / fail 为终态</td></tr>
+    <tr><td><code class="inline">output_content</code></td><td>string</td><td>文本类结果（如翻译全文）；pdf2word 为产物下载 URL（与 output_dourl 相同）；未完成为空串</td></tr>
+    <tr><td><code class="inline">output_dourl</code></td><td>string</td><td>产物下载地址（图片/文档/音视频）；pdf2word 即转换后的 docx/doc 文件 URL；<b>临时地址，请尽快下载</b>；未完成为空串</td></tr>
+    <tr><td><code class="inline">output_info</code></td><td>object</td><td>任务明细，随接口不同；pdf2word 为 <code class="inline">{file_name, file_mime, file_size}</code>（file_size 单位字节）；未完成为 <code class="inline">{}</code></td></tr>
+    <tr><td><code class="inline">output_msg</code></td><td>string</td><td>状态提示文案；<b>fail 时的失败原因看这里</b></td></tr>
+    <tr><td><code class="inline">output_time</code></td><td>int</td><td>任务耗时（秒）</td></tr>
+</table>
+<p>pdf2word 完成时的完整响应示例：</p>
+<pre data-code-type="json">{literal}{
+  "code": 0,
+  "desc": "成功",
+  "data": {
+    "task_id": "ac05561792675268510554",
+    "serialnumber": "order-20261115-001",
+    "jk_mark": "pdf2word",
+    "output_status": "finish",
+    "output_content": "https://cdn.example.com/output/1763210000_a1b2c3.docx",
+    "output_dourl": "https://cdn.example.com/output/1763210000_a1b2c3.docx",
+    "output_info": {
+      "file_name": "1763210000_a1b2c3.docx",
+      "file_mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "file_size": 20480
+    },
+    "output_msg": "PDF转文档任务完成，output_dourl 为临时下载地址，请尽快下载。",
+    "output_time": 12
+  }
+}{/literal}</pre>
+<ul class="doc-list">
+    <li>产物也可经 <code class="inline">GET /api/download/{task_id}</code> 下载（302 重定向到产物地址，自动带文件名）；任务未完成或产物已清理时返回相应错误；</li>
+    <li>任务不存在（task_id / serialnumber 拼写错误）返回 <code class="inline">40002</code>「任务不存在」；</li>
+    <li>其他任务类接口的 output_info 子字段以各自接口详情页为准，九字段结构不变。</li>
+</ul>
+
+<h3>四、轮询示例（Python）</h3>
+<pre data-code-type="python">{literal}import time
+
+import requests
+
+HOST = "https://{/literal}{:config('web_site_apiym')}{literal}"
+HEADERS = {"Authorization": "Bearer 你的key", "Content-Type": "application/json"}
+
+
+def call(jk, params):
+    r = requests.post(f"{HOST}/api/{jk}", json=params, headers=HEADERS, timeout=30).json()
+    if r["code"] != 0:
+        raise RuntimeError(f'{r["code"]} {r["desc"]}')
+    return r["data"]
+
+
+# 提交任务：serialnumber 传业务唯一编号，重复提交同编号返回原任务（幂等、不重复扣费）
+task = call("pdf2word", {
+    "file": "fileid_Ab3xK9mP2qLz1763210000",  # 或公网 URL / data URI base64
+    "output_type": "docx",                    # 选传 docx/doc，默认 docx
+    "serialnumber": "order-20261115-001",
+})
+print(task["task_id"], task["task_msg"])
+
+# 轮询结果：task_id 或 serialnumber 二选一均可查询
+while True:
+    r = call("taskresult", {"task_id": task["task_id"]})
+    status = r["output_status"]  # not / processing / finish / fail
+    if status == "finish":
+        print("产物下载：", r["output_dourl"])  # 临时地址，请尽快下载
+        print("任务明细：", r["output_info"])   # {file_name, file_mime, file_size}
+        break
+    if status == "fail":
+        raise RuntimeError("任务失败：" + r["output_msg"])
+    time.sleep(5)  # 建议间隔 5-10 秒，轮询免费{/literal}</pre>
+
+<h3>下一步</h3>
+<a href="/doc?page=file_upload" class="doc-btn">通过文件上传接口获取file_id</a>
+<a href="/doc?page=api_bearer" class="doc-btn gray">API接口快速调用示例</a>
+<a href="/doc?page=error_codes" class="doc-btn gray">错误码速查</a>

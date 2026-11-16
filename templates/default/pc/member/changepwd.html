@@ -1,0 +1,51 @@
+{include file="header" /}
+{include file="../templates/overall/inc/layui_form_q.html" /}
+<div class="layui-tab layui-tab-brief" lay-filter="user">
+    <ul class="layui-tab-title" id="LAY_mine">
+		<li class="layui-this">修改密码</li>
+    </ul>
+    <div class="layui-tab-content">
+        <div class="layui-form">
+            <form class="layui-form" method="post">
+                <div class="layui-form-item"> <label class="layui-form-label">旧密码</label>
+                    <div class="layui-input-inline">
+						<input type="password" name="oldpassword" required="" lay-verify="required" autocomplete="new-password" class="layui-input">
+					</div>
+                </div>
+                <div class="layui-form-item"> <label class="layui-form-label">新密码</label>
+                    <div class="layui-input-inline">
+						<input type="password" name="newpassword" required="" lay-verify="required" autocomplete="new-password" class="layui-input">
+					</div>
+                </div>
+                <div class="layui-form-item"> <label class="layui-form-label">确认密码</label>
+                    <div class="layui-input-inline">
+						<input type="password" name="renewpassword" required="" lay-verify="required" autocomplete="new-password" class="layui-input">
+					</div>
+                </div>
+				<div class="layui-form-item">
+					<div class="layui-input-block">
+					  <button class="layui-btn" lay-submit lay-filter="formDemo">立即提交</button>
+					</div>
+				</div>
+            </form>
+        </div>
+    </div>
+</div>
+{include file="layui" /}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+	yznForm.listen('', function (res) {
+        layer.msg(res.msg, {
+            offset: '35%',
+            icon: 1,
+            time: 2000
+        }, function() {
+            window.location.href = res.url;
+        });
+        return false;
+    });
+});
+</script>
+{include file="footer" /}

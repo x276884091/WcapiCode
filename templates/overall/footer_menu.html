@@ -1,0 +1,16 @@
+{if isMobile_overall()}
+	{include file="../templates/overall/wap/footer_menu.html" /}
+{else}
+	<div class="layui-tab-content"></div>
+	<div class="copy" style="margin-bottom: 0px;">
+		<!--此处变量可以后台配置设置调用-->
+		<div class="w1200 clearfix">
+			<p style="text-align:center;">版权所有： ©{:config('web_site_xtname')} （{:config('web_site_gsname')}）&nbsp; | &nbsp;{:config('web_site_icp')}&nbsp;|&nbsp;{:config('web_site_gaba')}&nbsp; | &nbsp;技术支持：<a style="color:#999" href="http://www.phpwc.com/" target="_blank">网程建站</a></p>
+		</div>
+		<!--此处变量可以后台配置设置调用-->
+		<!-- 统计代码 -->
+		{:config('web_site_statistics')}
+	</div>
+	{include file="../templates/overall/footer_common.html" /}
+{/if}
+<!-- 版权所有：网程科技（http://www.phpwc.com/） -->

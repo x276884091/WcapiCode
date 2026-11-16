@@ -1,0 +1,48 @@
+{if empty($_GET['ajax'])}
+	{include file="../templates/overall/header.html" /}
+	{include file="common/header_ty" /}
+	<link rel="stylesheet" type="text/css" href="__STATIC__/myjscss/qita/css/bianjiqi.css">
+	<div class="container" style="background-color: #eee;">
+	<div class="layui-row">
+		
+		<div class="layui-col-md3" style="width: 19%">
+		<div class="content_z">
+			<!--S 左侧栏目 -->
+			{include file="sider" /}
+			<!--E 左侧栏目 -->
+		</div>
+		</div>
+
+		<!--S 右侧内容 -->
+		<div class="layui-col-md9" style="width: 81%">
+		<div class="content_y">
+		<div class="content-right" style="width: 100%;">
+			<div class="about" deep="4">
+				<div class="newsshow">
+					<div class="new_til">
+						<h1>{$title}</h1>
+					</div>
+					<hr/>
+					<div style="margin-top:10px;">
+						<div class="neirong">{$content|raw}</div>
+					<!--S 分页-->
+					{$pages|raw}
+					<!--E 分页-->
+					</div>
+				</div>
+				
+				{include file="common/comments" /}
+				
+			</div>
+		</div>
+		</div>
+		</div>
+		<!--E 右侧内容 -->
+	</div>
+	</div>
+	{include file="common/footer_ty" /}
+	{include file="../templates/overall/footer_j.html" /}
+	{include file="common/viewer_init" /}
+{else/}
+	{include file="common/show_ajax" /}
+{/if}

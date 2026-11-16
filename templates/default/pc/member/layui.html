@@ -1,0 +1,21 @@
+<script>
+if (!layui.modules['yzn']) {
+	layui.config({
+		version: '155714399890',
+		base: '__STATIC__/libs/layui_exts/'
+	}).extend({
+		fly: '../../modules/member/mods/index',
+		yzn: 'yzn/yzn',
+		yznForm: 'yznForm/yznForm',
+		notice: 'notice/notice',
+		tableSelect: 'tableSelect/tableSelect',
+		dragsort: 'dragsort/dragsort',
+		clipboard: 'clipboard/clipboard',
+		xmSelect: 'xmSelect/xm-select',
+		selectPage: 'selectPage/selectpage',
+		tagsinput: 'tagsinput/tagsinput',
+		webuploader: 'webuploader/webuploader',
+		ueditor: 'ueditor/ueditor.min',
+	}).use('fly');
+}
+</script>

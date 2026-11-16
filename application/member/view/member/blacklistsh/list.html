@@ -1,0 +1,95 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="layui-tab layui-tab-brief">
+            <!-- <ul class="layui-tab-title">
+                <li class="{if $_W['action']=='blacklistsh' && !$_GET['status'] && !$_GET['default']} layui-this {/if}"><a href="blacklistsh?ymid=list">全部</a></li>
+				<li class="{if $_W['action']=='blacklistsh' && $_GET['status']=='1'} layui-this {/if}"><a href="blacklistsh?ymid=list&status=1">待审核</a></li>
+				<li class="{if $_W['action']=='blacklistsh' && $_GET['status']=='2'} layui-this {/if}"><a href="blacklistsh?ymid=list&status=2">退回修改</a></li>
+				<li class="{if $_W['action']=='blacklistsh' && $_GET['status']=='7'} layui-this {/if}"><a href="blacklistsh?ymid=list&status=7">已拒绝</a></li>
+				<li class="{if $_W['action']=='blacklistsh' && $_GET['status']=='8'} layui-this {/if}"><a href="blacklistsh?ymid=list&status=8">机审通过</a></li>
+				<li class="{if $_W['action']=='blacklistsh' && $_GET['status']=='9'} layui-this {/if}"><a href="blacklistsh?ymid=list&status=9">人审通过</a></li>
+				<li class="{if $_W['action']=='blacklistsh' && $_GET['default']=='1'} layui-this {/if}"><a href="blacklistsh?ymid=list&default=1">全局有效</a></li>
+            </ul> -->
+
+			<!-- 表格内容区 -->
+            <div class="layui-tab-content">
+                <div class="layui-tab-item layui-show">
+                    <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/html" id="barTool">
+    <a data-open="{:url('blacklistsh')}?ymid=add&id={{d.id}}" class="layui-btn layui-btn-xs" title="编辑">审核/编辑</a>
+    <a href="{:url('blacklistsh')}?ymid=dele&id={{d.id}}" class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+
+<script type="text/html" id="status">
+{{# if(d.status ==1){ }}
+	已解除
+{{#}else{}}
+	有效
+{{# }}}
+</script>
+
+<script type="text/html" id="login">
+	<a href='{:url("member/member/login")}?id={{ d.uid }}' target="_blank" class="layui-btn layui-btn-xs">{{d.uid}}</a>
+</script>
+
+{/block}
+
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('blacklistsh')}?ymid=add",
+        delete_url: "{:url('blacklistsh')}?ymid=del",
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh',
+            [{
+                text: '添加',
+                url: init.add_url,
+                method: 'open',
+				extend: 'data-height="600"',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-add',
+            }], 'delete'
+        ],
+		url: "{:url('blacklistsh')}?ymid=list&status={$_GET['status']}",
+        cols: [[
+			//{ type: 'checkbox', fixed: 'left' },
+			//{ field: 'id', title: 'id', width: 80},
+			{ field: 'login', title: 'UID' , width: 90, templet: '#login'},
+			{ field: 'username', title: '账号', width: 120},
+			{ field: 'legal_name', title: '姓名'},
+			{ field: 'legal_mobile_no', title: '手机号', width: 200},
+			{ field: 'legal_cert_no', title: '身份证号码' , width: 200,},
+			{ field: 'reg_name', title: '企业全称' , width: 200,},
+			{ field: 'license_code', title: '企业识别号' , width: 200,},
+			{ field: 'inputtime', width: 120, title: '创建时间', sort: true,
+				templet:function(data){
+					return layui.util.toDateString(data.inputtime*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'status', width: 95, title: '状态', templet: '#status'},
+			{ fixed: 'right', width: 140, title: '操作', toolbar: '#barTool' }
+        ]],
+		page: {}
+    });
+});
+</script>
+{/block}
+
+{include file="../application/ymsq/view/admin/lb_wb.html" /}

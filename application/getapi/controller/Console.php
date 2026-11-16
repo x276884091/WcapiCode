@@ -1,0 +1,548 @@
+<?php
+// +----------------------------------------------------------------------
+// | Wccms [ 网程CMS ]
+// +----------------------------------------------------------------------
+// | Copyright (c) 2025 网程科技 http://www.phpwc.com
+// | Author: 网程科技 <276884091@qq.com> 商用请联系获得授权，侵权必究。
+// +----------------------------------------------------------------------
+
+// +----------------------------------------------------------------------
+// | 开发者中心（继承 MemberBase，融入会员中心布局）
+// +----------------------------------------------------------------------
+namespace app\getapi\controller;
+
+use app\member\controller\MemberBase;
+use app\getapi\model\GetapiAppProduct;
+use app\getapi\model\GetapiProduct;
+use app\getapi\model\GetapiLog;
+use app\getapi\model\GetapiSetting;
+use think\Db;
+
+class Console extends MemberBase
+{
+    /**
+     * 概览
+     */
+    public function index()
+    {
+        $uid = $this->auth->id;
+        $today     = strtotime(date('Y-m-d'));
+        $monthStart = strtotime(date('Y-m-01'));
+        $user      = $this->auth->getUser();
+
+        $todayCalls = GetapiLog::where('uid', $uid)->where('create_time', '>=', $today)->count();
+        $monthCost  = GetapiLog::where('uid', $uid)->where('create_time', '>=', $monthStart)->sum('point_cost');
+        $subCount   = GetapiAppProduct::where('uid', $uid)->where('audit_status', 1)->count();
+
+        $seo = ['title' => '开发者中心 - ', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign([
+            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
+            'todayCalls' => $todayCalls,
+            'monthCost'  => $monthCost,
+            'subCount'   => $subCount,
+            'point'      => $user['point'] ?? 0,
+        ]);
+        return $this->fetch('console/index');
+    }
+
+    /**
+     * 申请接口（用户级：直接 uid+product，申请即生效）
+     */
+    public function subscribe()
+    {
+        $uid = $this->auth->id;
+        if ($this->request->isPost()) {
+            // CSRF 防护：校验 Referer 是否来自同域
+            $referer = $this->request->header('referer', '');
+            if ($referer && !self::isSameDomain($referer)) {
+                $this->error('非法请求来源');
+            }
+            $productId = $this->request->post('product_id/d', 0);
+            $product   = GetapiProduct::where('id', $productId)->where('status', 1)->find();
+            if (!$product) {
+                $this->error('参数错误');
+            }
+            $exists = GetapiAppProduct::where('uid', $uid)->where('product_id', $productId)->find();
+            if ($exists) {
+                $this->error('已申请过该接口');
+            }
+            // 申请即通过，无需审核
+            GetapiAppProduct::create([
+                'uid'          => $uid,
+                'app_id'       => 0,
+                'product_id'   => $productId,
+                'audit_status' => 1,
+                'expire_time'  => 0,
+                'create_time'  => time(),
+            ]);
+            $this->success('申请成功，接口已立即生效', 'getapi/console/subscriptions');
+        }
+        // 已申请的过滤掉，只展示可申请的
+        $subIds   = GetapiAppProduct::where('uid', $uid)->column('product_id');
+        $products = GetapiProduct::where('status', 1)->order('id desc')->select();
+
+        $seo = ['title' => '申请接口 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign(['_W' => $_W, '_G' => $_G, 'SEO' => $seo, 'products' => $products, 'subIds' => $subIds]);
+        return $this->fetch('console/subscribe');
+    }
+
+    /**
+     * 我的接口（uid 维度）
+     */
+    public function subscriptions()
+    {
+        $uid   = $this->auth->id;
+        $limit = $this->request->param('limit/d', 10);
+        $page  = $this->request->param('page/d', 1);
+
+        // 筛选参数
+        $cxStatus  = $this->request->param('cx_status', '');
+        $cxKeyword = trim($this->request->param('cx_keyword', ''));
+
+        // 基础查询条件
+        $where = [['uid', '=', $uid]];
+        if ($cxStatus !== '') {
+            $where[] = ['audit_status', '=', (int) $cxStatus];
+        }
+
+        // 关键词搜索（接口名称/接口标识，跨表查询）
+        if ($cxKeyword !== '') {
+            $matchIds = GetapiProduct::where('name', 'like', '%' . $cxKeyword . '%')
+                ->whereOr('jk_mark', 'like', '%' . $cxKeyword . '%')
+                ->column('id');
+            if (!empty($matchIds)) {
+                $where[] = ['product_id', 'in', implode(',', $matchIds)];
+            } else {
+                $where[] = ['product_id', '=', 0]; // 无匹配时返回空结果
+            }
+        }
+
+        // 查总数
+        $total = GetapiAppProduct::where($where)->count();
+
+        // 分页查询
+        $list = GetapiAppProduct::where($where)->order('id desc')
+            ->page($page, $limit)->select();
+
+        // 批量查询接口信息（避免 N+1）
+        $productIds = [];
+        foreach ($list as $row) { $productIds[] = $row['product_id']; }
+        $productIds = array_unique($productIds);
+        $productMap = [];
+        if (!empty($productIds)) {
+            $productMap = GetapiProduct::where('id', 'in', $productIds)
+                ->column('name,jk_mark', 'id');
+        }
+
+        // 批量查询累计调用次数（从日志表聚合）
+        $callCountMap = [];
+        if (!empty($productIds)) {
+            $callCounts = Db::name('getapi_log')
+                ->field('product_id, COUNT(*) as cnt')
+                ->where('uid', $uid)
+                ->where('product_id', 'in', $productIds)
+                ->group('product_id')
+                ->select();
+            foreach ($callCounts as $cc) {
+                $callCountMap[$cc['product_id']] = $cc['cnt'];
+            }
+        }
+
+        // 为每条记录补充接口名称和标识
+        $rows = [];
+        foreach ($list as $row) {
+            $product = isset($productMap[$row['product_id']]) ? $productMap[$row['product_id']] : null;
+            $rows[] = [
+                'id'           => $row['id'],
+                'product_id'   => $row['product_id'],
+                'product_name' => $product ? $product['name'] : '未知接口',
+                'jk_mark'  => $product ? $product['jk_mark'] : '',
+                'audit_status'    => $row['audit_status'],
+                'remaining_count' => $row['remaining_count'],
+                'call_count'      => isset($callCountMap[$row['product_id']]) ? (int) $callCountMap[$row['product_id']] : 0,
+                'expire_time'     => $row['expire_time'],
+                'create_time'  => $row['create_time'],
+            ];
+        }
+
+        // AJAX 请求返回 JSON（yznTable 数据接口）
+        if ($this->request->isAjax()) {
+            return json(['code' => 0, 'count' => $total, 'data' => $rows]);
+        }
+
+        $seo = ['title' => '我的接口 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign([
+            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
+            'cx_status'  => $cxStatus,
+            'cx_keyword' => $cxKeyword,
+        ]);
+        return $this->fetch('console/subscriptions');
+    }
+
+    /**
+     * 调用统计
+     */
+    public function stats()
+    {
+        $uid       = $this->auth->id;
+        $days      = $this->request->param('days/d', 30);
+        $startTime = time() - $days * 86400;
+        $logs      = GetapiLog::where('uid', $uid)
+            ->where('create_time', '>=', $startTime)
+            ->field('DATE(FROM_UNIXTIME(create_time)) as dt, count(*) as total, sum(case when code=0 then 1 else 0 end) as success, sum(point_cost) as cost, avg(latency_ms) as avg_latency')
+            ->group('dt')
+            ->order('dt asc')
+            ->select();
+
+        $seo = ['title' => '调用统计 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign(['_W' => $_W, '_G' => $_G, 'SEO' => $seo, 'logs' => $logs, 'days' => $days]);
+        return $this->fetch('console/stats');
+    }
+
+    /**
+     * 账单明细
+     */
+    public function bills()
+    {
+        $uid   = $this->auth->id;
+        $limit = $this->request->param('limit/d', 10);
+        $page  = $this->request->param('page/d', 1);
+
+        // 筛选参数
+        $cxCode    = $this->request->param('cx_code', '');
+        $cxKeyword = trim($this->request->param('cx_keyword', ''));
+
+        // 基础查询条件
+        $where = [['uid', '=', $uid]];
+        if ($cxCode !== '') {
+            if ($cxCode === 'success') {
+                $where[] = ['code', '=', 0];
+            } else {
+                $where[] = ['code', '<>', 0];
+            }
+        }
+
+        // 关键词搜索（接口名称/接口标识，跨表查询）
+        if ($cxKeyword !== '') {
+            $matchIds = GetapiProduct::where('name', 'like', '%' . $cxKeyword . '%')
+                ->whereOr('jk_mark', 'like', '%' . $cxKeyword . '%')
+                ->column('id');
+            if (!empty($matchIds)) {
+                $where[] = ['product_id', 'in', implode(',', $matchIds)];
+            } else {
+                $where[] = ['product_id', '=', 0];
+            }
+        }
+
+        $total = GetapiLog::where($where)->count();
+        $list  = GetapiLog::where($where)->order('id desc')
+            ->page($page, $limit)->select();
+
+        // 批量查询接口信息
+        $productIds = [];
+        foreach ($list as $row) { $productIds[] = $row['product_id']; }
+        $productIds = array_unique($productIds);
+        $productMap = [];
+        if (!empty($productIds)) {
+            $productMap = GetapiProduct::where('id', 'in', $productIds)
+                ->column('name,jk_mark', 'id');
+        }
+
+        // 后付费账单（§5.5）：按 request_id 批量取回本用户的账单。列表页也必须带上：
+        // 后付费是「先调用、后扣费」，流水刚写时 point_cost 必为 0，只看流水会把一笔
+        // 将来要扣钱的调用显示成「免费」。本处不重算金额，只原样展示 PythonCode 传来的应付额。
+        $trackIds = [];
+        foreach ($list as $row) {
+            if (isset($row['price_mode']) && $row['price_mode'] === 'per_upstream_cost' && $row['request_id'] !== '') {
+                $trackIds[] = $row['request_id'];
+            }
+        }
+        $billMap = [];
+        if (!empty($trackIds)) {
+            $billMap = Db::name('getapi_postpaid_bill')
+                ->where('uid', $uid)
+                ->where('tracking_id', 'in', $trackIds)
+                ->column('bill_no,tracking_id,settle_status,upstream_cost,markup_ratio,charge_amount,settle_way', 'tracking_id');
+        }
+
+        $rows = [];
+        foreach ($list as $row) {
+            $product = isset($productMap[$row['product_id']]) ? $productMap[$row['product_id']] : null;
+            $rows[] = [
+                'id'           => $row['id'],
+                'product_id'   => $row['product_id'],
+                'product_name' => $product ? $product['name'] : '未知接口',
+                'jk_mark'      => $product ? $product['jk_mark'] : '-',
+                'ip'           => $row['ip'],
+                'point_cost'   => $row['point_cost'],
+                'count_cost'   => (int) $row['count_cost'],
+                'price_mode'   => isset($row['price_mode']) ? $row['price_mode'] : '',
+                'usage'        => isset($row['usage']) ? $row['usage'] : '',
+                'upstream_dosage' => isset($row['upstream_dosage']) ? $row['upstream_dosage'] : '',
+                'request_id'   => isset($row['request_id']) ? $row['request_id'] : '',
+                'upstream_request_id' => isset($row['upstream_request_id']) ? $row['upstream_request_id'] : '',
+                'response_desc'=> isset($row['response_desc']) ? $row['response_desc'] : '',
+                'params'       => isset($row['params']) ? $row['params'] : '',
+                'source'       => isset($row['source']) ? $row['source'] : '',
+                'point_status' => isset($row['point_status']) ? (int) $row['point_status'] : 0,
+                'code'         => $row['code'],
+                'latency_ms'   => $row['latency_ms'],
+                'create_time'  => $row['create_time'],
+                'postpaid_bill' => isset($billMap[$row['request_id']]) ? $billMap[$row['request_id']] : null,
+            ];
+        }
+
+        // AJAX 请求返回 JSON（yznTable 数据接口）
+        if ($this->request->isAjax()) {
+            return json(['code' => 0, 'count' => $total, 'data' => $rows]);
+        }
+
+        $seo = ['title' => '账单明细 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign([
+            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
+            'cx_code'    => $cxCode,
+            'cx_keyword' => $cxKeyword,
+        ]);
+        return $this->fetch('console/bills');
+    }
+
+    /**
+     * 账单详情（弹窗页）
+     */
+    public function billDetail()
+    {
+        $uid = $this->auth->id;
+        $id  = $this->request->param('id/d', 0);
+        $row = GetapiLog::where('id', $id)->where('uid', $uid)->find();
+        if (!$row) {
+            return $this->error('记录不存在');
+        }
+
+        $product = GetapiProduct::where('id', $row['product_id'])->find();
+
+        // 后付费扣费明细（§5.5）：把「这笔钱怎么算出来的」逐档摊开给用户看。
+        // billing_items 是 PythonCode cost_engine.make_item 产出的同一结构
+        // （label/usage/unit_name/unit_price/amount），前台与账单通知用词因此不会分叉。
+        // 只按 uid+tracking_id 双条件取，避免越权读到别人的账单。
+        $postpaid     = null;
+        $billingItems = [];
+        if (isset($row['price_mode']) && $row['price_mode'] === 'per_upstream_cost' && $row['request_id'] !== '') {
+            $postpaid = Db::name('getapi_postpaid_bill')
+                ->where('uid', $uid)->where('tracking_id', $row['request_id'])->find();
+            if ($postpaid) {
+                $items = json_decode((string) $postpaid['billing_items'], true);
+                if (is_array($items)) {
+                    foreach ($items as $it) {
+                        if (is_array($it)) {
+                            $billingItems[] = $it;
+                        }
+                    }
+                }
+            }
+        }
+
+        $seo = ['title' => '账单详情 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign([
+            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
+            'log'          => $row,
+            'product'      => $product,
+            'postpaid'     => $postpaid,
+            'billingItems' => $billingItems,
+        ]);
+        return $this->fetch('console/bill_detail');
+    }
+
+    /**
+     * API安全 — 已合并到 /member/settings/appkey，301重定向
+     */
+    public function security()
+    {
+        $this->redirect('/member/settings/appkey', 301);
+    }
+
+    /**
+     * 上游通道 - 百炼账单明细（Q4 方案B）
+     * 面向用户的「按量后付费」账单列表：直接读本站 yzn_getapi_postpaid_bill
+     * （只有 bailian_model 的 per_upstream_cost 接口会建这张账单），
+     * 不重算金额、不改口径，charge_amount 就是实扣额。
+     */
+    public function bailianBills()
+    {
+        $uid     = $this->auth->id;
+        $limit   = $this->request->param('limit/d', 10);
+        $page    = $this->request->param('page/d', 1);
+        $keyword = trim($this->request->param('cx_keyword', ''));
+
+        $where = [['uid', '=', $uid]];
+        if ($keyword !== '') {
+            $marks = GetapiProduct::where('name', 'like', '%' . $keyword . '%')
+                ->whereOr('jk_mark', 'like', '%' . $keyword . '%')
+                ->column('jk_mark');
+            if (!empty($marks)) {
+                $where[] = ['jk_mark', 'in', $marks];
+            } else {
+                $where[] = ['jk_mark', '=', '__none__'];
+            }
+        }
+
+        $total = Db::name('getapi_postpaid_bill')->where($where)->count();
+        $list  = Db::name('getapi_postpaid_bill')->where($where)->order('id desc')
+            ->page($page, $limit)->select();
+
+        // 接口名回填：账单表只存 jk_mark，名称去产品表取（与账单明细页同口径）
+        $marks = [];
+        foreach ($list as $row) { $marks[] = $row['jk_mark']; }
+        $nameMap = [];
+        if ($marks) {
+            $nameMap = Db::name('getapi_product')->whereIn('jk_mark', array_unique($marks))
+                ->column('name', 'jk_mark');
+        }
+
+        $rows = [];
+        foreach ($list as $row) {
+            $rows[] = [
+                'request_id'    => $row['tracking_id'],
+                'bill_no'       => $row['bill_no'],
+                'jk_mark'       => $row['jk_mark'],
+                'product_name'  => isset($nameMap[$row['jk_mark']]) ? $nameMap[$row['jk_mark']] : '未知接口',
+                'usage_text'    => $row['usage_text'],
+                'charge_amount' => $row['charge_amount'],
+                'settle_status' => $row['settle_status'],
+                'settle_way'    => $row['settle_way'],
+                'created_at'    => $row['created_at'],
+                'settled_at'    => $row['settled_at'],
+            ];
+        }
+
+        if ($this->request->isAjax()) {
+            return json(['code' => 0, 'count' => $total, 'data' => $rows]);
+        }
+
+        $seo = ['title' => 'AI账单明细 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign(['_W' => $_W, '_G' => $_G, 'SEO' => $seo, 'cx_keyword' => $keyword]);
+        return $this->fetch('console/bailian_bills');
+    }
+
+    /**
+     * 百炼账单详情（弹窗）：逐档扣费明细 + 上游原始计量用量 usage_json 原文
+     */
+    public function bailianBillDetail()
+    {
+        $uid     = $this->auth->id;
+        $billNo  = trim((string) $this->request->param('bill_no', ''));
+        $row = Db::name('getapi_postpaid_bill')
+            ->where('uid', $uid)->where('bill_no', $billNo)->find();
+        if (!$row) {
+            return $this->error('记录不存在');
+        }
+        $product = Db::name('getapi_product')->where('jk_mark', $row['jk_mark'])->find();
+
+        $billingItems = [];
+        $items = json_decode((string) $row['billing_items'], true);
+        if (is_array($items)) {
+            foreach ($items as $it) {
+                if (is_array($it)) { $billingItems[] = $it; }
+            }
+        }
+        $usageJson = [];
+        $decoded = json_decode((string) $row['usage_json'], true);
+        if (is_array($decoded)) { $usageJson = $decoded; }
+
+        $seo = ['title' => 'AI账单详情 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign([
+            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
+            'bill'         => $row,
+            'product'      => $product,
+            'billingItems' => $billingItems,
+            'usageJson'    => $usageJson,
+            'usagePretty'  => json_encode($usageJson, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
+        ]);
+        return $this->fetch('console/bailian_bill_detail');
+    }
+
+    /**
+     * 我的收藏
+     */
+    public function favorites()
+    {
+        $uid   = $this->auth->id;
+        $limit = $this->request->param('limit/d', 10);
+        $page  = $this->request->param('page/d', 1);
+
+        $where = [['uid', '=', $uid], ['tid', 'like', 'getapi-%']];
+        $total = Db::name('favorite')->where($where)->count();
+        $list  = Db::name('favorite')->where($where)->order('id desc')
+            ->page($page, $limit)->select();
+
+        // 批量查询产品标识，用于前台构建新格式URL
+        $productIds = [];
+        foreach ($list as $row) {
+            $parts = explode('-', $row['tid']);
+            if (isset($parts[1])) $productIds[] = intval($parts[1]);
+        }
+        $markMap = [];
+        if ($productIds) {
+            $markMap = Db::name('getapi_product')->whereIn('id', array_unique($productIds))->column('jk_mark', 'id');
+        }
+        foreach ($list as $k => $row) {
+            $parts = explode('-', $row['tid']);
+            $pid = isset($parts[1]) ? intval($parts[1]) : 0;
+            $list[$k]['jk_mark'] = isset($markMap[$pid]) ? $markMap[$pid] : '';
+        }
+
+        // AJAX 请求返回 JSON（yznTable 数据接口）
+        if ($this->request->isAjax()) {
+            return json(['code' => 0, 'count' => $total, 'data' => $list]);
+        }
+
+        $seo = ['title' => '我的收藏 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign(['_W' => $_W, '_G' => $_G, 'SEO' => $seo]);
+        return $this->fetch('console/favorites');
+    }
+
+    /**
+     * 删除接口（用户自行删除不需要的接口）
+     */
+    public function unsubscribe()
+    {
+        if (!$this->request->isPost()) {
+            $this->error('请求方式错误');
+        }
+        // CSRF 防护：校验 Referer 是否来自同域
+        $referer = $this->request->header('referer', '');
+        if ($referer && !self::isSameDomain($referer)) {
+            $this->error('非法请求来源');
+        }
+        $uid = $this->auth->id;
+        $id  = $this->request->post('id/d', 0);
+        if ($id <= 0) {
+            $this->error('参数错误');
+        }
+        $row = GetapiAppProduct::where('id', $id)->where('uid', $uid)->find();
+        if (!$row) {
+            $this->error('记录不存在或无权操作');
+        }
+        $row->delete();
+        $this->success('删除成功');
+    }
+
+    /**
+     * 校验 URL 是否与当前站点同域
+     */
+    protected static function isSameDomain($url)
+    {
+        $host = request()->host();
+        $parsed = parse_url($url);
+        $refHost = isset($parsed['host']) ? $parsed['host'] : '';
+        return strcasecmp($host, $refHost) === 0;
+    }
+}

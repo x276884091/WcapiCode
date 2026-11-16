@@ -1,0 +1,99 @@
+<h2>错误码速查表</h2>
+<p>平台所有 API 接口均返回统一的 <code class="inline">{literal}{code, desc, data, request_id}{/literal}</code> 结构。下表列出常见的业务错误码及处理建议。</p>
+
+<div class="doc-tip">
+    凭证无效返回 <b>HTTP 401</b>，凭证有效但被策略拒绝返回 <b>HTTP 403</b>，便于区分「该改凭证」还是「该改配置」。
+</div>
+
+<h3>鉴权与权限</h3>
+<table>
+    <thead>
+        <tr><th>错误码</th><th>HTTP</th><th>说明</th><th>处理建议</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code class="inline">0</code></td><td>200</td><td>成功</td><td>-</td>
+        </tr>
+        <tr>
+            <td><code class="inline">40101</code></td><td>401</td>
+            <td>凭证无效，或账号级拒绝。具体含三种情形：<br>
+                ① 未携带 key，或 key 不存在／为空／长度不足 32 位／含空白字符<br>
+                ② 用户不存在或已禁用<br>
+                ③ 账号级「API 调用」总开关已关闭（两把 key 共用）
+            </td>
+            <td>① 核对 key 是否复制完整，推荐用 <code class="inline">Authorization: Bearer</code> 头传递；
+                ②③ 前往 <a href="/member/settings/appkey#common" target="_blank">用户中心 → 通用配置</a> 检查开关与账号状态</td>
+        </tr>
+        <tr>
+            <td><code class="inline">40104</code></td><td>403</td>
+            <td><b>本次命中的那把 key 已关闭</b>（主key 看 <code class="inline">appkey_enabled</code>，副key 看 <code class="inline">dep_enabled</code>）</td>
+            <td>前往用户中心对应的「主key」或「副key」选项卡重新开启。
+                两把 key 开关互相独立，关一把不影响另一把——也可临时改用另一把</td>
+        </tr>
+        <tr>
+            <td><code class="inline">40106</code></td><td>403</td>
+            <td>调用方 IP 不在<b>本次命中的那把 key</b> 的白名单内</td>
+            <td>在对应选项卡补充当前出口 IP（支持单 IP 与 CIDR 网段，如 <code class="inline">103.45.134.0/24</code>）。
+                注意：<b>白名单开关开启而列表为空 = 全部拒绝</b>；
+                给 key 配的白名单同样约束用该 key 发起的 MCP 调用</td>
+        </tr>
+        <tr>
+            <td><code class="inline">40301</code></td><td>403</td>
+            <td>尚未申请该接口（或自动添加接口失败）</td>
+            <td>前往接口详情页申请；若开启了「自动添加接口」仍失败，请稍后重试</td>
+        </tr>
+        <tr>
+            <td><code class="inline">40302</code></td><td>403</td>
+            <td>接口不存在或已下架</td>
+            <td>核对接口标识是否正确</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>参数与计费</h3>
+<table>
+    <thead>
+        <tr><th>错误码</th><th>HTTP</th><th>说明</th><th>处理建议</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code class="inline">40001</code></td><td>400</td><td>缺少接口标识</td><td>核对 URL 里的 <code class="inline">/api/{literal}{接口标识}{/literal}</code> 是否完整</td></tr>
+        <tr><td><code class="inline">40002</code></td><td>400</td><td>参数错误（含图片 URL 无法下载、指向内网地址等）</td><td>对照接口详情页的参数说明检查类型与取值；图片建议直接传 base64</td></tr>
+        <tr><td><code class="inline">40201</code></td><td>402</td><td>点数余额不足</td><td>充值点数后重试。后付费接口另有最低余额门槛</td></tr>
+    </tbody>
+</table>
+
+<h3>平台与服务异常</h3>
+<table>
+    <thead>
+        <tr><th>错误码</th><th>HTTP</th><th>说明</th><th>处理建议</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code class="inline">50000</code>／<code class="inline">50001</code></td><td>500</td><td>平台内部错误／服务请求失败</td><td>稍后重试；持续失败请联系平台客服并附上 <code class="inline">request_id</code></td></tr>
+        <tr><td><code class="inline">501xx</code></td><td>502</td><td>服务鉴权或配额异常</td><td>联系平台客服</td></tr>
+        <tr><td><code class="inline">502xx</code></td><td>502</td><td>接口业务错误（查询无结果、内容不合规等）</td><td>按 <code class="inline">desc</code> 提示处理，失败不扣费</td></tr>
+        <tr><td><code class="inline">503xx</code></td><td>503</td><td>后端通道已停用</td><td>稍后重试或联系客服</td></tr>
+    </tbody>
+</table>
+<div class="doc-tip">
+    部分接口会返回更细粒度的业务错误码并<b>原样透传</b>（如 <code class="inline">40003</code> 缺少必填参数、
+    <code class="inline">40401</code> 接口不存在、<code class="inline">40303</code> 接口已停用），语义与本文档一致。
+    限流类 <code class="inline">429xx</code> 返回 HTTP 429，请降低并发后重试。
+</div>
+
+<h3>MCP 通道的错误表达</h3>
+<p>MCP 走 JSON-RPC，业务错误码与 HTTP 状态码与上表完全一致（40101 → 401，40104／40106 → 403），
+    错误信息放在 JSON-RPC 的 <code class="inline">error.message</code> 里，
+    JSON-RPC 的 <code class="inline">error.code</code> 统一为 <code class="inline">-32000</code>（服务端自定义错误），
+    具体原因看 <code class="inline">error.message</code>，不要依赖 <code class="inline">error.code</code> 区分。
+    401 响应会带 <code class="inline">WWW-Authenticate: Bearer</code> 头。</p>
+<div class="doc-tip">
+    协议级错误仍用 JSON-RPC 标准码：<code class="inline">-32600</code> 请求体不是合法 JSON 或缺少 <code class="inline">method</code>、
+    <code class="inline">-32601</code> 方法不存在、<code class="inline">-32603</code> 内部错误。
+    本服务为<b>无状态</b> Streamable HTTP，不提供 SSE，<code class="inline">GET /mcp</code> 返回 <b>405</b>；
+    只有 <code class="inline">tools/call</code> 会校验密钥，<code class="inline">initialize</code> / <code class="inline">tools/list</code> 不校验。
+    不带 <code class="inline">id</code> 的通知消息静默接受（HTTP 202，无响应体）。
+</div>
+
+<h3>下一步</h3>
+<a href="/doc?page=api_bearer" class="doc-btn">查看调用示例</a>
+<a href="/doc?page=get_key" class="doc-btn gray">如何获取key凭证</a>

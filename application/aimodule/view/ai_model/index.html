@@ -1,0 +1,72 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">AI 模型列表</div>
+    <div class="layui-card-body">
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="statusTpl">
+{{# if(d.status == 1){ }}
+    <span class="layui-badge layui-bg-green">启用</span>
+{{# } else { }}
+    <span class="layui-badge layui-bg-gray">停用</span>
+{{# } }}
+</script>
+<script type="text/html" id="typeTpl">
+{{# if(d.type == 'image'){ }}
+    <span class="layui-badge layui-bg-orange">图片</span>
+{{# } else { }}
+    <span class="layui-badge layui-bg-blue">文本</span>
+{{# } }}
+</script>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-width="750" data-height="600" title="编辑模型">编辑</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('add')}",
+        delete_url: "{:url('del')}",
+    };
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: [
+            'refresh',
+            [{
+                text: '添加模型',
+                url: init.add_url,
+                method: 'open',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-add',
+                extend: 'data-width="750" data-height="600"',
+            }],
+            'delete'
+        ],
+        url: '{:url("index")}',
+        cols: [[
+            { type: 'checkbox' },
+            { field: 'id', title: 'ID', width: 60 },
+            { field: 'name', title: '模型名称', minWidth: 120 },
+            { field: 'provider', width: 100, title: '提供商' },
+            { field: 'model_id', width: 180, title: '模型标识' },
+            { field: 'type', width: 70, title: '类型', templet: '#typeTpl' },
+            { field: 'context_length', width: 100, title: '上下文' },
+            { field: 'input_price', width: 90, title: '输入价' },
+            { field: 'output_price', width: 90, title: '输出价' },
+            { field: 'status', width: 70, title: '状态', templet: '#statusTpl' },
+            { field: 'listorder', width: 60, title: '排序' },
+            { fixed: 'right', width: 120, title: '操作', templet: '#barTool' }
+        ]],
+        page: {}
+    });
+});
+</script>
+{/block}

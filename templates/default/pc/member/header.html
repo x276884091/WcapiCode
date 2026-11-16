@@ -1,0 +1,184 @@
+{if isMobile_overall()}
+	{include file="../templates/overall/wap/header.html" /}
+	<div class="layui-card" style="background-color: #fafafa;">
+{else/}
+	<!-- 版权所有：网程科技（http://www.phpwc.com/） -->
+	{include file="../templates/overall/header_common.html" /}
+	<link rel="stylesheet" href="__STATIC__/modules/member/css/global.css">
+	<link rel="stylesheet" href="__STATIC__/common/font/iconfont.css">
+
+	<div class="layui-layout layui-layout-admin">
+	  <div class="layui-header" style="background-color: #393d49;">
+		<a class="layui-logo layui-hide-xs layui-bg-black" href = "/member">{:config('web_site_jc')} </a>
+		<!-- 头部区域（可配合layui 已有的水平导航） -->
+		<ul class="layui-nav layui-layout-left">
+		  <li class="layui-nav-item layui-show-xs-inline-block layui-hide-sm" lay-header-event="menuLeft">
+			<i class="layui-icon layui-icon-spread-left"></i>
+		  </li>
+		  <li class="layui-nav-item layui-hide-xs"><a data-open ="/pay/addmoney/pay" title="点数充值" data-height="650">点数充值</a></li>
+		  <li class="layui-nav-item layui-hide-xs"><a href="/member/index/tongzhi">通知设置</a></li>
+		  <!-- <li class="layui-nav-item layui-hide-xs"><a href="{:config('web_site_xswdurl')}" target="_blank" >商户文档</a></li> -->
+		  <li class="layui-nav-item layui-hide-xs"><a href="/" target='_blank'>官网首页</a></li>
+		  <!-- <li class="layui-nav-item">
+			<a href="javascript:;">资料设置</a>
+			<dl class="layui-nav-child">
+			  <dd><a href="">menu 11</a></dd>
+			  <dd><a href="">menu 22</a></dd>
+			  <dd><a href="">menu 33</a></dd>
+			</dl>
+		  </li> -->
+		</ul>
+		<ul class="layui-nav layui-layout-right">
+			<li class="layui-nav-item">
+				<a id='mes_link' href="/message/index/group">消息<span id="mes_badge" class="layui-badge">0</span></a>
+			</li>
+			<li class="layui-nav-item layui-hide layui-show-md-inline-block">
+				<a href="javascript:;">
+				  <img src="{$userinfo.avatar}" class="layui-nav-img">{$userinfo.username}
+				</a>
+				<dl class="layui-nav-child">
+				  <dd><a href="/member/index/profile">用户中心</a></dd>
+				  <dd><a href="/member/index/changepwd">修改密码</a></dd>
+				  <dd><a href="/member/index/logout">退出登陆</a></dd>
+				</dl>
+			</li>
+			<!-- <li class="layui-nav-item" lay-header-event="menuRight" lay-unselect>
+				<a href="javascript:;">
+				  <i class="layui-icon layui-icon-more-vertical"></i>
+				</a>
+			</li> -->
+		</ul>
+	  </div>
+	  
+	  <div class="layui-side layui-bg-black">
+		<div class="layui-side-scroll">
+		  <!-- 左侧导航区域（可配合layui已有的垂直导航） -->
+		  <ul class="layui-nav layui-nav-tree layui-inline" lay-filter="demo">
+				<li class="layui-nav-item {:get_nav_itemed('member')}">
+					<a href="javascript:;">用户中心</a>
+					<dl class="layui-nav-child">
+						<li class="layui-nav-item {if $_W['module']=='member' && $_W['controller']=='index' && $_W['action']=='index'} layui-this {/if}">
+							<a href="/member/index/index">个人信息</a>
+						</li>
+						<li class="layui-nav-item {if $_W['module']=='member' && $_W['controller']=='index' && $_W['action']=='profile'} layui-this {/if}">
+							<a href="/member/index/profile">基础设置</a>
+						</li>
+						<li class="layui-nav-item {if $_W['module']=='member' && $_W['controller']=='realname'} layui-this {/if}">
+							<a href="/member/realname/index">实名认证</a>
+						</li>
+						<li class="layui-nav-item {if $Request.module=='member' && $Request.action=='changepwd'} layui-this {/if}">
+							<a href="{:url('member/index/changepwd')}?uid={$userinfo.id}">修改密码</a>
+						</li>
+						<li class="layui-nav-item {if $Request.module=='member' && $Request.action=='loginlog'} layui-this {/if}">
+							<a href="{:url('member/index/loginlog')}">登录日志</a>
+						</li>
+						<li class="layui-nav-item {if $_W['module']=='member' && $_W['controller']=='settings' && $_W['action']=='appkey'} layui-this {/if}">
+							<a href="/member/settings/appkey">API设置</a>
+						</li>
+					</dl>
+				</li>
+
+				{if isModuleInstall('getapi')}
+				<li class="layui-nav-item {:get_nav_itemed('getapi')}">
+				    <a href="javascript:;">开发者中心</a>
+				    <dl class="layui-nav-child">
+				        <li class="layui-nav-item {if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='index'} layui-this {/if}">
+				            <a href="/getapi/console/index">概览</a>
+				        </li>
+				        <li class="layui-nav-item {if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='subscriptions'} layui-this {/if}">
+				            <a href="/getapi/console/subscriptions">我的接口</a>
+				        </li>
+				        <li class="layui-nav-item {if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='favorites'} layui-this {/if}">
+				            <a href="/getapi/console/favorites">我的收藏</a>
+				        </li>
+				        <li class="layui-nav-item {if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='stats'} layui-this {/if}">
+				            <a href="/getapi/console/stats">调用统计</a>
+				        </li>
+				        <li class="layui-nav-item {if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='bills'} layui-this {/if}">
+				            <a href="/getapi/console/bills">账单明细</a>
+				        </li>
+						<li class="layui-nav-item {if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='bailianbills'} layui-this {/if}">
+				            <a href="/getapi/console/bailianBills">AI账单明细</a>
+				        </li>
+				        <li class="layui-nav-item">
+				            <a href="/doc" target="_blank">API文档</a>
+				        </li>
+				    </dl>
+				</li>
+				{/if}
+				{if isModuleInstall('pay')}
+				<li class="layui-nav-item {:get_nav_itemed('pay')}">
+					<a href="javascript:;">财务中心</a>
+					<dl class="layui-nav-child">
+						<li class="layui-nav-item {if $Request.module=='pay' && $Request.action=='xtorder'} layui-this {/if}">
+							<a href="{:url('pay/index/xtorder')}">系统订单</a>
+						</li>
+						<li class="layui-nav-item {if $Request.module=='pay' && $Request.controller.true=='tixian'} layui-this {/if}">
+							<a href="{:url('pay/Tixian/index')}">提现管理</a>
+						</li>
+						<li class="layui-nav-item {if $Request.module=='pay' && in_array($Request.action,['expenditure','income'])} layui-this {/if}">
+							<a href="{:url('pay/index/expenditure')}">收支记录</a> 
+						</li>
+						<li class="layui-nav-item {if $Request.module=='pay' && $Request.action=='rebate'} layui-this {/if}">
+							<a href="{:url('pay/index/rebate')}">返佣订单</a>
+						</li>
+						<li class="layui-nav-item {if $Request.module=='pay' && $Request.action=='change_credit'} layui-this {/if}">
+							<a href="{:url('pay/index/change_credit')}">余额转换</a>
+						</li>
+					</dl>
+				</li>
+				{/if}
+				
+				{if isModuleInstall('message')}
+				<li class="layui-nav-item {:get_nav_itemed('message')}">
+					<a href="javascript:;">短信息</a>
+					<dl class="layui-nav-child">
+						<dd class="layui-nav-item {if $Request.module=='message' && $Request.action=='send'} layui-this {/if}">
+							<a href="{:url('message/index/send')}">发消息</a>
+						</dd>
+						<dd class="layui-nav-item {if $Request.module=='message' && $Request.action=='outbox'} layui-this {/if}">
+							<a href="{:url('message/index/outbox')}">发件箱</a>
+						</dd>
+						<dd class="layui-nav-item {if $Request.module=='message' && $Request.action=='inbox'} layui-this {/if}">
+							<a href="{:url('message/index/inbox')}">收件箱</a>
+						</dd>
+						<dd class="layui-nav-item {if $Request.module=='message' && $Request.action=='group'} layui-this {/if}">
+							<a href="{:url('message/index/group')}">系统消息</a>
+						</dd>
+					</dl>
+				</li>
+				{/if}
+				<!-- <li class="layui-nav-item">
+					<a href="javascript:;">其他</a>
+					<dl class="layui-nav-child">
+						<li class="layui-nav-item">
+							<a href="{:url('addons/signin/index')}">每日签到</a>
+						</li>
+					</dl>
+				</li> -->
+			</ul>
+		</div>
+	</div>
+	<script>
+		$(document).ready(function(){
+			getMessageCount();
+		});
+		function getMessageCount() {
+			$.ajax({
+				url: "/member/Get/get_message_count?uid={$userinfo.id}", // 指定请求的URL
+				type: 'GET', // 请求类型，GET或POST
+				dataType: 'json', // 预期服务器返回的数据类型
+				success: function(response) {
+					var unreadCount = response.count; // 获取未读消息数量
+					$('#mes_badge').text(unreadCount); // 更新页面上的显示
+				},
+				error: function(xhr, status, error) {
+					console.error('Ajax请求失败:', error);
+				}
+			});
+		}
+	</script>
+	<!-- 内容区域开始 -->
+	<div class="layui-body">
+	<div class="fly-panel fly-panel-user" style="background-color: #fafafa;">
+{/if}

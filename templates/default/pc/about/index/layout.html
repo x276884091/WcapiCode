@@ -1,0 +1,145 @@
+{include file="../templates/overall/header.html" /}
+
+<div class="main w1200">
+<div class="layui-row layui-col-space15" style="margin-top:24px;margin-bottom:24px;">
+
+<!-- 左侧导航 -->
+<div class="layui-col-md2">
+    <div class="about-side">
+        <div class="about-side-title">{$pageTitle}</div>
+        <ul class="about-side-nav">
+            {if !isset($setting['about_enable']) || $setting['about_enable'] == '1'}
+            <li class="{if $page=='about'}on{/if}"><a href="/about/about">{$setting['about_name'] ?? '关于我们'}</a></li>
+            {/if}
+            {if !isset($setting['contact_enable']) || $setting['contact_enable'] == '1'}
+            <li class="{if $page=='contact'}on{/if}"><a href="/about/contact">{$setting['contact_name'] ?? '联系我们'}</a></li>
+            {/if}
+            {if !isset($setting['cooperate_enable']) || $setting['cooperate_enable'] == '1'}
+            <li class="{if $page=='cooperate'}on{/if}"><a href="/about/cooperate">{$setting['cooperate_name'] ?? '合作机会'}</a></li>
+            {/if}
+            {if !isset($setting['aptitude_enable']) || $setting['aptitude_enable'] == '1'}
+            <li class="{if $page=='aptitude'}on{/if}"><a href="/about/aptitude">{$setting['aptitude_name'] ?? '资质照片'}</a></li>
+            {/if}
+            {if !isset($setting['feature_enable']) || $setting['feature_enable'] == '1'}
+            <li class="{if $page=='feature'}on{/if}"><a href="/about/feature">{$setting['feature_name'] ?? '特色功能'}</a></li>
+            {/if}
+        </ul>
+    </div>
+</div>
+
+<!-- 右侧内容区 -->
+<div class="layui-col-md10">
+    <div class="about-main">
+        <div class="about-main-header">
+            <span class="layui-breadcrumb" lay-separator="/">
+                <a href="/">首页</a>
+                <a><cite>{$pageTitle}</cite></a>
+            </span>
+        </div>
+        <div class="about-main-body">
+            <div class="about-content" style="min-height:400px;">
+                {block name="page_content"}{/block}
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+<style>
+/* ===== 关于我们页面布局 ===== */
+.about-side {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.06);
+    overflow: hidden;
+}
+.about-side-title {
+    padding: 14px 18px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #333;
+    background: #fafbfc;
+    border-bottom: 1px solid #f0f0f0;
+}
+.about-side-nav {
+    padding: 6px 0;
+}
+.about-side-nav li {
+    border-left: 3px solid transparent;
+    transition: all .2s;
+}
+.about-side-nav li a {
+    display: block;
+    padding: 10px 18px;
+    font-size: 14px;
+    color: #555;
+    transition: all .2s;
+}
+.about-side-nav li:hover {
+    background: #f6fffe;
+    border-left-color: #16baaa;
+}
+.about-side-nav li:hover a {
+    color: #16baaa;
+}
+.about-side-nav li.on {
+    background: #f6fffe;
+    border-left-color: #16baaa;
+}
+.about-side-nav li.on a {
+    color: #16baaa;
+    font-weight: 600;
+}
+
+.about-main {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.06);
+}
+.about-main-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid #f0f0f0;
+}
+.about-main-body {
+    padding: 24px 28px;
+}
+
+@media screen and (max-width: 768px) {
+    .about-side {
+        margin-bottom: 16px;
+    }
+    .about-side-nav {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 8px;
+    }
+    .about-side-nav li {
+        border-left: none;
+        border-bottom: 2px solid transparent;
+        margin-right: 4px;
+    }
+    .about-side-nav li a {
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+    .about-side-nav li.on,
+    .about-side-nav li:hover {
+        border-bottom-color: #16baaa;
+        border-left-color: transparent;
+    }
+    .about-main-body {
+        padding: 16px;
+    }
+}
+</style>
+
+{include file="../templates/overall/footer.html" /}
+
+<script src="__JS_PATH__/jquery.min.js"></script>
+<script>
+layui.use('element', function() {
+    var element = layui.element;
+});
+</script>

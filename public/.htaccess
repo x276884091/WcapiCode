@@ -1,0 +1,12 @@
+<IfModule mod_rewrite.c>
+ RewriteEngine on
+ RewriteBase /
+
+ # mapi.php 或 submit.php 后跟着 CMS 路径时，301 重定向到根路径
+ RewriteCond %{REQUEST_FILENAME} -f
+ RewriteRule ^(mapi|submit)\.(php|PHP)/(lists|shows|index|page|category|tag|search)(/.*)?$ /$3$4 [R=301,L]
+
+ RewriteCond %{REQUEST_FILENAME} !-d
+ RewriteCond %{REQUEST_FILENAME} !-f
+ RewriteRule ^(.*)$ index.php?s=/$1 [QSA,PT,L]
+</IfModule>

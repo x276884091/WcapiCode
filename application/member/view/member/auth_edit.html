@@ -1,0 +1,142 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">UID</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$member.id}" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">用户名</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$member.username}" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">主体类型</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{if $record.body_type == 1}企业{else/}个人{/if}" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">姓名</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$record.legal_name}" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">身份证号</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$record.legal_id}" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">身份证照片</label>
+        <div class="layui-input-block">
+            {if $record.legal_photo}
+            <a href="{$record.legal_photo}" target="_blank"><img src="{$record.legal_photo}" style="max-height:120px;border:1px solid #eee;padding:3px;"></a>
+            {else/}
+            <span class="layui-word-aux">未上传</span>
+            {/if}
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">手机号</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$record.mobile}" disabled>
+        </div>
+    </div>
+
+    {if $record.body_type == 1}
+    <fieldset class="layui-elem-field layui-field-title" style="margin:15px 0 10px;">
+        <legend>企业信息</legend>
+    </fieldset>
+    <div class="layui-form-item">
+        <label class="layui-form-label">企业名称</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$record.body_name}" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">信用代码</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$record.body_id}" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">营业执照</label>
+        <div class="layui-input-block">
+            {if $record.body_photo}
+            <a href="{$record.body_photo}" target="_blank"><img src="{$record.body_photo}" style="max-height:120px;border:1px solid #eee;padding:3px;"></a>
+            {else/}
+            <span class="layui-word-aux">未上传</span>
+            {/if}
+        </div>
+    </div>
+    {/if}
+
+    <fieldset class="layui-elem-field layui-field-title" style="margin:15px 0 10px;">
+        <legend>认证状态</legend>
+    </fieldset>
+    <div class="layui-form-item">
+        <label class="layui-form-label">当前状态</label>
+        <div class="layui-input-block">
+            {if $record.status == 'pass'}
+            <span class="layui-btn layui-btn-sm layui-btn-normal">认证通过</span>
+            {elseif $record.status == 'submit'/}
+            <span class="layui-btn layui-btn-sm layui-btn-warm">已提交</span>
+            {elseif $record.status == 'fail'/}
+            <span class="layui-btn layui-btn-sm layui-btn-danger">认证失败</span>
+            {else/}
+            <span class="layui-btn layui-btn-sm layui-btn-disabled">未提交</span>
+            {/if}
+            {if $record.status_msg}
+            <span class="layui-word-aux" style="margin-left:10px;">{$record.status_msg}</span>
+            {/if}
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">提交时间</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$record.created_at_str}" disabled>
+        </div>
+    </div>
+
+    {if $record.aurealname_result}
+    <div class="layui-form-item">
+        <label class="layui-form-label">接口返回</label>
+        <div class="layui-input-block">
+            <textarea class="layui-textarea" readonly style="height:120px;font-family:monospace;font-size:12px;">{$record.aurealname_result}</textarea>
+        </div>
+    </div>
+    {/if}
+
+    <fieldset class="layui-elem-field layui-field-title" style="margin:15px 0 10px;">
+        <legend>审核操作</legend>
+    </fieldset>
+    <div class="layui-form-item">
+        <label class="layui-form-label">审核状态</label>
+        <div class="layui-input-block">
+            <input type="radio" name="status" value="pass" {if $record.status == 'pass'} checked {/if} title="认证通过" lay-filter="status">
+            <input type="radio" name="status" value="fail" {if $record.status == 'fail'} checked {/if} title="不通过" lay-filter="status">
+            <input type="radio" name="status" value="submit" {if $record.status == 'submit'} checked {/if} title="重置为已提交" lay-filter="status">
+            <input type="radio" name="status" value="not" {if $record.status == 'not'} checked {/if} title="重置为未提交" lay-filter="status">
+        </div>
+    </div>
+
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>保存</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

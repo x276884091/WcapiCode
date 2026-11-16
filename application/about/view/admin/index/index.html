@@ -1,0 +1,278 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+{php}
+// 判断哪些选项卡需要显示
+$showAbout     = (!isset($setting['about_enable']) || $setting['about_enable'] == '1');
+$showCooperate = (!isset($setting['cooperate_enable']) || $setting['cooperate_enable'] == '1');
+$showAptitude  = (!isset($setting['aptitude_enable']) || $setting['aptitude_enable'] == '1');
+$showFeature   = (!isset($setting['feature_enable']) || $setting['feature_enable'] == '1');
+
+$aboutName     = $setting['about_name'] ?? '关于我们';
+$cooperateName = $setting['cooperate_name'] ?? '合作机会';
+$aptitudeName  = $setting['aptitude_name'] ?? '资质照片';
+$featureName   = $setting['feature_name'] ?? '特色功能';
+
+// 默认显示的tab
+$defaultTab = 'about';
+if (!$showAbout) {
+    if ($showCooperate) $defaultTab = 'cooperate';
+    elseif ($showAptitude) $defaultTab = 'aptitude';
+    elseif ($showFeature) $defaultTab = 'feature';
+}
+{/php}
+
+<div class="layui-card">
+    <div class="layui-card-body">
+        <!-- 编辑器全宽 + 默认预览模式 -->
+        <style>
+        .editor-full > .layui-form-item > .layui-form-label { display: none; }
+        .editor-full > .layui-form-item > .content_attr { margin-left: 0 !important; }
+        </style>
+        <script>GV = GV || {}; GV.editormd_watch = true;</script>
+
+        <div class="layui-tab layui-tab-brief" lay-filter="aboutTab">
+            <ul class="layui-tab-title">
+                {if $showAbout}
+                <li class="{if $defaultTab=='about'}layui-this{/if}">{$aboutName}</li>
+                {/if}
+                {if $showCooperate}
+                <li class="{if $defaultTab=='cooperate'}layui-this{/if}">{$cooperateName}</li>
+                {/if}
+                {if $showAptitude}
+                <li class="{if $defaultTab=='aptitude'}layui-this{/if}">{$aptitudeName}</li>
+                {/if}
+                {if $showFeature}
+                <li class="{if $defaultTab=='feature'}layui-this{/if}">{$featureName}</li>
+                {/if}
+            </ul>
+
+            <div class="layui-tab-content">
+
+                {if $showAbout}
+                <!-- 选项卡：关于我们（editormd 编辑器，默认预览模式） -->
+                <div class="layui-tab-item {if $defaultTab=='about'}layui-show{/if}">
+                    <form class="layui-form" method="post" action="{:url('admin/index')}?ymid=index">
+                        <input type="hidden" name="tab" value="about">
+                        <div class="editor-full">
+                            {php}$vo = ['name'=>'about', 'value'=>$aboutData['about'], 'fieldArr'=>''];echo hook('markdown', $vo);{/php}
+                        </div>
+                        <div class="layui-form-item layer-footer">
+                            <div class="layui-input-block">
+                                <button class="layui-btn" lay-submit data-type="layui-form">保存内容</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                {/if}
+
+                {if $showCooperate}
+                <!-- 选项卡：合作机会（editormd 编辑器，默认预览模式） -->
+                <div class="layui-tab-item {if $defaultTab=='cooperate'}layui-show{/if}">
+                    <form class="layui-form" method="post" action="{:url('admin/index')}?ymid=index">
+                        <input type="hidden" name="tab" value="cooperate">
+                        <div class="editor-full">
+                            {php}$vo = ['name'=>'cooperate', 'value'=>$aboutData['cooperate'], 'fieldArr'=>''];echo hook('markdown', $vo);{/php}
+                        </div>
+                        <div class="layui-form-item layer-footer">
+                            <div class="layui-input-block">
+                                <button class="layui-btn" lay-submit data-type="layui-form">保存内容</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                {/if}
+
+                {if $showAptitude}
+                <!-- 选项卡：资质照片（列表形式） -->
+                <div class="layui-tab-item {if $defaultTab=='aptitude'}layui-show{/if}">
+                    <table class="layui-hide" id="aptitudeTable" lay-filter="aptitudeTable"></table>
+                </div>
+                {/if}
+
+                {if $showFeature}
+                <!-- 选项卡：特色功能（列表形式） -->
+                <div class="layui-tab-item {if $defaultTab=='feature'}layui-show{/if}">
+                    <table class="layui-hide" id="featureTable" lay-filter="featureTable"></table>
+                </div>
+                {/if}
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 资质照片操作栏 -->
+<script type="text/html" id="aptitudeBar">
+    <a data-open="{:url('admin/aptitude')}?ymid=add&id={{d.id}}" data-table="aptitudeTable" data-width="600" data-height="520" class="layui-btn layui-btn-xs" title="编辑">编辑</a>
+    <a href="{:url('admin/aptitude')}?ymid=dele&id={{d.id}}" class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+
+<!-- 特色功能操作栏 -->
+<script type="text/html" id="featureBar">
+    <a data-open="{:url('admin/feature')}?ymid=add&id={{d.id}}" data-table="featureTable" data-width="700" data-height="560" class="layui-btn layui-btn-xs" title="编辑">编辑</a>
+    <a href="{:url('admin/feature')}?ymid=dele&id={{d.id}}" class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+
+<!-- 资质照片图片预览 -->
+<script type="text/html" id="aptitudeImageTpl">
+{{# if(d.image){ }}
+    <img src="{{d.image}}" style="max-height:60px;cursor:pointer;" onclick="showImage('{{d.image}}')">
+{{# } }}
+</script>
+
+<!-- 特色功能图标预览 -->
+<script type="text/html" id="featureIconTpl">
+{{# if(d.icon){ }}
+    <img src="{{d.icon}}" style="max-height:40px;cursor:pointer;" onclick="showImage('{{d.icon}}')">
+{{# } }}
+</script>
+
+<!-- 特色功能描述截断 -->
+<script type="text/html" id="featureDescTpl">
+{{# if(d.description && d.description.length > 50){ }}
+    {{d.description.substring(0,50)}}...
+{{# } else { }}
+    {{d.description}}
+{{# } }}
+</script>
+
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+// 记录最后点击的 data-open 按钮对应的表格，用于弹窗提交后正确刷新表格
+var _lastOpenTable = '';
+$(document).on('mousedown', '[data-open]', function() {
+    var tid = $(this).attr('data-table') || '';
+    if (tid) _lastOpenTable = tid;
+});
+// 劫持 table.reload，将弹窗的 'currentTable' 映射为正确的表格 ID
+layui.use(['table'], function() {
+    var _reload = layui.table.reload;
+    layui.table.reload = function(id, options) {
+        if (id === 'currentTable' && _lastOpenTable) {
+            id = _lastOpenTable;
+        }
+        return _reload.call(this, id, options);
+    };
+});
+
+layui.use(['yznTable', 'yznForm', 'element'], function() {
+    var table = layui.yznTable;
+    var yznForm = layui.yznForm;
+    var element = layui.element;
+    yznForm.listen();
+
+    // 资质照片表格
+    {if $showAptitude}
+    var aptitudeInit = {
+        table_elem: '#aptitudeTable',
+        add_url: "{:url('admin/aptitude')}?ymid=add",
+        delete_url: "{:url('admin/aptitude')}?ymid=del",
+    };
+    table.render({
+        init: aptitudeInit,
+        id: 'aptitudeTable',
+        elem: '#aptitudeTable',
+        toolbar: ['refresh',
+            [{
+                text: '添加',
+                url: aptitudeInit.add_url,
+                method: 'open',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-add',
+            }], 'delete'
+        ],
+        url: "{:url('admin/aptitude')}?ymid=list",
+        cols: [[
+            { type: 'checkbox', fixed: 'left' },
+            { field: 'id', width: 80, title: 'ID' },
+            { field: 'title', title: '标题', minWidth: 150 },
+            { field: 'image', width: 120, title: '图片', templet: '#aptitudeImageTpl' },
+            { field: 'listorder', width: 80, title: '排序', sort: true },
+            { field: 'status', width: 80, title: '状态', templet: function(d) {
+                return d.status == 1 ? '<span style="color:#5FB878;">启用</span>' : '<span style="color:#FF5722;">停用</span>';
+            }},
+            { field: 'inputtime', width: 165, title: '创建时间', sort: true,
+                templet: function(d) {
+                    return layui.util.toDateString(d.inputtime * 1000, "yyyy-MM-dd HH:mm");
+                }
+            },
+            { fixed: 'right', width: 130, title: '操作', toolbar: '#aptitudeBar' }
+        ]],
+        page: {}
+    });
+    {/if}
+
+    // 特色功能表格
+    {if $showFeature}
+    var featureInit = {
+        table_elem: '#featureTable',
+        add_url: "{:url('admin/feature')}?ymid=add",
+        delete_url: "{:url('admin/feature')}?ymid=del",
+    };
+    table.render({
+        init: featureInit,
+        id: 'featureTable',
+        elem: '#featureTable',
+        toolbar: ['refresh',
+            [{
+                text: '添加',
+                url: featureInit.add_url,
+                method: 'open',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-add',
+            }], 'delete'
+        ],
+        url: "{:url('admin/feature')}?ymid=list",
+        cols: [[
+            { type: 'checkbox', fixed: 'left' },
+            { field: 'id', width: 80, title: 'ID' },
+            { field: 'title', title: '标题', minWidth: 120 },
+            { field: 'icon', width: 100, title: '图标', templet: '#featureIconTpl' },
+            { field: 'description', title: '描述', minWidth: 200, templet: '#featureDescTpl' },
+            { field: 'listorder', width: 80, title: '排序', sort: true },
+            { field: 'status', width: 80, title: '状态', templet: function(d) {
+                return d.status == 1 ? '<span style="color:#5FB878;">启用</span>' : '<span style="color:#FF5722;">停用</span>';
+            }},
+            { field: 'inputtime', width: 165, title: '创建时间', sort: true,
+                templet: function(d) {
+                    return layui.util.toDateString(d.inputtime * 1000, "yyyy-MM-dd HH:mm");
+                }
+            },
+            { fixed: 'right', width: 130, title: '操作', toolbar: '#featureBar' }
+        ]],
+        page: {}
+    });
+    {/if}
+
+    // tab 切换时刷新编辑器（修复隐藏 tab 中编辑器尺寸异常）
+    element.on('tab(aboutTab)', function(data) {
+        var panel = $('.layui-tab-content').find('.layui-tab-item.layui-show');
+        panel.find('.js-editormd').each(function() {
+            var id = $(this).attr('id');
+            if (id && typeof editormd === 'function') {
+                var md = editormd(id);
+                if (md) {
+                    md.resize();
+                }
+            }
+        });
+    });
+});
+
+// 图片预览
+function showImage(src) {
+    layer.open({
+        type: 1,
+        title: false,
+        closeBtn: 1,
+        shadeClose: true,
+        area: ['auto', 'auto'],
+        content: '<img src="' + src + '" style="max-width:800px;max-height:600px;">'
+    });
+}
+</script>
+
+{/block}

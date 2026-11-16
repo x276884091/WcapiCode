@@ -1,0 +1,25 @@
+<?php
+// 数据库配置模板：复制为 database.php，或由 public/install.php 安装器自动生成
+return [
+    'type'            => 'mysql',
+    'hostname'        => '127.0.0.1',
+    'database'        => 'CHANGE_ME_dbname',
+    'username'        => 'CHANGE_ME_dbuser',
+    'password'        => 'CHANGE_ME_dbpass',
+    'hostport'        => '3306',
+    'dsn'             => '',
+    'params'          => [],
+    'charset'         => 'utf8mb4',
+    'prefix'          => 'yzn_',
+    'debug'           => env('database.debug', false),
+    'deploy'          => 0,
+    'rw_separate'     => false,
+    'master_num'      => 1,
+    'slave_no'        => '',
+    'fields_strict'   => false,
+    'resultset_type'  => 'array',
+    'auto_timestamp'  => false,
+    'datetime_format' => 'Y-m-d H:i:s',
+    'sql_explain'     => false,
+    'query'           => '\\think\\db\\Query',
+];

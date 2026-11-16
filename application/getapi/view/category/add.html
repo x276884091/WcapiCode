@@ -1,0 +1,59 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">分类名称</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[name]" lay-verify="required" autocomplete="off" placeholder="如：身份核验" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">路由码</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[code]" lay-verify="required" autocomplete="off" placeholder="唯一标识，如 c1、c2" class="layui-input">
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">用于URL路由 /docs/c{code}，仅字母数字</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">图标</label>
+        <div class="layui-input-block">
+            <div class="js-upload-image">
+                {php}echo \util\Form::images('row[icon]','icon',''){/php}
+            </div>
+        </div>
+    </div>
+    <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">分类描述</label>
+        <div class="layui-input-block">
+            <textarea name="row[desc]" placeholder="分类描述" class="layui-textarea"></textarea>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">排序</label>
+        <div class="layui-input-block">
+            <input type="number" name="row[listorder]" autocomplete="off" value="0" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[status]" value="1" title="上架" checked>
+            <input type="radio" name="row[status]" value="0" title="下架">
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

@@ -1,0 +1,254 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">执行记录详情 #{$log.id}</div>
+    <div class="layui-card-body">
+
+        <!-- 基本信息 -->
+        <fieldset class="layui-elem-field">
+            <legend>执行概况</legend>
+            <div class="layui-field-box">
+                <table class="layui-table" lay-skin="nob" lay-size="sm">
+                    <colgroup><col width="120"><col width="300"><col width="120"><col></colgroup>
+                    <tr>
+                        <td><b>任务名称</b></td>
+                        <td>{if $task}{$task.name}{else}<span class="layui-word-aux">已删除</span>{/if}</td>
+                        <td><b>任务标识</b></td>
+                        <td>{if $task}<code>{$task.code}</code>{else}-{/if}</td>
+                    </tr>
+                    <tr>
+                        <td><b>执行状态</b></td>
+                        <td>
+                            {if $log.status == 1}<span class="layui-badge layui-bg-green">成功</span>
+                            {elseif $log.status == 2/}<span class="layui-badge layui-bg-red">失败</span>
+                            {else/}<span class="layui-badge layui-bg-blue">执行中</span>
+                            {/if}
+                        </td>
+                        <td><b>触发方式</b></td>
+                        <td>{$log.trigger_type}</td>
+                    </tr>
+                    <tr>
+                        <td><b>开始时间</b></td>
+                        <td>{$log.create_date}</td>
+                        <td><b>完成时间</b></td>
+                        <td>{$log.finish_date}</td>
+                    </tr>
+                    <tr>
+                        <td><b>耗时</b></td>
+                        <td>{$log.duration_s} 秒（{$log.duration_ms} ms）</td>
+                        <td><b>Token 消耗</b></td>
+                        <td>{$log.tokens_used}</td>
+                    </tr>
+                    <tr>
+                        <td><b>花费</b></td>
+                        <td>¥{$log.cost_yuan}</td>
+                        <td><b>错误信息</b></td>
+                        <td>{if $log.error_msg}<span style="color:#FF5722;">{$log.error_msg}</span>{else}<span class="layui-word-aux">无</span>{/if}</td>
+                    </tr>
+                </table>
+            </div>
+        </fieldset>
+
+        <!-- 关联实体链 -->
+        <fieldset class="layui-elem-field">
+            <legend>关联实体链</legend>
+            <div class="layui-field-box">
+                <table class="layui-table" lay-skin="nob" lay-size="sm">
+                    <colgroup><col width="120"><col></colgroup>
+                    <tr>
+                        <td><b>角色</b></td>
+                        <td>{if $role}{$role.name}{else}<span class="layui-word-aux">未关联</span>{/if}</td>
+                    </tr>
+                    <tr>
+                        <td><b>模型</b></td>
+                        <td>
+                            {if $actualModel}
+                            {$actualModel.name}（{$actualModel.provider} / <code>{$actualModel.model_id}</code>）
+                            {elseif $model}
+                            {$model.name}（{$model.provider} / <code>{$model.model_id}</code>）<span class="layui-word-aux">（角色默认）</span>
+                            {else}
+                            <span class="layui-word-aux">未关联</span>
+                            {/if}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </fieldset>
+
+        <!-- AI 生成内容 -->
+        {if $aiContent}
+        <fieldset class="layui-elem-field">
+            <legend>AI 生成内容</legend>
+            <div class="layui-field-box">
+                <pre style="background:#f8f8f8;padding:15px;border-radius:4px;max-height:400px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.6;">{$aiContent|raw}</pre>
+            </div>
+        </fieldset>
+        {/if}
+
+        <!-- 回调结果 -->
+        {if $callbackData}
+        <fieldset class="layui-elem-field">
+            <legend>回调结果</legend>
+            <div class="layui-field-box">
+                <table class="layui-table" lay-skin="nob" lay-size="sm">
+                    <colgroup><col width="120"><col></colgroup>
+                    <tr>
+                        <td><b>回调动作</b></td>
+                        <td>{if $task && $task.callback_action}{$task.callback_action}{else}-{/if}</td>
+                    </tr>
+                    <tr>
+                        <td><b>回调状态</b></td>
+                        <td>
+                            {if isset($callbackData['status']) && $callbackData['status'] == 'success'}
+                            <span class="layui-badge layui-bg-green">成功</span>
+                            {else/}
+                            <span class="layui-badge layui-bg-red">失败</span>
+                            {/if}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><b>回调消息</b></td>
+                        <td>{$callbackData.message|default='-'}</td>
+                    </tr>
+                    {if isset($callbackData['article_id'])}
+                    <tr>
+                        <td><b>文章ID</b></td>
+                        <td>{$callbackData.article_id}</td>
+                    </tr>
+                    {/if}
+                    {if $callbackParams}
+                    <tr>
+                        <td><b>回调参数配置</b></td>
+                        <td><code>{:json_encode($callbackParams, JSON_UNESCAPED_UNICODE)}</code></td>
+                    </tr>
+                    {/if}
+                </table>
+            </div>
+        </fieldset>
+        {/if}
+
+        <!-- 输入数据（折叠） -->
+        {if $inputData}
+        <fieldset class="layui-elem-field">
+            <legend>输入数据（Messages）</legend>
+            <div class="layui-field-box">
+                <div class="layui-collapse" lay-filter="inputCollapse">
+                    <div class="layui-colla-item">
+                        <h2 class="layui-colla-title">展开查看完整输入（{:count($inputData['messages'] ?? [])} 条消息）</h2>
+                        <div class="layui-colla-content">
+                            {if isset($inputData['messages'])}
+                            {volist name="inputData['messages']" id="msg"}
+                            <div style="margin-bottom:15px;padding:10px;background:{$msg.role == 'system' ? '#fff8e1' : '#e3f2fd'};border-radius:4px;">
+                                <div style="font-weight:bold;margin-bottom:5px;text-transform:uppercase;color:#666;">{$msg.role}</div>
+                                <pre style="margin:0;white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.5;">{$msg.content|raw}</pre>
+                            </div>
+                            {/volist}
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </fieldset>
+        {/if}
+
+        <!-- 输出数据（折叠） -->
+        {if $outputData}
+        <fieldset class="layui-elem-field">
+            <legend>输出数据（Raw）</legend>
+            <div class="layui-field-box">
+                <div class="layui-collapse" lay-filter="outputCollapse">
+                    <div class="layui-colla-item">
+                        <h2 class="layui-colla-title">展开查看原始输出 JSON</h2>
+                        <div class="layui-colla-content">
+                            <pre style="background:#f5f5f5;padding:10px;border-radius:4px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:12px;">{:json_encode($outputData, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </fieldset>
+        {/if}
+
+        <!-- 任务反馈 -->
+        <fieldset class="layui-elem-field">
+            <legend>任务反馈</legend>
+            <div class="layui-field-box">
+                {if $feedback}
+                <!-- 已有反馈 -->
+                <div style="margin-bottom:10px;">
+                    {if $feedback.rating == 1}
+                    <span class="layui-badge layui-bg-green" style="font-size:14px;padding:4px 12px;">👍 满意</span>
+                    {else/}
+                    <span class="layui-badge layui-bg-red" style="font-size:14px;padding:4px 12px;">👎 不满意</span>
+                    {/if}
+                    <span class="layui-word-aux" style="margin-left:10px;">{:date('Y-m-d H:i', $feedback['create_time'])}</span>
+                </div>
+                {if $feedback.comment}
+                <div style="background:#f8f8f8;padding:10px 15px;border-radius:4px;margin-bottom:10px;">
+                    <b>反馈意见：</b>{$feedback.comment}
+                </div>
+                {/if}
+                {else/}
+                <!-- 未反馈 -->
+                <div id="feedbackForm">
+                    <p style="margin-bottom:10px;">对这次执行结果满意吗？</p>
+                    <div style="margin-bottom:10px;">
+                        <button class="layui-btn layui-btn-normal" onclick="submitFeedback(1)">👍 满意</button>
+                        <button class="layui-btn layui-btn-danger" id="btnUnsatisfied" onclick="showComment()">👎 不满意</button>
+                    </div>
+                    <div id="commentArea" style="display:none;">
+                        <textarea id="fbComment" placeholder="请描述不满意的地方，或需要改进的方向（必填）" class="layui-textarea" style="height:100px;margin-bottom:10px;"></textarea>
+                        <button class="layui-btn" onclick="submitFeedback(0)">提交反馈</button>
+                        <button class="layui-btn layui-btn-primary" onclick="hideComment()">取消</button>
+                    </div>
+                </div>
+                {/if}
+            </div>
+        </fieldset>
+
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['element', 'layer'], function() {
+    var element = layui.element,
+        layer   = layui.layer,
+        $       = layui.$;
+
+    window.showComment = function() {
+        $('#commentArea').show();
+        $('#btnUnsatisfied').hide();
+    };
+    window.hideComment = function() {
+        $('#commentArea').hide();
+        $('#btnUnsatisfied').show();
+    };
+
+    window.submitFeedback = function(rating) {
+        var comment = '';
+        if (rating === 0) {
+            comment = $.trim($('#fbComment').val());
+            if (!comment) {
+                layer.msg('请填写反馈意见', {icon: 2});
+                return;
+            }
+        }
+        var loadIdx = layer.load(1);
+        $.post('{:url("feedback")}', {
+            task_log_id: {$log.id},
+            rating: rating,
+            comment: comment
+        }, function(res) {
+            layer.close(loadIdx);
+            if (res.code === 1) {
+                layer.msg(res.msg, {icon: 1, time: 1500}, function() {
+                    location.reload();
+                });
+            } else {
+                layer.msg(res.msg || '提交失败', {icon: 2});
+            }
+        });
+    });
+});
+</script>
+{/block}

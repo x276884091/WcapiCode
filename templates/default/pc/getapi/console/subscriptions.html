@@ -1,0 +1,128 @@
+{template file="pc/member/header.html"/}
+<div class="layui-tab layui-tab-brief">
+	<ul class="layui-tab-title">
+		<li class="layui-this"><a href="/getapi/console/subscriptions">我的接口</a></li>
+	</ul>
+	<div class="layui-tab-content"></div>
+	<form class="layui-form" method="get">
+		<div class="layui-form-item">
+		<div style="float:right">
+			<div class="layui-input-inline" style="width:120px;">
+				<select name="cx_status">
+					<option value="">状态</option>
+					<option value="1" {if $cx_status=='1'}selected{/if}>已生效</option>
+					<option value="2" {if $cx_status=='2'}selected{/if}>已失效</option>
+				</select>
+			</div>
+			<div class="layui-input-inline" style="width:240px;">
+				<input type="text" placeholder="接口名称/接口标识" class="layui-input" name="cx_keyword" value="{$cx_keyword}">
+			</div>
+			<button type="submit" class="layui-btn">搜索</button>
+		</div>
+		</div>
+	</form>
+	<!-- 表格内容区 -->
+	<div class="layui-tab-content">
+		<div class="layui-tab-item layui-show">
+			<table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="barTool">
+	<a href="/docs/api/{{d.jk_mark}}#doc" class="layui-btn layui-btn-xs layui-btn-normal" target="_blank">文档</a>
+	<a href="/docs/api/{{d.jk_mark}}#test" class="layui-btn layui-btn-xs" target="_blank">测试</a>
+	<a href="javascript:;" class="layui-btn layui-btn-xs layui-btn-danger btn-unsubscribe" data-id="{{d.id}}" data-name="{{d.product_name}}">删除</a>
+</script>
+
+<script type="text/html" id="product_name">
+	<a href="/docs/api/{{d.jk_mark}}#intro" style="color:#333;font-weight:bold;" target="_blank">{{d.product_name}}</a>
+	<div style="color:#999;font-size:12px;">标识: {{d.jk_mark}}</div>
+</script>
+
+<script type="text/html" id="call_url">
+	<div style="font-family:monospace;font-size:12px;color:#666;word-break:break-all;">
+		<code>https://{:config('web_site_apiym')}/api/{{d.jk_mark}}</code>
+		<a href="javascript:;" class="copy-url" data-url="https://{:config('web_site_apiym')}/api/{{d.jk_mark}}" style="color:#1E9FFF;margin-left:5px;font-size:11px;"><i class="fa fa-copy"></i></a>
+	</div>
+</script>
+
+<script type="text/html" id="audit_status">
+{{# if(d.audit_status == 1){ }}
+	<span class="layui-btn layui-btn-normal layui-btn-xs">已生效</span>
+{{# } else { }}
+	<span class="layui-btn layui-btn-disabled layui-btn-xs">已失效</span>
+{{# } }}
+</script>
+
+<script type="text/html" id="expire_time">
+{{# if(d.expire_time > 0){ }}
+	{{ layui.util.toDateString(d.expire_time*1000, "yyyy-MM-dd") }}
+{{# } else { }}
+	<span style="color:#009688;">永久</span>
+{{# } }}
+</script>
+
+<script type="text/html" id="remaining_count">
+{{# if(d.remaining_count == 0){ }}
+	<span style="color:#FF5722;">0</span>
+{{# } else { }}
+	<span style="color:#5FB878;">{{ d.remaining_count }}</span>
+{{# } }}
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+layui.use(['yznTable', 'layer'], function() {
+    var table = layui.yznTable;
+    var layer = layui.layer;
+	
+    table.render({
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh'],
+        url: "/getapi/console/subscriptions?cx_status={$cx_status}&cx_keyword={$cx_keyword}",
+        cols: [[
+			{ field: 'product_name', title: '接口名称', width: 230, templet: '#product_name'},
+			{ field: 'call_url', title: '调用地址', templet: '#call_url'},
+			{ field: 'remaining_count', width: 110, title: '剩余次数', templet: '#remaining_count'},
+			{ field: 'call_count', width: 100, title: '累计调用'},
+			{ field: 'expire_time', width: 110, title: '到期时间', templet: '#expire_time'},
+            { field: 'audit_status', width: 80, title: '状态', templet: '#audit_status'},
+			{ fixed: 'right', width: 180, title: '操作', toolbar: '#barTool'}
+        ]],
+		page: {}
+    });
+
+    // 复制调用URL
+    $(document).on('click', '.copy-url', function(){
+        var url = $(this).data('url');
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(url).then(function(){ layer.msg('已复制调用地址'); });
+        } else {
+            layer.msg('复制失败，请手动复制');
+        }
+    });
+
+    // 删除接口
+    $(document).on('click', '.btn-unsubscribe', function(){
+        var id = $(this).data('id');
+        var name = $(this).data('name');
+        layer.confirm('确定删除接口「' + name + '」吗？<br>删除后将无法恢复，需要重新申请。', {
+            title: '确认删除',
+            btn: ['确定删除', '取消']
+        }, function(index){
+            $.post('/getapi/console/unsubscribe', {id: id}, function(res){
+                if(res.code === 1){
+                    layer.msg(res.msg, {icon: 1});
+                    layer.close(index);
+                    table.reload('currentTable');
+                } else {
+                    layer.msg(res.msg, {icon: 2});
+                }
+            });
+        });
+    });
+});
+</script>
+{template file="pc/member/footer.html"/}

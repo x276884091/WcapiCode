@@ -1,0 +1,46 @@
+{
+    "name": "phpwc/wcapicode",
+    "description": "WcapiCode - 开源聚合API售卖平台（代理站点系统），基于 ThinkPHP 5.1",
+    "type": "project",
+    "keywords": [
+        "framework",
+        "thinkphp",
+        "ORM"
+    ],
+    "homepage": "http://thinkphp.cn/",
+    "license": "Apache-2.0",
+    "authors": [
+        {
+            "name": "liu21st",
+            "email": "liu21st@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=5.6.0",
+        "topthink/framework": "^5.1",
+        "topthink/think-captcha": "^2.0",
+        "topthink/think-image": "^1.0",
+        "guzzlehttp/guzzle": "^6.3",
+        "overtrue/pinyin": "~4.0",
+        "endroid/qr-code": "^2.5",
+        "overtrue/easy-sms": "^1.1",
+        "w7corp/easywechat": "~5.0",
+        "nelexa/zip": "^3.3",
+        "topthink/think-helper": "^3.1",
+        "topthink/think-api": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "app\\": "application"
+        }
+    },
+    "extra": {
+        "think-path": "thinkphp"
+    },
+    "config": {
+        "preferred-install": "dist",
+        "allow-plugins": {
+            "topthink/think-installer": true
+        }
+    }
+}

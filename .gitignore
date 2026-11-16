@@ -1,0 +1,91 @@
+# ===========================================
+# WcapiCode（ThinkPHP 5.1）.gitignore
+# 口径：thinkphp/、vendor/、extend/ SDK、public/static/
+# 第三方资源随仓库分发，下载即用、无需 composer（决策#5）
+# ===========================================
+
+# -------- 运行时（缓存 / 日志 / 临时文件，保留目录占位） --------
+/runtime/*
+!/runtime/.gitkeep
+*.log
+
+# -------- 用户上传 / 生成内容 --------
+/public/uploads/*
+!/public/uploads/.gitkeep
+/public/qrcode/
+/public/lockfile/
+/public/linshi/
+/public/xiazai/
+/public/systemupdate/
+
+# -------- 敏感配置（安装器运行时生成，随包分发 .example 模板） --------
+/config/database.php
+/config/env.php
+/config/install.lock
+
+# -------- 凭据 / 私钥 / 证书（严禁入库） --------
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa
+id_ed25519
+*_id_rsa
+*_id_ed25519
+/public/crt/
+/public/certificate/
+/public/payplug/alcertificate/
+/public/apay/cert/
+
+# -------- 临时调试 / 探针脚本 --------
+/tmp/
+/check_td.php
+/public/ceshi.txt
+/public/notify.txt
+composer.phar
+
+# -------- 内部文档 / AI 工作区 / IDE（含服务器信息与凭据，绝不入库） --------
+/docs/
+/_linshi/
+/_archive/
+/.qoder/
+/.qoderdesktop/
+/.qoderignore
+/.vscode/
+/.idea/
+*.iml
+*.swp
+*.swo
+*.code-workspace
+.user.ini
+.user.ini.bak
+.DS_Store
+Thumbs.db
+
+# -------- 备份 / 归档残留 --------
+*.bak*
+*.tar.gz
+*.tar
+*.zip
+
+# -------- 数据库导出 / 备份（白名单：模块安装 SQL 与安装包 SQL 属功能代码，入库） --------
+*.sql
+!**/install.sql
+!**/uninstall.sql
+!**/INSTALL.sql
+!/application/*/install/*.sql
+!/application/install/data/install_schema.sql
+!/application/install/data/install_seed.sql
+!/thinkphp/library/think/db/connector/pgsql.sql
+
+# -------- 内部技术债文档 --------
+/extend/TECH_DEBT.md
+
+# -------- 历史遗留目录（已不存在，保留兜底） --------
+/extend/Alipayp/
+/extend/Alipaypthree/
+/extend/WeChatPaythree/
+
+# -------- 不忽略的关键空目录占位 --------
+!.gitkeep

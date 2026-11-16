@@ -1,0 +1,63 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">会员登录日志</div>
+    <div class="layui-card-body">
+        <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:10px;">
+            <i class="layui-icon layui-icon-tips" style="color:#1E9FFF;"></i>
+            登录日志由计划任务按 90 天自动滚动清理；【一键清理】会立即清空全部记录，不影响会员账号与登录状态。
+        </blockquote>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+{/block}
+
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+
+    var init = {
+        table_elem: '#currentTable',
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh',
+            [{
+                text: '一键清理',
+                url: '{:url("loginlog_clean")}',
+                method: 'request',
+                // title 会被拼进 data-title="..."，禁止含双引号，否则按钮标签提前闭合、confirm 失效
+                title: '确定要清空全部会员登录日志吗？清空后不可恢复。',
+                icon: 'iconfont icon-trash',
+                class: 'layui-btn layui-btn-sm layui-btn-danger',
+                extend: 'data-table="currentTable" confirm',
+            }]
+        ],
+        url: '{:url("loginlog")}',
+		search: [
+			{ field: 'username', title: '用户名' },
+			{ field: 'login_ip', title: '登录IP' },
+		],
+        cols: [
+            [
+                { field: 'id', title: 'ID', width: 80, sort: true },
+                { field: 'uid', title: 'UID', width: 80 },
+                { field: 'username', title: '用户名', width: 130 },
+                { field: 'login_ip', title: '登录IP', width: 140 },
+                { field: 'region', title: '登陆地区'},
+                { field: 'network', title: '网络', width: 100 },
+                { field: 'device', title: '设备', width: 80 },
+                { field: 'os', title: '操作系统', width: 130 },
+                { field: 'browser', title: '浏览器', minWidth: 150 },
+                { field: 'login_time_str', title: '登录时间', width: 180 }
+            ]
+        ],
+        page: {}
+    });
+});
+</script>
+{/block}

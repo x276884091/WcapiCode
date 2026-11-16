@@ -1,0 +1,11 @@
+<!-- 全局文件 -->
+{php}
+	$_W = basics_overall(); //引入自定义全局变量
+	$htm_qset = \think\facade\config::get('app.'); //获取全局站点设置
+	// SEO优化：补齐站点根级配置（web_site_jc等不在app命名空间下）
+	$htm_qset['web_site_jc']     = \think\facade\config::get('web_site_jc');
+	$htm_qset['web_site_xtname'] = \think\facade\config::get('web_site_xtname') ?: \think\facade\config::get('web_site_jc');
+	$htm_qset['web_site_domain'] = \think\facade\config::get('web_site_xtym', '');
+	$htm_qset['web_site_logo']   = \think\facade\config::get('web_site_logo','');
+	$htm_user = \app\member\service\User::instance()->getUserinfo(); //获取已登录用户信息
+{/php}

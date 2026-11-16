@@ -1,0 +1,136 @@
+/**
+ * 移动端 layui 数据表格 → 卡片化通用样式
+ * 配套 JS：/static/cssjs/mobile-table-card.js
+ *
+ * 使用约定：
+ *   1. 在 layui 数据表格所在页面引入本 CSS 与配套 JS
+ *   2. 若页面顶部存在筛选 form，可给 form 加 class="mtc-filter-form"，
+ *      移动端会自动改为「label 左对齐 + 输入框撑满剩余宽度」的纵向排列
+ *   3. JS 会在 layui table 的 done 回调中把数据渲染到 .mtc-card-list 容器
+ *
+ * 断点：默认 768px，可在使用方覆盖
+ */
+
+/* PC 端默认隐藏卡片列表容器 */
+.mtc-card-list{ display:none; }
+
+@media (max-width: 768px){
+    /* 顶部 layui tabs 允许横向滑动，避免挤换行 */
+    .layui-tab-title{ white-space:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    .layui-tab-title::-webkit-scrollbar{ display:none; }
+    .layui-tab-title li{ float:none; display:inline-block; }
+
+    /* 筛选表单（需主动加 .mtc-filter-form 才生效）：
+       每项独占一行，label 左对齐定宽 90px，下拉框撑满剩余宽度 */
+    .mtc-filter-form{ text-align:left !important; margin:8px !important; }
+    .mtc-filter-form .layui-form-item{ margin-bottom:0; }
+    .mtc-filter-form .layui-inline{ display:block !important; margin:6px 0 !important; width:100%; }
+    .mtc-filter-form .layui-form-label{ width:90px !important; padding:9px 0; text-align:left; }
+    .mtc-filter-form .layui-input-inline{ width:auto !important; margin-left:90px !important; display:block; }
+    .mtc-filter-form .layui-btn{ margin-left:0; margin-right:6px; }
+
+    /* 隐藏 layui 数据表格的表头与表体，仅保留工具栏 + 分页器
+       【只在 JS 成功创建卡片列表后才生效】：JS 会给 .layui-table-view 加 .mtc-active 标记类。
+       这样仅引入 CSS 但未在 done 里调用 MobileTableCard.renderFromDone 的页面，
+       手机端仍可正常看到原始表格，不会出现"表格被隐藏但卡片又未渲染"的空白问题 */
+    .layui-table-view.mtc-active .layui-table-box{ display:none !important; }
+
+    /* ---------- 表格顶部工具栏（toolbar）移动端整理 ---------- */
+    /* 1. 完全关闭右侧 layui/yznTable 默认图标组（列筛选/搜索/打印/导出）
+       手机上用不到且会挤压左侧按钮，多重选择器兼容不同版本的 DOM 变种 */
+    .layui-table-view .layui-table-tool-self,
+    .layui-table-view .layui-table-tool-self *,
+    .layui-table-view .layui-table-tool [lay-event^="LAYTABLE_"],
+    .layui-table-view .layui-table-tool [lay-event="TABLE_SEARCH"],
+    .layui-table-view .layui-table-tool .layui-inline[lay-event]{ display:none !important; }
+
+    /* 2. 让左侧自定义按钮自然换行 + 等间距对齐，避免堆叠拥挤 */
+    .layui-table-view .layui-table-tool{ padding:8px 6px !important; height:auto !important; line-height:1.6 !important; }
+    .layui-table-view .layui-table-tool-temp{
+        display:flex !important;
+        flex-wrap:wrap;
+        gap:6px;
+        padding:0 !important;
+        width:100% !important;
+    }
+    .layui-table-view .layui-table-tool-temp .layui-btn{ margin:0 !important; }
+    /* 3. 刷新按钮（layui 内置）也参与等间距对齐 */
+    .layui-table-view .layui-table-tool-temp > *{ vertical-align:middle; }
+
+    /* 卡片列表容器 */
+    .mtc-card-list{ display:block; padding:8px 6px; }
+
+    /* 单张卡片 */
+    .mtc-card{
+        background:#fff;
+        border:1px solid #e6e6e6;
+        border-radius:8px;
+        padding:12px;
+        margin-bottom:10px;
+        box-shadow:0 1px 3px rgba(0,0,0,.05);
+    }
+
+    /* 卡片顶部：标题 + 右上角徽章 */
+    .mtc-card .mtc-title{
+        font-size:16px;
+        font-weight:600;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-bottom:8px;
+        gap:8px;
+    }
+    .mtc-card .mtc-title a{ color:#1e9fff; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    /* 仅让标题文本超链接擑满剩余宽度，右侧状态徽章/按钮保持自然宽度不被拉伸 */
+    .mtc-card .mtc-title > a:not(:first-child),
+    .mtc-card .mtc-title > span,
+    .mtc-card .mtc-title > .layui-badge{ flex:0 0 auto !important; }
+    /* 状态小徽章（作为可点击的 a）：紧凑、圆角、不被 flex 拉开 */
+    .mtc-card .mtc-title a.layui-badge{
+        flex:0 0 auto !important;
+        padding:0 10px;
+        line-height:22px;
+        height:22px;
+        font-size:12px;
+        border-radius:11px;
+        color:#fff;
+        cursor:pointer;
+        overflow:visible;
+        white-space:nowrap;
+    }
+
+    /* 内容行 */
+    .mtc-card .mtc-row{
+        margin-bottom:6px;
+        font-size:14px;
+        line-height:1.8;
+    }
+    .mtc-card .mtc-label{
+        color:#999;
+        margin-right:4px;
+        display:inline-block;
+        min-width:70px;
+    }
+    .mtc-card .mtc-illustrate{
+        color:#666;
+        font-size:13px;
+    }
+
+    /* 卡片底部操作区 */
+    .mtc-card .mtc-actions{
+        text-align:right;
+        margin-top:10px;
+        border-top:1px dashed #eee;
+        padding-top:8px;
+    }
+
+    /* layui 徽章对齐微调 */
+    .mtc-card .layui-badge{ vertical-align:middle; }
+
+    /* 空数据提示 */
+    .mtc-empty{
+        padding:40px 0;
+        text-align:center;
+        color:#999;
+    }
+}

@@ -1,0 +1,144 @@
+{include file="../templates/overall/header_menu.html" /}
+<link rel="stylesheet" type="text/css" href="__STATIC__/modules/member/css/style.css" />
+{if isMobile_overall()}
+<style>
+.login-main {
+    width: 400px;
+}
+.login-main .layui-elip {
+    margin-top:5px !important;;
+}
+</style>
+{else}
+<style>
+.login-main {
+    width: 600px;
+}
+</style>
+{/if}
+<div id="mydiv">
+	<div class="login-main">
+		<div class="layui-elip">找回密码</div>
+		<form class="layui-form" action="{:url('forget')}" autocomplete="off">
+			<!-- 防 Chrome 自动填充的隐藏诱饵字段 -->
+			<input type="text" name="_fake_user" style="display:none;" autocomplete="username">
+			<input type="password" name="_fake_pwd" style="display:none;" autocomplete="current-password">
+			<input type="hidden" name="type" value="email">
+			<div class="layui-form-item">
+				<label class="layui-form-label">电子邮箱</label>
+                <div class="layui-input-block">
+					<input type="text" name="email" autocomplete="off" placeholder="请输入您账号的安全邮箱" class="layui-input" readonly onfocus="this.removeAttribute('readonly')">
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">验证码</label>
+				<div class="layui-input-block">
+					<input type="text" name="captcha" autocomplete="off" placeholder="输入邮箱验证码" class="layui-input">
+					<button style="margin-top: 5px;" class="layui-btn btn-captcha" type="button" data-event="resetpwd" data-type="email" data-url="{:url('api/ems/send')}">获取验证码</button>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">新密码</label>
+				<div class="layui-input-block" style="position:relative;">
+					<input id="newpassword" type="password" name="newpassword" lay-verify="required|pwd" autocomplete="off" placeholder="请输入新密码（6~30 位）" class="layui-input" style="padding-right:38px;" readonly onfocus="this.removeAttribute('readonly')">
+					<i class="fa fa-eye toggle-pwd" data-target="#newpassword" title="显示/隐藏密码" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#999;font-size:16px;"></i>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">确认密码</label>
+				<div class="layui-input-block" style="position:relative;">
+					<input id="newpassword_confirm" type="password" name="newpassword_confirm" lay-verify="required|pwdConfirm" autocomplete="off" placeholder="请再次输入新密码" class="layui-input" style="padding-right:38px;" readonly onfocus="this.removeAttribute('readonly')">
+					<i class="fa fa-eye toggle-pwd" data-target="#newpassword_confirm" title="显示/隐藏密码" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#999;font-size:16px;"></i>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<div class="layui-input-inline login-btn">
+					<button class="layui-btn" lay-submit>确定设置新密码</button>
+				</div>
+			</div>
+		</form>
+	</div>
+</div>
+{include file="layui" /}
+<script type="text/javascript">
+layui.use(['form', 'layer','yznForm'], function() {
+	var form = layui.form,
+		$ = layui.jquery,
+		layer = layui.layer,
+		yznForm = layui.yznForm;
+
+		// 自定义校验：密码长度 + 两次密码一致
+		form.verify({
+			pwd: function(value) {
+				if (value.length < 6 || value.length > 30) {
+					return '密码长度必须为 6~30 位';
+				}
+			},
+			pwdConfirm: function(value) {
+				if (value !== $('#newpassword').val()) {
+					return '两次输入的密码不一致';
+				}
+			}
+		});
+
+		// 小眼睛：切换密码框 明文/密文
+		$(document).off('click.tgpwd', '.toggle-pwd').on('click.tgpwd', '.toggle-pwd', function() {
+			var $i = $(this);
+			var $tgt = $($i.data('target'));
+			if ($tgt.attr('type') === 'password') {
+				$tgt.attr('type', 'text');
+				$i.removeClass('fa-eye').addClass('fa-eye-slash');
+			} else {
+				$tgt.attr('type', 'password');
+				$i.removeClass('fa-eye-slash').addClass('fa-eye');
+			}
+		});
+
+		// 内联发送验证码（仅邮箱路径）——代替 fly 模块在 yzn 已注册场景下被跳过的问题
+		$(document).off('click.fgcap', '.btn-captcha').on('click.fgcap', '.btn-captcha', function() {
+			var that = this;
+			var type = $(that).data('type') || 'email';
+			var val  = $("input[name='" + type + "']").val();
+			if (!val) {
+				layer.msg('请先填写邮箱', {icon: 2});
+				return false;
+			}
+			var data = { event: $(that).data('event') };
+			data[type] = val;
+			$(that).attr('disabled', true).text('发送中...');
+			$.post($(that).data('url'), data, function(res) {
+				if (res.code == 1) {
+					var seconds = 120;
+					var si = setInterval(function() {
+						seconds--;
+						if (seconds <= 0) {
+							clearInterval(si);
+							$(that).removeClass('layui-btn-disabled').text('获取验证码').attr('disabled', false);
+						} else {
+							$(that).addClass('layui-btn-disabled').text(seconds + '秒后可发送');
+						}
+					}, 1000);
+					layer.msg(res.msg || '验证码已发送', {icon: 1});
+				} else {
+					$(that).removeClass('layui-btn-disabled').text('获取验证码').attr('disabled', false);
+					layer.msg(res.msg, {icon: 2});
+				}
+			});
+			return false;
+		});
+
+		yznForm.listen('', function (res) {
+			layer.msg(res.msg, {
+				offset: '15px',
+				icon: 1,
+				time: 1000
+			}, function() {
+				window.location.href = res.url;
+			});
+			return false;
+		});
+});
+</script>
+	
+<div class="layui-tab-content"></div>
+{include file="../templates/overall/footer_menu.html" /}

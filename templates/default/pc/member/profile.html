@@ -1,0 +1,318 @@
+{include file="header" /}
+{include file="../templates/overall/inc/layui_form_q.html" /}
+<div class="layui-tab layui-tab-brief" lay-filter="user">
+    <ul class="layui-tab-title" id="LAY_mine">
+		<li class="{if $_W['action']=='profile'} layui-this {/if}"><a href="/member/index/profile">账号设置</a></li>
+		<li class="{if $_W['action']=='ext'} layui-this {/if}"><a href="/member/index/ext">资料设置</a></li>
+		<li class="{if $_W['action']=='tixian'} layui-this {/if}"><a href="/member/index/tixian">提现设置</a></li>
+		<li class="{if $_W['action']=='tongzhi'} layui-this {/if}"><a href="/member/index/tongzhi">通知设置</a></li>
+    </ul>
+    <div class="layui-tab-content">
+		{if !$_GET['ymid']}
+        <div class="layui-form">
+            <form class="layui-form" method="post">
+                <div class="layui-form-item">
+					<label class="layui-form-label">UID</label>
+					<div class="layui-input-inline">
+						<input type="text" class="layui-input" value="{$userinfo.id}" style="background-color: #f6f6f6" disabled="true">
+					</div>
+				</div>
+				<div class="layui-form-item"> <label class="layui-form-label">用户名</label>
+                    <div class="layui-input-inline">
+                        <input type="text" name="username" required="" lay-verify="required" autocomplete="off" value="{$userinfo.username}" class="layui-input" disabled style="cursor: not-allowed !important;">
+                    </div>
+                </div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">昵称</label>
+					<div class="layui-input-inline">
+						<input type="text" name="nickname" required="" lay-verify="required" autocomplete="off" value="{$userinfo.nickname}" class="layui-input">
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">头像</label>
+					<div class="layui-input-inline">
+						<div class="js-upload-image">
+							{php}echo \util\Form::images('avatar','',$userinfo['avatar']){/php}
+						</div>
+					</div>
+				</div>
+				{if isMobile_overall()}
+                <div class="layui-form-item">
+					<label class="layui-form-label">安全邮箱</label>
+                    <div class="layui-input-inline">
+						<input type="text" name="email" required="" lay-verify="email" autocomplete="off" value="{$userinfo.email}" class="layui-input" disabled style="cursor: not-allowed !important;"> 
+						<div class="layui-form-mid layui-word-aux">
+							{eq name="userinfo.ischeck_email" value="1"}
+							<button class="layui-btn btn-changeemail" type="button" data-width="95%" data-height="320px">修改</button>
+							{else/}
+							<button class="layui-btn layui-iframe" type="button" href="{:url('actemail')}" lay-data="{width:'95%',height: '320px',title:'绑定邮箱'}">绑定</button>
+							{/eq}
+						</div>
+					</div>
+                </div>
+				<div class="layui-form-item op-row">
+					<label class="layui-form-label">操作密码</label>
+                    <div class="layui-input-inline">
+						<input type="text" class="layui-input" value="{if $userinfo['op_password'] && $userinfo['op_encrypt']}已设置{else/}未设置{/if}" disabled style="background-color: #f6f6f6; cursor: not-allowed !important;">
+						<div class="layui-form-mid layui-word-aux">
+							{if $userinfo['op_password'] && $userinfo['op_encrypt']}
+							<button class="layui-btn layui-iframe" type="button" href="{:url('resetoppwd')}" lay-data="{width:'95%',maxWidth:500,height:'410px',title:'重置操作密码'}">重置</button>
+							{else/}
+							<button class="layui-btn layui-iframe" type="button" href="{:url('setoppwd')}" lay-data="{width:'95%',maxWidth:500,height:'250px',title:'设置操作密码'}">设置</button>
+							{/if}
+						</div>
+						<div class="op-tip" style="clear:both;color:#999;font-size:12px;line-height:1.5;padding-top:4px;">6位纯数字，用于退款/重置appkey等危险操作校验</div>
+					</div>
+                </div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">微信绑定</label>
+					<div class="layui-input-inline">
+						<input type="text" value="{if $weixin_login['openid']}{$weixin_login.openname}{else}未绑定{/if}" class="layui-input" disabled style="cursor: not-allowed !important;">
+						{if $weixin_login['openid']}
+						<div class="layui-form-mid layui-word-aux"><a id="unBind_wx" class="layui-btn layui-btn-danger">解绑</a></div>
+						{else}
+						<div class="layui-form-mid layui-word-aux"><a href="/addons/synclogin/login/type/weixin.html" class="layui-btn">绑定</a></div>
+						{/if}
+					</div>
+                </div>
+				{if $weixin_login['openid'] && $gzh_ready}
+				<div class="layui-form-item">
+					<label class="layui-form-label">公众号关注</label>
+					<div class="layui-input-inline">
+						{if $gzh_subscribed}
+						<input type="text" value="已关注公众号{if $gzh_fans && $gzh_fans.nickname}（{$gzh_fans.nickname}）{/if}" class="layui-input" disabled style="cursor: not-allowed !important;color:#1AAD19;">
+						{else}
+						<input type="text" value="未关注公众号" class="layui-input" disabled style="cursor: not-allowed !important;color:#FF5722;">
+						<div class="layui-form-mid layui-word-aux"><a id="btn_wxgzh_qr_a" class="layui-btn">关注</a></div>
+						{/if}
+					</div>
+                </div>
+				{/if}
+				<div class="layui-form-item">
+					<label class="layui-form-label">QQ绑定</label>
+					<div class="layui-input-inline">
+						<input type="text" value="{if $qq_login['openid']}{$qq_login.openname}{else}未绑定{/if}" class="layui-input" disabled style="cursor: not-allowed !important;">
+						{if $qq_login['openid']}
+						<div class="layui-form-mid layui-word-aux"><a id="unBind_qq" class="layui-btn layui-btn-danger">解绑</a></div>
+						{else}
+						<div class="layui-form-mid layui-word-aux"><a href="/addons/synclogin/login/type/qq.html" class="layui-btn">绑定</a></div>
+						{/if}
+					</div>
+                </div>
+				{else}
+                <div class="layui-form-item">
+					<label class="layui-form-label">安全邮箱</label>
+                    <div class="layui-input-inline">
+						<input type="text" name="email" required="" lay-verify="email" autocomplete="off" value="{$userinfo.email}" class="layui-input" disabled style="cursor: not-allowed !important;"> 
+					</div>
+                    {eq name="userinfo.ischeck_email" value="1"}
+                    <button class="layui-btn btn-changeemail" type="button" data-width="440px" data-height="250px">修改</button>
+                    {else/}
+                    <button class="layui-btn layui-iframe" type="button" href="{:url('actemail')}" lay-data="{width:'440px',height:'250px',title:'绑定邮箱'}">绑定</button>
+                    {/eq}
+                </div>
+				<div class="layui-form-item op-row">
+					<label class="layui-form-label">操作密码</label>
+                    <div class="layui-input-inline">
+						<input type="text" class="layui-input" value="{if $userinfo['op_password'] && $userinfo['op_encrypt']}已设置{else/}未设置{/if}" disabled style="background-color: #f6f6f6; cursor: not-allowed !important;">
+					</div>
+					{if $userinfo['op_password'] && $userinfo['op_encrypt']}
+					<button class="layui-btn layui-iframe" type="button" href="{:url('resetoppwd')}" lay-data="{width:'450px',height:'400px',title:'重置操作密码'}">重置</button>
+					{else/}
+					<button class="layui-btn layui-iframe" type="button" href="{:url('setoppwd')}" lay-data="{width:'450px',height:'250px',title:'设置操作密码'}">设置</button>
+					{/if}
+					<div class="op-tip" style="clear:both;color:#999;font-size:12px;line-height:1.5;padding-top:6px;padding-left:110px;">6位纯数字，用于退款/重置appkey等危险操作校验</div>
+                </div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">微信绑定</label>
+					<div class="layui-input-inline">
+						<input type="text" value="{if $weixin_login['openid']}{$weixin_login.openname}{else}未绑定{/if}" class="layui-input" disabled style="cursor: not-allowed !important;">
+					</div>
+					{if $weixin_login['openid']}
+					<a id="unBind_wx" class="layui-btn layui-btn-danger">解绑</a>
+					{else}
+					<!-- <a id="login_wx" class="layui-btn">绑定</a> -->
+					<a href="/addons/synclogin/login/type/weixin.html" class="layui-btn">绑定</a>
+					{/if}
+                </div>
+				{if $weixin_login['openid'] && $gzh_ready}
+				<div class="layui-form-item">
+					<label class="layui-form-label">公众号关注</label>
+					<div class="layui-input-inline">
+						{if $gzh_subscribed}
+						<input type="text" value="已关注公众号{if $gzh_fans && $gzh_fans.nickname}（{$gzh_fans.nickname}）{/if}" class="layui-input" disabled style="cursor: not-allowed !important;color:#1AAD19;">
+						{else}
+						<input type="text" value="未关注公众号" class="layui-input" disabled style="cursor: not-allowed !important;color:#FF5722;">
+						{/if}
+					</div>
+					{if !$gzh_subscribed}
+					<a id="btn_wxgzh_qr_b" class="layui-btn">关注</a>
+					{/if}
+                </div>
+				{/if}
+				<div class="layui-form-item">
+					<label class="layui-form-label">QQ绑定</label>
+					<div class="layui-input-inline">
+						<input type="text" value="{if $qq_login['openid']}{$qq_login.openname}{else}未绑定{/if}" class="layui-input" disabled style="cursor: not-allowed !important;">
+					</div>
+					{if $qq_login['openid']}
+					<a id="unBind_qq" class="layui-btn layui-btn-danger">解绑</a>
+					{else}
+					<a href="/addons/synclogin/login/type/qq.html" class="layui-btn">绑定</a>
+					{/if}
+                </div>
+				{/if}
+            </form>
+        </div>
+		{/if}
+    </div>
+</div>
+{include file="layui" /}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+<script>
+// 解绑微信
+$("#unBind_wx").click(function(){
+	layer.confirm('您已绑定微信【{$weixin_login.openname}】您确认马上解绑？', {icon:3, title:'解绑微信'}, function(index){
+		window.location.assign("/addons/synclogin/unBind/type/weixin.html");
+		//window.open("/member/index/profile");
+	});
+});
+// 绑定微信
+$("#login_wx").click(function(){
+	layer.open({
+		type: 2,
+		title: "绑定微信",
+		area: ['500px', '500px'],
+		content: "/addons/synclogin/login/type/weixin.html" //这里content是一个普通的String
+	});
+});
+</script>
+<script>
+// 解绑QQ
+$("#unBind_qq").click(function(){
+	layer.confirm('您已绑定QQ【{$qq_login.openname}】您确认马上解绑？', {icon:3, title:'解绑QQ'}, function(index){
+		window.location.assign("/addons/synclogin/unBind/type/qq.html");
+	});
+});
+</script>
+<script>
+// 公众号扫码关注（复用 tongzhi 页面 B 方案接口）
+// /member/wxoauth/create_bind_qr   生成带参临时二维码
+// /member/wxoauth/check_bind       轮询是否已扫码关注
+(function(){
+	var wxgzhTimer = null;
+	var wxgzhLayer = null;
+	var wxgzhScene = '';
+
+	function stopPoll(){
+		if (wxgzhTimer) { clearInterval(wxgzhTimer); wxgzhTimer = null; }
+	}
+
+	function openQrDialog(){
+		layer.load(2);
+		$.post('/member/wxoauth/create_bind_qr', {}, function(resp){
+			layer.closeAll('loading');
+			if (!resp || resp.code !== 0) {
+				layer.msg((resp && resp.msg) || '生成二维码失败');
+				return;
+			}
+			wxgzhScene = resp.scene || '';
+			var html = '<div style="padding:18px;text-align:center;">'
+				+ '<img style="width:220px;height:220px;border:1px solid #eee;padding:6px;background:#fff;" src="' + resp.qr_url + '" />'
+				+ '<div style="margin-top:10px;color:#666;font-size:13px;">请使用微信APP扫码关注公众号</div>'
+				+ '<div id="wxgzh_qr_status" style="margin-top:6px;font-size:12px;color:#999;">等待扫码中…</div>'
+				+ '</div>';
+			wxgzhLayer = layer.open({
+				type: 1,
+				title: '扫码关注公众号',
+				area: ['340px', '400px'],
+				shadeClose: false,
+				content: html,
+				end: function(){ stopPoll(); wxgzhScene = ''; }
+			});
+			startPoll();
+		}, 'json').fail(function(){
+			layer.closeAll('loading');
+			layer.msg('请求异常，请重试');
+		});
+	}
+
+	function startPoll(){
+		stopPoll();
+		var tries = 0;
+		var maxTries = 120; // 120 * 3s = 6 分钟
+		wxgzhTimer = setInterval(function(){
+			tries++;
+			if (tries > maxTries) {
+				stopPoll();
+				$('#wxgzh_qr_status').text('二维码已过期，请关闭后重试');
+				return;
+			}
+			$.get('/member/wxoauth/check_bind', { scene: wxgzhScene }, function(resp){
+				if (!resp || resp.code !== 0) return;
+				// 扫码完成且已关注则视为成功
+				if (resp.subscribed == 1) {
+					stopPoll();
+					$('#wxgzh_qr_status').text('✓ 关注成功，即将刷新…');
+					setTimeout(function(){
+						if (wxgzhLayer) layer.close(wxgzhLayer);
+						window.location.reload();
+					}, 1500);
+				} else if (resp.done == 1 || resp.bound == 1) {
+					// 已扫码但未关注（取消关注可能），提示用户点关注
+					$('#wxgzh_qr_status').text('已识别，请在微信中点击“关注公众号”');
+				}
+			}, 'json');
+		}, 3000);
+	}
+
+	$('#btn_wxgzh_qr_a, #btn_wxgzh_qr_b').on('click', openQrDialog);
+})();
+</script>
+
+<script>
+// 修改邮箱 - 操作密码验证
+	$(document).on('click', '.btn-changeemail', function(){
+		var that = $(this);
+		var w = that.data('width') || '440px';
+		var h = that.data('height') || '250px';
+		function openChangeemail(){
+			layer.open({
+				type: 2,
+				title: '修改邮箱',
+				area: [w, h],
+				content: '{:url("changeemail")}'
+			});
+		}
+		{if $userinfo['op_password'] && $userinfo['op_encrypt']}
+		layer.prompt({title: '请输入操作密码（6位数字）', formType: 1, maxlength: 6, area: ['380px', '180px']}, function(val, index){
+			layer.close(index);
+			var loadIdx = layer.load(2);
+			$.post('{:url("member/index/verifyOpPassword")}', {op_password: val}, function(res){
+				layer.close(loadIdx);
+				if(res.code == 1){
+					openChangeemail();
+				} else {
+					layer.msg(res.msg, {icon:2});
+				}
+			}, 'json');
+		});
+		{else}
+		layer.open({
+			type: 2,
+			title: '设置操作密码',
+			area: [w == '95%' ? '95%' : '450px', '250px'],
+			content: '{:url("member/index/setoppwd")}',
+			end: function(){ location.reload(); }
+		});
+		{/if}
+	});
+
+});
+</script>
+{include file="footer" /}

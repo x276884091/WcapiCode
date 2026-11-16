@@ -1,0 +1,76 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-card">
+        <div class="layui-card-header">价格配置 - {$data.name}（{$data.jk_mark}）</div>
+        <div class="layui-card-body" style="padding:20px;">
+            <div class="layui-form-item">
+                <label class="layui-form-label">计费模式</label>
+                <div class="layui-input-block">
+                    <select disabled="disabled">
+                        <option value="per_call" {eq name="data.price_mode" value="per_call"}selected{/eq}>按次（元/每次）</option>
+                        <option value="per_upstream_cost" {eq name="data.price_mode" value="per_upstream_cost"}selected{/eq}>按用量后付费</option>
+                        <option value="per_input_chars" {eq name="data.price_mode" value="per_input_chars"}selected{/eq}>按输入字符（元/百字符）</option>
+                    </select>
+                    <input type="hidden" name="row[price_mode]" value="{$data.price_mode}">
+                </div>
+                <div class="layui-form-mid2 layui-word-aux">计费模式由 PythonCode 同步，不支持修改</div>
+            </div>
+            <div class="layui-form-item" id="priceRow">
+                <label class="layui-form-label">售价</label>
+                <div class="layui-input-block">
+                    <input type="text" name="row[price_yuan]" autocomplete="off" value="{$data.price_yuan}" class="layui-input">
+                </div>
+                <div class="layui-form-mid2 layui-word-aux" id="priceTips">{if $data.price_mode == 'per_input_chars'}人民币元/百字符{else/}人民币元/每次{/if}</div>
+            </div>
+            <div class="layui-form-item" id="markupRow" style="display:none;">
+                <label class="layui-form-label">加价倍数</label>
+                <div class="layui-input-block">
+                    <input type="text" name="row[markup_ratio]" autocomplete="off" value="{$data.markup_ratio}" class="layui-input">
+                </div>
+                <div class="layui-form-mid2 layui-word-aux">实际扣费=上游成本×倍数，如 1.5 表示在上游成本基础上加价 50%</div>
+            </div>
+            <div class="layui-form-item" id="priceDesRow" style="display:none;">
+                <label class="layui-form-label">价格描述</label>
+                <div class="layui-input-block">
+                    <input type="text" name="row[price_des]" autocomplete="off" value="{$data.price_des}" placeholder="如：1.00元/每秒" class="layui-input">
+                </div>
+                <div class="layui-form-mid2 layui-word-aux">仅供列表页等窄空间摘要；前台价格区域已固定显示“按量付费”、详情页“计费规则”表读同步自 PythonCode billing.py 的 price_rules，本框不再影响对客展示</div>
+            </div>
+
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>保存</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+    <input type="hidden" name="id" value="{$data.id}">
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['yznForm', 'form'], function() {
+    var yznForm = layui.yznForm;
+    var form = layui.form;
+    yznForm.listen();
+
+    // 根据计费模式显隐字段
+    var curMode = '{$data.price_mode|default="per_call"}';
+    function togglePriceMode(mode) {
+        var isUpstream = (mode === 'per_upstream_cost');
+        document.getElementById('priceRow').style.display = isUpstream ? 'none' : '';
+        document.getElementById('markupRow').style.display = isUpstream ? '' : 'none';
+        document.getElementById('priceDesRow').style.display = isUpstream ? '' : 'none';
+        var tips = document.getElementById('priceTips');
+        var tipsMap = {
+            'per_call': '人民币元/每次',
+            'per_input_chars': '人民币元/百字符'
+        };
+        if (tips) tips.innerHTML = tipsMap[mode] || tipsMap['per_call'];
+    }
+    togglePriceMode(curMode);
+});
+</script>
+{/block}

@@ -1,0 +1,101 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+	<div class="layui-card-header">接口字段查看</div>
+	<div class="layui-card-body">
+		<div class="layui-form-item" style="margin-bottom: 15px;">
+			<span class="layui-form-mid layui-word-aux" style="padding: 0; color: #1e9fff;">
+				<i class="iconfont icon-about"></i> 接口：{$row.name}，标识：{$row.jk_mark}
+			</span>
+		</div>
+		<div class="layui-tab">
+			<ul class="layui-tab-title">
+				<li class="layui-this">请求字段</li>
+				<li>响应字段</li>
+			</ul>
+			<div class="layui-tab-content">
+				<!-- 请求字段 -->
+				<div class="layui-tab-item layui-show">
+					{if $reqFields}
+					<table class="layui-table" lay-skin="line">
+						<thead>
+							<tr>
+								<th>字段名</th>
+								<th width="80">类型</th>
+								<th width="100">默认值</th>
+								<th>描述</th>
+								<th width="80">必填性</th>
+								<th width="60">隐藏</th>
+							</tr>
+						</thead>
+						<tbody>
+							{volist name="reqFields" id="field"}
+							<tr>
+								<td><code>{$field.name}</code></td>
+								<td>{$field.type|default='string'}</td>
+								<td>{$field.default|default='-'}</td>
+								<td>{$field.desc|default=''}</td>
+								<td>
+									{if $field.required == 1}<span class="layui-badge layui-bg-green">必填</span>
+									{elseif $field.required == 2}<span class="layui-badge layui-bg-blue">条件</span>
+									{else}<span class="layui-badge layui-bg-gray">选填</span>{/if}
+								</td>
+								<td style="text-align:center;">
+									{if !empty($field.hidden)}<i class="layui-icon layui-icon-ok" style="color:#5FB878;"></i>
+									{else}<span style="color:#ccc;">-</span>{/if}
+								</td>
+							</tr>
+							{/volist}
+						</tbody>
+					</table>
+					{else}
+					<div style="text-align:center;padding:30px;color:#999;">暂无请求字段</div>
+					{/if}
+				</div>
+				<!-- 响应字段 -->
+				<div class="layui-tab-item">
+					{if $respFields}
+					<table class="layui-table" lay-skin="line">
+						<thead>
+							<tr>
+								<th>字段名</th>
+								<th width="80">类型</th>
+								<th>描述</th>
+							</tr>
+						</thead>
+						<tbody>
+							{volist name="respFields" id="field"}
+							<tr>
+								<td><code>{$field.name}</code></td>
+								<td>{$field.type|default='string'}</td>
+								<td>{$field.desc|default=''}</td>
+							</tr>
+							{if !empty($field.children)}
+							{volist name="field.children" id="child"}
+							<tr style="background:#f8f8f8;">
+								<td style="padding-left:30px;"><code style="color:#999;">└ {$child.name}</code></td>
+								<td style="color:#999;">{$child.type|default='string'}</td>
+								<td style="color:#999;">{$child.desc|default=''}</td>
+							</tr>
+							{/volist}
+							{/if}
+							{/volist}
+						</tbody>
+					</table>
+					{else}
+					<div style="text-align:center;padding:30px;color:#999;">暂无响应字段</div>
+					{/if}
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{/block}
+
+{block name="script"}
+<script>
+layui.use(['element'], function() {
+    layui.element.render('tab');
+});
+</script>
+{/block}

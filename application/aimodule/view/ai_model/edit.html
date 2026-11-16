@@ -1,0 +1,83 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">模型名称</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[name]" lay-verify="required" autocomplete="off" value="{$data.name}" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">提供商</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[provider]" lay-verify="required" autocomplete="off" value="{$data.provider}" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">模型标识</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[model_id]" lay-verify="required" autocomplete="off" value="{$data.model_id}" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">模型类型</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[type]" value="text" title="文本" {eq name="data.type" value="text"}checked{/eq}>
+            <input type="radio" name="row[type]" value="image" title="图片" {eq name="data.type" value="image"}checked{/eq}>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">输入价(元)</label>
+        <div class="layui-input-block">
+            <input type="number" name="row[input_price]" step="0.0001" autocomplete="off" value="{$data.input_price}" class="layui-input" style="width:200px;display:inline-block;">
+            <span class="layui-form-mid">元/百万token，图片模型填0</span>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">输出价(元)</label>
+        <div class="layui-input-block">
+            <input type="number" name="row[output_price]" step="0.0001" autocomplete="off" value="{$data.output_price}" class="layui-input" style="width:200px;display:inline-block;">
+            <span class="layui-form-mid">元/百万token，图片模型填单张价格</span>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">上下文长度</label>
+        <div class="layui-input-block">
+            <input type="number" name="row[context_length]" autocomplete="off" value="{$data.context_length}" class="layui-input" style="width:200px;display:inline-block;">
+        </div>
+    </div>
+    <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">模型描述</label>
+        <div class="layui-input-block">
+            <textarea name="row[description]" placeholder="模型描述" class="layui-textarea">{$data.description}</textarea>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">排序</label>
+        <div class="layui-input-block">
+            <input type="number" name="row[listorder]" autocomplete="off" value="{$data.listorder}" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[status]" value="1" title="启用" {eq name="data.status" value="1"}checked{/eq}>
+            <input type="radio" name="row[status]" value="0" title="停用" {eq name="data.status" value="0"}checked{/eq}>
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

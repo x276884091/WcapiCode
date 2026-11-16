@@ -1,0 +1,135 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<style type="text/css">
+.layui-btn-group .layui-btn {
+    margin-right: 5px!important;border-radius: 2px;border-left: none;
+}
+</style>
+<div class="layui-row layui-col-space10 panel_box">
+    <div class="panel layui-col-xs12 layui-col-sm6 layui-col-md4 layui-col-lg3">
+        <a href="javascript:;">
+        <div class="panel_icon yzn-bg-green">
+            <i class="icon iconfont icon-other layui-anim"></i>
+        </div>
+        <div class="panel_word">
+            <span>{$info.category}</span>
+            <cite>栏目数量</cite>
+        </div>
+    </a>
+    </div>
+    <div class="panel layui-col-xs12 layui-col-sm6 layui-col-md4 layui-col-lg3">
+        <a href="javascript:;">
+        <div class="panel_icon yzn-bg-blue">
+            <i class="icon iconfont icon-apartment layui-anim"></i>
+        </div>
+        <div class="panel_word">
+            <span>{$info.model}</span>
+            <cite>模型数量</cite>
+        </div>
+    </a>
+    </div>
+    <div class="panel layui-col-xs12 layui-col-sm6 layui-col-md4 layui-col-lg3">
+        <a href="javascript:;">
+        <div class="panel_icon yzn-bg-orange">
+            <i class="icon iconfont icon-draft-line layui-anim"></i>
+        </div>
+        <div class="panel_word">
+            <span>{$info.doc}</span>
+            <cite>文档数量</cite>
+        </div>
+    </a>
+    </div>
+    <div class="panel layui-col-xs12 layui-col-sm6 layui-col-md4 layui-col-lg3">
+        <a href="javascript:;">
+        <div class="panel_icon yzn-bg-purple">
+            <i class="icon iconfont icon-label layui-anim"></i>
+        </div>
+        <div class="panel_word">
+            <span>{$info.tags}</span>
+            <cite>Tags数量</cite>
+        </div>
+    </a>
+    </div>
+</div>
+
+<div class="layui-row layui-col-space10">
+    <div class="layui-col-lg12 layui-col-md12">
+        <div class="layui-card">
+            <div class="layui-card-header" style="border-bottom: 1px solid #eee;">最新文章</div>
+            <div class="layui-card-body" style="padding:0;">
+                <table class="layui-table" lay-skin="line" style="margin:0;">
+                    <thead>
+                        <tr>
+                            <th style="width:60px;">ID</th>
+                            <th>标题</th>
+                            <th style="width:60px;">图片</th>
+                            <th style="width:160px;">更新时间</th>
+                            <th style="width:80px;">发布人</th>
+                            <th style="width:100px;text-align:center;">状态</th>
+                            <th style="width:120px;text-align:center;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {if !empty($latestArticles)}
+                        {foreach $latestArticles as $vo}
+                        <tr>
+                            <td>{$vo.id}</td>
+                            <td>
+                                <?php
+                                $flagArr = ['1'=>'置顶','2'=>'头条','3'=>'特荐','4'=>'推荐','5'=>'热点','6'=>'幻灯'];
+                                $flags = [];
+                                if(!empty($vo['flag'])){
+                                    foreach($flagArr as $k=>$v){
+                                        if(strpos($vo['flag'], (string)$k)!==false) $flags[] = '['.$v.']';
+                                    }
+                                }
+                                if(!empty($vo['thumb'])) $flags[] = '[有图]';
+                                if(!empty($flags)) echo '<span style="color:#FF5722;">'.implode(' ',$flags).'</span>&nbsp;';
+                                ?>
+                                <a data-open='{:url("cms/cms/edit", ["catid"=>$vo["catid"], "id"=>$vo["id"]])}' data-title="编辑内容" data-full="true">{$vo.title}</a>
+                            </td>
+                            <td>
+                                {if !empty($vo.thumb)}
+                                <img src="{$vo.thumb}" style="width:40px;height:40px;object-fit:cover;border-radius:3px;">
+                                {/if}
+                            </td>
+                            <td>{$vo.updatetime|default=$vo.inputtime|date='Y-m-d H:i'}</td>
+                            <td>{$vo.username|default='-'}</td>
+                            <td style="text-align:center;">
+                                <input type="checkbox" name="status" lay-skin="switch" lay-text="通过|待审核" {$vo.status==1?'checked':''} disabled>
+                            </td>
+                            <td style="text-align:center;">
+                                <a class="layui-btn layui-btn-xs" data-open='{:url("cms/cms/edit", ["catid"=>$vo["catid"], "id"=>$vo["id"]])}' data-title="编辑内容" data-full="true">编辑</a>
+                                <a href='{:url("cms/cms/del", ["catid"=>$vo["catid"]])}?ids={$vo.id}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+                            </td>
+                        </tr>
+                        {/foreach}
+                        {else /}
+                        <tr><td colspan="7" style="text-align:center;color:#999;">暂无文章</td></tr>
+                        {/if}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['jquery','form'], function() {
+    var $ = layui.jquery,
+        form = layui.form;
+
+    //icon动画
+    $(".panel a").hover(function() {
+        $(this).find(".layui-anim").addClass("layui-anim-scaleSpring");
+    }, function() {
+        $(this).find(".layui-anim").removeClass("layui-anim-scaleSpring");
+    })
+    $(".panel a").click(function() {
+        parent.addTab($(this));
+    })
+})
+</script>
+{/block}

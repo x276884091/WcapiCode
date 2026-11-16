@@ -1,0 +1,62 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">用户</label>
+        <div class="layui-input-block">
+            <input type="text" value="uid：{$info.id}，用户名：{$info.username}" class="layui-input" style="background-color: #f6f6f6" disabled="true">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">剩余</label>
+        <div class="layui-input-block">
+            <input type="text" value="余额：{$info.amount} 元，点数：<?php echo number_format($info['point'], 2, '.', '');?> 元，积分：{$info.pointcard} 个" class="layui-input" style="background-color: #f6f6f6" disabled="true">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">货币</label>
+        <div class="layui-input-block">
+            <input type="radio" name="pay_type" value="1" {if $_GET['hblx']=='1'} checked {/if} title="余额">
+            <input type="radio" name="pay_type" value="2" {if $_GET['hblx']=='2'} checked {/if} title="点数">
+			<input type="radio" name="pay_type" value="3" {if $_GET['hblx']=='3'} checked {/if} title="积分">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">操作</label>
+        <div class="layui-inline">
+            <input type="radio" name="pay_unit" value="1" title="增加" checked>
+            <input type="radio" name="pay_unit" value="0" title="减少">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">金额</label>
+        <div class="layui-input-block">
+            <input type="text" name="unit" autocomplete="off" class="layui-input" placeholder="输入要操作的金额（元）" lay-verify="required">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">备注</label>
+        <div class="layui-input-block">
+            <textarea name="usernote" placeholder="交易备注" class="layui-textarea"></textarea>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <div class="layui-input-block">
+            <input type="checkbox" name="sendemail" title="发送e-mail通知会员" lay-skin="primary">
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+			<button class="layui-btn" lay-submit>立即提交</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

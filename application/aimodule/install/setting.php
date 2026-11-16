@@ -1,0 +1,30 @@
+<?php
+// +----------------------------------------------------------------------
+// | Wccms [ 网程CMS ]
+// +----------------------------------------------------------------------
+// | Copyright (c) 2025 网程科技 http://www.phpwc.com
+// | Author: 网程科技 <276884091@qq.com> 商用请联系获得授权，侵权必究。
+// +----------------------------------------------------------------------
+
+// +----------------------------------------------------------------------
+// | AI自动化平台 - 默认设置
+// +----------------------------------------------------------------------
+return array(
+    // DashScope 配置
+    'dashscope_api_key'       => '',
+    'dashscope_base_url'      => 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    // 预算配置
+    'daily_token_budget'      => 1000000,
+    // AI 模型配置（值为 aimodule_model 表的 id）
+    'model_default'           => 0,
+    'model_text'              => 0,
+    'model_image'             => 0,
+    'model_video'             => 0,
+    'model_code'              => 0,
+    'model_memory'            => 0,
+    // 通用配置
+    'trigger_key'             => '',
+    'dashscope_image_size'    => '2K',
+    'context_cache_ttl'       => 86400,
+    'log_retain_days'         => 30,
+);

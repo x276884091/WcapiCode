@@ -1,0 +1,103 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">
+        {if $taskId > 0}任务「{$taskName}」执行记录{else}任务执行记录{/if}
+    </div>
+    <div class="layui-card-body">
+        <div class="layui-form layui-col-space10" style="margin-bottom:5px;">
+            <div class="layui-inline">
+                <input type="text" id="searchKeyword" placeholder="搜索任务名称" autocomplete="off" class="layui-input" style="width:200px;">
+            </div>
+            <div class="layui-inline">
+                <select id="searchStatus">
+                    <option value="">全部状态</option>
+                    <option value="0">执行中</option>
+                    <option value="1">成功</option>
+                    <option value="2">失败</option>
+                </select>
+            </div>
+            <div class="layui-inline">
+                <button class="layui-btn" id="btnSearch"><i class="iconfont icon-search"></i> 搜索</button>
+                {if $taskId > 0}
+                <a href="{:url('index')}" class="layui-btn layui-btn-primary">查看全部记录</a>
+                {/if}
+            </div>
+        </div>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="statusTpl">
+{{# if(d.status == 1){ }}
+    <span class="layui-badge layui-bg-green">成功</span>
+{{# } else if(d.status == 2){ }}
+    <span class="layui-badge layui-bg-red">失败</span>
+{{# } else { }}
+    <span class="layui-badge layui-bg-blue">执行中</span>
+{{# } }}
+</script>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("detail")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-width="1050" data-height="90%" title="查看执行详情">详情</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'form'], function() {
+    var table = layui.yznTable,
+        form  = layui.form,
+        $     = layui.$;
+
+    var taskId = {$taskId|default=0};
+
+    var init = {
+        table_elem: '#currentTable',
+        delete_url: "{:url('del')}",
+    };
+
+    var extraWhere = {};
+    if (taskId > 0) {
+        extraWhere.task_id = taskId;
+    }
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh', 'delete'],
+        url: '{:url("index")}',
+        where: extraWhere,
+        cols: [[
+            { type: 'checkbox' },
+            { field: 'id', title: 'ID', width: 60 },
+            { field: 'task_name',title: '任务名称' },
+            { field: 'status_text', width: 80, title: '状态', templet: '#statusTpl' },
+            { field: 'tokens_used', width: 90, title: 'Token' },
+            { field: 'cost_yuan', width: 90, title: '花费(¥)' },
+            { field: 'duration_s', width: 80, title: '耗时(s)' },
+            { field: 'trigger_type', width: 80, title: '触发方式' },
+            { field: 'create_date', width: 160, title: '开始时间' },
+            { field: 'finish_date', width: 160, title: '完成时间' },
+            { fixed: 'right', width: 120, title: '操作', templet: '#barTool' }
+        ]],
+        page: {}
+    });
+
+    // 搜索
+    $('#btnSearch').on('click', function() {
+        var kw     = $('#searchKeyword').val();
+        var status = $('#searchStatus').val();
+        var where  = {};
+        if (taskId > 0) where.task_id = taskId;
+        if (kw)         where.keyword = kw;
+        if (status !== '') where.status = status;
+        table.reload('currentTable', { where: where, page: {curr: 1} });
+    });
+
+    // 回车搜索
+    $('#searchKeyword').on('keydown', function(e) {
+        if (e.keyCode === 13) $('#btnSearch').click();
+    });
+});
+</script>
+{/block}

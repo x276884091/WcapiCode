@@ -1,0 +1,19 @@
+{include file="../templates/overall/wap/header.html" /}
+{include file="common/header_ty" /}
+<style type="text/css">
+body {
+    background: #f6f6f6;
+}
+</style>
+
+<div class="content">
+	<h1 style="font-size:18px;font-weight:700;padding:10px 15px 5px;color:#0f172a;">全部标签</h1>
+	<div class="page_tags" deep="3">
+		{volist name="list" id="vo"}
+		<a href="{:url('cms/index/tags',['tag'=>$vo['tag']])}" title="{$vo.usetimes}个话题">{$vo.tag}({$vo.usetimes})</a>
+		{/volist}
+	</div>
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../templates/overall/wap/footer.html" /}

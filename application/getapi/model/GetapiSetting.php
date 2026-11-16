@@ -1,0 +1,104 @@
+<?php
+// +----------------------------------------------------------------------
+// | Wccms [ 网程CMS ]
+// +----------------------------------------------------------------------
+// | Copyright (c) 2025 网程科技 http://www.phpwc.com
+// | Author: 网程科技 <276884091@qq.com> 商用请联系获得授权，侵权必究。
+// +----------------------------------------------------------------------
+
+// +----------------------------------------------------------------------
+// | API平台设置模型
+// +----------------------------------------------------------------------
+namespace app\getapi\model;
+
+use think\Model;
+use think\Db;
+
+class GetapiSetting extends Model
+{
+    protected $autoWriteTimestamp = true;
+
+    /**
+     * 读取所有设置（带 Redis db2 缓存）
+     * @return array
+     */
+    public static function getAll()
+    {
+        $cacheKey = 'getapi_setting_all';
+        $cache    = cache($cacheKey);
+        if ($cache !== false && $cache !== null) {
+            return $cache;
+        }
+        $list = self::column('value,type', 'name');
+        $data = [];
+        foreach ($list as $name => $row) {
+            $data[$name] = ($row['type'] === 'password' && $row['value'] !== '')
+                ? self::decrypt($row['value'])
+                : $row['value'];
+        }
+        cache($cacheKey, $data, 3600);
+        return $data;
+    }
+
+    /**
+     * 读取单个设置值
+     * @param string $name
+     * @param mixed  $default
+     * @return mixed
+     */
+    public static function get($name, $default = null)
+    {
+        $all = self::getAll();
+        return isset($all[$name]) ? $all[$name] : $default;
+    }
+
+    /**
+     * 保存设置（自动加密 password 类型，清空缓存）
+     * password 类型约定：空值保留原值；掩码回显值（如前4****后4）需由调用方自行剔除，
+     * 本方法不识别掩码，直接传入会把掩码加密后覆盖真实密钥
+     * @param array $post
+     * @return bool
+     */
+    public static function saveAll2($post)
+    {
+        foreach ($post as $name => $value) {
+            $row = self::where('name', $name)->find();
+            if (!$row) {
+                continue;
+            }
+            // password 类型：空值保留原值，非空加密存储
+            if ($row['type'] === 'password') {
+                if ($value === '' || $value === null) {
+                    continue;
+                }
+                $value = self::encrypt($value);
+            }
+            $row->save(['value' => $value]);
+        }
+        cache('getapi_setting_all', null);
+        return true;
+    }
+
+    /**
+     * AES-256-CBC 加密
+     */
+    public static function encrypt($data)
+    {
+        $key = config('app.data_auth_key');
+        $key = substr(md5($key), 0, 32);
+        $iv  = substr(md5($key . 'iv'), 0, 16);
+        return base64_encode(openssl_encrypt($data, 'AES-256-CBC', $key, 0, $iv));
+    }
+
+    /**
+     * AES-256-CBC 解密
+     */
+    public static function decrypt($data)
+    {
+        $key = config('app.data_auth_key');
+        $key = substr(md5($key), 0, 32);
+        $iv  = substr(md5($key . 'iv'), 0, 16);
+        $decrypted = openssl_decrypt(base64_decode($data), 'AES-256-CBC', $key, 0, $iv);
+        return $decrypted !== false ? $decrypted : '';
+    }
+}

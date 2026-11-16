@@ -1,0 +1,97 @@
+{include file="../templates/overall/header_common.html" /}
+<link rel="stylesheet" href="__STATIC__/cssjs/pay_addmoney_common.css">
+{if isMobile_overall()}
+	{include file="../templates/overall/wap/header.html" /}
+	<div class="layui-card">
+{/if}
+<div class="rc-wrap">
+	<!-- 顶部 Tab -->
+	<div class="rc-tabs">
+		<a href="/pay/addmoney/pay" class="rc-tab">
+			<i class="layui-icon layui-icon-rmb"></i> 充值点数
+		</a>
+		<a href="/pay/addmoney/paycard" class="rc-tab is-active">
+			<i class="layui-icon layui-icon-vercode"></i> 卡密充值
+		</a>
+	</div>
+
+	<form class="layui-form rc-form" method="post" target="_top">
+		<!-- Hero 余额展示卡 -->
+		<div class="rc-hero">
+			<div class="rc-hero-deco rc-hero-deco-1"></div>
+			<div class="rc-hero-deco rc-hero-deco-2"></div>
+			<div class="rc-hero-deco rc-hero-deco-3"></div>
+			<div class="rc-hero-inner">
+				<div class="rc-hero-meta">
+					<div class="rc-hero-label">当前点数余额</div>
+					<div class="rc-hero-account">账号 · {$member['username']}</div>
+				</div>
+				<div class="rc-hero-amount">
+					<span class="rc-hero-symbol">¥</span><span class="rc-hero-num"><?php echo number_format($member['point'], 2, '.', '');?></span>
+				</div>
+			</div>
+		</div>
+
+		<!-- 充值卡号输入 -->
+		<div class="rc-card">
+			<div class="rc-card-head">
+				<span class="rc-bar"></span>
+				<span class="rc-card-title">充值卡号</span>
+				<span class="rc-card-tip">请输入 25 位充值卡号，兑换后立即到账</span>
+			</div>
+			<div class="rc-cardno-input">
+				<i class="layui-icon layui-icon-vercode"></i>
+				<input type="text" name="card_no" lay-verify="required" placeholder="请输入充值卡号" autocomplete="off" maxlength="25" class="rc-cardno-field">
+			</div>
+		</div>
+
+		<!-- 提交 -->
+		<button class="rc-submit" lay-submit lay-filter="paycard">
+			<span>立即兑换</span>
+			<i class="layui-icon layui-icon-right"></i>
+		</button>
+
+		<!-- 安全提示 -->
+		<div class="rc-safety">
+			<i class="layui-icon layui-icon-vercode"></i>
+			安全保障：充值卡号一经兑换立即生效且不可重复使用，请妥善保管卡号，遗失不补。
+		</div>
+	</form>
+</div>
+
+{include file="../templates/overall/footer_common.html" /}
+<script>
+layui.use(['form','layer'], function(){
+	var form = layui.form, layer = layui.layer, $ = layui.$;
+	// 卡密兑换：ajax 提交
+	form.on('submit(paycard)', function(data){
+		var loadIndex = layer.load(2);
+		$.post(location.href, data.field, function(res){
+			layer.close(loadIndex);
+			if(res.code == 1){
+				layer.msg(res.msg, {icon:1, time:1500}, function(){
+					location.reload();
+				});
+			}else{
+				layer.msg(res.msg || '兑换失败', {icon:2});
+			}
+		}, 'json').fail(function(){
+			layer.close(loadIndex);
+			layer.msg('网络异常，请稍后重试', {icon:2});
+		});
+		return false;
+	});
+	// 卡号输入过滤：仅允许大小写字母和数字
+	var cardInput = document.querySelector('input[name="card_no"]');
+	if(cardInput){
+		cardInput.addEventListener('input', function(){
+			var clean = this.value.replace(/[^0-9A-Za-z]/g, '');
+			if(this.value !== clean) this.value = clean;
+		});
+	}
+});
+</script>
+{if isMobile_overall()}
+	</div>
+	{include file="../templates/overall/wap/footer.html" /}
+{/if}

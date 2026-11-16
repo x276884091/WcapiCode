@@ -1,0 +1,92 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">会员列表</div>
+    <div class="layui-card-body">
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="login">
+	<a href='{:url("login")}?id={{ d.id }}' target="_blank" class="layui-btn layui-btn-xs">{{d.id}}</a>
+</script>
+<script type="text/html" id="username">
+	<a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-width="950" data-height="900" title="账号详情">{{d.username}}</a>
+</script>
+<script type="text/html" id="amount">
+    <a data-open="/pay/payment/modify_deposit/?uid={{d.id}}&hblx=1" class="layui-btn layui-btn-xs" title="修改余额">{{d.amount}}</a>
+</script>
+<script type="text/html" id="point">
+    <a data-open="/pay/payment/modify_deposit/?uid={{d.id}}&hblx=2" class="layui-btn layui-btn-xs" title="修改点数">{{d.point}}</a>
+</script>
+<script type="text/html" id="pointcard">
+    <a data-open="/pay/payment/modify_deposit/?uid={{d.id}}&hblx=3" class="layui-btn layui-btn-xs" title="修改积分">{{d.pointcard}}</a>
+</script>
+<script type="text/html" id="ischeck_shiming">
+{{# if(d.realname_status == 'pass'){ }}
+	<a data-open='{:url("auth_edit")}?uid={{ d.id }}' class="layui-btn layui-btn-xs" data-width="800" data-height="90%" title="实名审核">已实名</a>
+{{# } else if(d.realname_status == 'submit'){ }}
+	<a data-open='{:url("auth_edit")}?uid={{ d.id }}' class="layui-btn layui-btn-primary layui-btn-xs" data-width="800" data-height="90%" title="实名审核">已提交</a>
+{{# } else if(d.realname_status == 'fail'){ }}
+	<a data-open='{:url("auth_edit")}?uid={{ d.id }}' class="layui-btn layui-btn-warm layui-btn-xs" data-width="800" data-height="90%" title="实名审核">已失败</a>
+{{# } else { }}
+	<a data-open='{:url("auth_edit")}?uid={{ d.id }}' class="layui-btn layui-btn-disabled layui-btn-xs" data-width="800" data-height="90%" title="实名审核">未提交</a>
+{{# } }}
+</script>
+
+<script type="text/html" id="status">
+{{# if(d.status ==1){ }}
+	<a data-open='{:url("status_mc")}?ids={{ d.id }}&status=0' data-width="500" data-height="180" class="layui-btn layui-btn-xs" title="状态修改">已启用</a>
+{{#}else{}}
+	<a data-open='{:url("status_mc")}?ids={{ d.id }}&status=1' data-width="500" data-height="180" class="layui-btn layui-btn-danger layui-btn-xs" title="状态修改">已禁用</a>
+{{# }}}
+</script>
+<script type="text/html" id="barTool">
+	<a data-open='{:url("edit_tixian")}?id={{ d.id }}' class="layui-btn layui-btn-xs" title="结算资料">提现资料</a>
+	<a data-open='{:url("editmm")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-height="350" title="修改{{ d.username }}密码">修改密码</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('add')}",
+        delete_url: "{:url('del')}",
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: [
+			'refresh',
+			'add', 
+			//'delete'
+		],
+        url: '{:url("index")}',
+        cols: [
+            [
+                //{ type: 'checkbox', fixed: 'left' },
+                { field: 'id', title: 'UID' , width: 100, templet: '#login'},
+                { field: 'username', title: '会员账号', templet: '#username'},
+				{ field: 'mobile', width: 130, title: '手机号' },
+				{ field: 'email', width: 130, title: '邮箱' },
+				{ field: 'amount', width: 100,title: '余额' ,templet: '#amount', sort: true,},
+				{ field: 'point', width: 100,title: '点数' ,templet: '#point', sort: true,},
+				{ field: 'pointcard', width: 100,title: '积分' ,templet: '#pointcard', sort: true,},
+				{ field: 'ischeck_shiming', width: 90, title: '实名',templet: '#ischeck_shiming'},
+				{ field: 'reg_time', width: 170, title: '注册时间'},
+				//{ field: 'last_login_time', width: 170, title: '最后登陆'},
+				{ field: 'status', width: 90, title: '账户状态',templet: '#status'},
+                { fixed: 'right', width: 210, title: '操作', templet: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+});
+</script>
+{/block}

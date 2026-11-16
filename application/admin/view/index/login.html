@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>登录</title>
+    <link rel="stylesheet" type="text/css" href="__STATIC__/libs/layui/css/layui.css" />
+    <link rel="stylesheet" type="text/css" href="__STATIC__/admin/css/style.css?t=1590725734" />
+<script language="JavaScript">
+<!--
+	if(top!=self)
+	if(self!=top) top.location=self.location;
+//-->
+</script>
+<style type="text/css">
+body {
+    background-color: #2D2D2D
+}
+.login-tip {
+    margin: 8px 0;
+    padding: 6px 10px;
+    color: #ffb86c;
+    font-size: 13px;
+    background: rgba(255,184,108,0.08);
+    border-left: 3px solid #ffb86c;
+    border-radius: 2px;
+    line-height: 1.5;
+}
+.login-tip.error {
+    color: #ff6b6b;
+    background: rgba(255,107,107,0.08);
+    border-left-color: #ff6b6b;
+}
+.email-code-row {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+    margin-bottom: 15px;
+    clear: both;
+}
+.email-code-row .layui-input-inline.input-item {
+    flex: 1 1 auto;
+    width: auto !important;
+    margin-bottom: 0 !important;
+    position: relative;
+}
+.email-code-row .layui-input-inline.input-item .layui-input {
+    width: 100% !important;
+}
+.login-main form .email-code-row .send-code-btn {
+    flex: 0 0 110px;
+    width: 110px !important;
+    height: 38px;
+    line-height: 1;
+    padding: 0 8px;
+    font-size: 13px;
+    margin: 0;
+}
+#emailCodeBox {
+    clear: both;
+    width: 100%;
+}
+</style>
+{:hook('admin_login_style')}
+</head>
+
+<body>
+    <div id="mydiv">
+        <div class="login-main">
+            <div class="layui-elip">网程CMS管理系统&nbsp;<span class="version">v{$Think.config.version.wccms_version}</span><span class="bg1"></span><span class="bg2"></span></div>
+            <form class="layui-form" action="{:url('login')}">
+                <div class="layui-form-item">
+                    {:token()}
+                    {if isset($lockInfo) && $lockInfo.locked}
+                    <div class="login-tip error" id="lockTip">您的IP已被锁定，剩余 <span id="lockRemain">{$lockInfo.remain}</span> 秒后可重试</div>
+                    {/if}
+                    <div id="loginTip" class="login-tip" style="display:none;"></div>
+
+                    <div class="layui-input-inline input-item">
+                        <label class="layui-icon layui-icon-username"></label>
+                        <input type="text" name="username" id="loginUsername" lay-verify="required" autocomplete="off" placeholder="账号" class="layui-input">
+                    </div>
+                    <div class="layui-input-inline input-item">
+                        <label class="layui-icon layui-icon-password"></label>
+                        <input type="password" name="password" lay-verify="required" autocomplete="off" placeholder="密码" class="layui-input">
+                        <i></i>
+                    </div>
+
+                    <!-- 邮箱验证码（密码错或异地登录后显示，需点击[获取验证码]主动触发邮件发送） -->
+                    <div id="emailCodeBox" style="display:none;">
+                        <div class="email-code-row">
+                            <div class="layui-input-inline input-item">
+                                <label class="layui-icon layui-icon-email"></label>
+                                <input type="text" name="email_code" autocomplete="off" placeholder="邮箱验证码（5分钟有效）" class="layui-input" maxlength="6">
+                            </div>
+                            <button type="button" id="sendCodeBtn" class="layui-btn layui-btn-normal send-code-btn">获取验证码</button>
+                        </div>
+                    </div>
+
+                    <div class="layui-input-inline input-item">
+                    	<input type="checkbox" name="keeplogin" title="保持会话" lay-skin="primary">
+                    </div>
+                    <div class="layui-input-inline login-btn">
+                        <button class="layui-btn layui-btn-normal" lay-submit id="loginBtn">登录</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script type="text/javascript" src="__STATIC__/libs/layui/layui.js"></script>
+    <script src="__STATIC__/libs/jquery/jquery.min.js"></script>
+    {include file='layui' /}
+    <script type="text/javascript">
+    var SS_KEY_PENDING_USER = 'admin_login_pending_username';
+
+    function showLoginTip(msg, isError) {
+        var $tip = $('#loginTip');
+        $tip.text(msg).toggleClass('error', !!isError).show();
+    }
+
+    function clearLoginTip() {
+        $('#loginTip').hide().text('');
+    }
+
+    function showEmailCodeBox(msg) {
+        $('#emailCodeBox').show();
+        if (msg) showLoginTip(msg, false);
+    }
+
+    function lockCountdown(seconds) {
+        var $btn = $('#loginBtn');
+        var origText = $btn.text() || '登录';
+        $btn.attr('disabled', true).addClass('layui-btn-disabled');
+        var timer = setInterval(function() {
+            if (seconds <= 0) {
+                clearInterval(timer);
+                $btn.attr('disabled', false).removeClass('layui-btn-disabled').text(origText);
+                $('#lockTip').hide();
+                clearLoginTip();
+                return;
+            }
+            $btn.text('IP锁定中（' + seconds + 's）');
+            seconds--;
+        }, 1000);
+    }
+
+    // [获取验证码] 倒计时（默认 60s）
+    var sendCodeTimer = null;
+    function startSendCodeCountdown(seconds) {
+        var $btn = $('#sendCodeBtn');
+        if (sendCodeTimer) clearInterval(sendCodeTimer);
+        $btn.attr('disabled', true).addClass('layui-btn-disabled').text(seconds + 's 后重发');
+        sendCodeTimer = setInterval(function() {
+            seconds--;
+            if (seconds <= 0) {
+                clearInterval(sendCodeTimer);
+                sendCodeTimer = null;
+                $btn.attr('disabled', false).removeClass('layui-btn-disabled').text('获取验证码');
+                return;
+            }
+            $btn.text(seconds + 's 后重发');
+        }, 1000);
+    }
+
+    // 点击 [获取验证码]：调用后端发码接口 → 启动 60s 倒计时
+    function bindSendCodeBtn() {
+        $('#sendCodeBtn').off('click').on('click', function() {
+            var username = $.trim($('#loginUsername').val() || '');
+            if (!username) {
+                layer.msg('请先输入用户名', {icon: 5, time: 2000});
+                return;
+            }
+            var $btn = $(this);
+            $btn.attr('disabled', true).addClass('layui-btn-disabled').text('发送中...');
+            $.ajax({
+                url: '/admin/index/sendEmailCode',
+                type: 'POST',
+                dataType: 'json',
+                timeout: 15000,
+                data: {username: username},
+                success: function(res) {
+                    var code = parseInt((res && res.code) || 0, 10);
+                    if (code === 1) {
+                        layer.msg(res.msg || '验证码已发送，请查收邮件', {icon: 1, time: 2500});
+                        var gap = (res.data && parseInt(res.data.gap, 10)) || 60;
+                        startSendCodeCountdown(gap);
+                    } else {
+                        var data = (res && res.data) ? res.data : {};
+                        var gap  = parseInt(data.gap || 0, 10);
+                        layer.msg(res.msg || '获取失败', {icon: 5, time: 2000});
+                        if (gap > 0) {
+                            startSendCodeCountdown(gap);
+                        } else {
+                            $btn.attr('disabled', false).removeClass('layui-btn-disabled').text('获取验证码');
+                        }
+                    }
+                },
+                error: function() {
+                    layer.msg('网络错误，请重试', {icon: 5, time: 2000});
+                    $btn.attr('disabled', false).removeClass('layui-btn-disabled').text('获取验证码');
+                }
+            });
+        });
+    }
+
+    // 页面初始化：恢复 sessionStorage 状态
+    (function restoreState() {
+        var pendingUser = sessionStorage.getItem(SS_KEY_PENDING_USER);
+        if (pendingUser) {
+            $('#loginUsername').val(pendingUser);
+            showEmailCodeBox('上次登录失败，请输入已发至邮箱的验证码后重试');
+        }
+
+        // 初次进入：服务端注入了 lockInfo 表示当前 IP 已锁
+        var initLockRemain = parseInt($('#lockRemain').text() || 0, 10);
+        if (initLockRemain > 0) {
+            lockCountdown(initLockRemain);
+        }
+    })();
+
+    layui.use(['form', 'layer', 'yznForm'], function() {
+        var form    = layui.form,
+            layer   = layui.layer,
+            yznForm = layui.yznForm;
+
+        // 暴露给 bindSendCodeBtn 内 ajax 回调使用
+        window.layer = layer;
+
+        // 绑定 [获取验证码] 按钮（按钮始终在 DOM 中，单次绑定即可）
+        bindSendCodeBtn();
+
+        yznForm.listen('', function(res) {
+            // 登录成功
+            sessionStorage.removeItem(SS_KEY_PENDING_USER);
+            layer.msg('登入成功', {offset: '15px', icon: 1, time: 1000}, function() {
+                window.location.href = res.url;
+            });
+            return false;
+        }, function(res) {
+            // 登录失败：根据 errcode 区分流程
+            var data    = (res && res.data) ? res.data : {};
+            var errcode = parseInt(data.errcode || 0, 10);
+            var msg     = (res && res.msg) ? res.msg : '登录失败';
+            var username = $('#loginUsername').val();
+
+            if (errcode === -100) {
+                // IP 锁定
+                showLoginTip(msg, true);
+                if (data.remain) lockCountdown(parseInt(data.remain, 10));
+                return;
+            }
+            if (errcode === -101 || errcode === -102) {
+                // 需要邮箱验证码 / 邮箱码错误（密码错或异地登录均走此分支）
+                if (username) sessionStorage.setItem(SS_KEY_PENDING_USER, username);
+                showEmailCodeBox(msg);
+                if (errcode === -102) {
+                    layer.msg(msg, {icon: 5, time: 2000});
+                }
+                return;
+            }
+            // 其它失败（用户名不存在、token 错等）
+            showLoginTip(msg, true);
+            layer.msg(msg, {icon: 5, time: 2000});
+        });
+    });
+    </script>
+    {:hook('admin_login_form')}
+</body>
+
+</html>

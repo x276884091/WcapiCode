@@ -1,0 +1,142 @@
+{extend name="index_layout"/}
+{block name="main"}
+<div class="layui-row layui-col-space20">
+    <div class="layui-col-sm12">
+        <div class="layui-card">
+            <div class="layui-card-body" style="padding-top:10px;">
+                <div class="layui-tab layui-tab-brief" lay-filter="logTab">
+                    <ul class="layui-tab-title">
+                        <li class="layui-this" lay-id="setup">个人资料</li>
+                        <li lay-id="login">登陆日志</li>
+                        <li lay-id="op">操作日志</li>
+                    </ul>
+                    <div class="layui-tab-content">
+                        <div class="layui-tab-item layui-show">
+                            <div id="setupFrameWrap" style="margin:-10px -15px;"></div>
+                        </div>
+                        <div class="layui-tab-item">
+                            <table class="layui-hide" id="loginTable" lay-filter="loginTable"></table>
+                        </div>
+                        <div class="layui-tab-item">
+                            <table class="layui-hide" id="opTable" lay-filter="opTable"></table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable','yznForm','element'], function() {
+    var table   = layui.yznTable,
+        yznForm = layui.yznForm,
+        element = layui.element;
+
+    yznForm.listen();
+
+    // 登陆日志（懒加载）
+    var loginLoaded = false;
+    var renderLoginTable = function () {
+        if (loginLoaded) return;
+        loginLoaded = true;
+        table.render({
+            id: 'loginTable',
+            elem: '#loginTable',
+            toolbar: ['refresh'],
+            url: '{:url("loginlog")}',
+            search: [
+                { field: 'login_ip', title: '登录IP' },
+                { field: 'region',   title: '地区'   },
+            ],
+            cols: [
+                [
+                    { field: 'id',             title: 'ID',       width: 80, sort: true },
+                    { field: 'username',       title: '用户名',   width: 130 },
+                    { field: 'login_ip',       title: '登录IP',   width: 140 },
+                    { field: 'region',         title: '登录地区' },
+                    { field: 'network',        title: '网络',     width: 100 },
+                    { field: 'device',         title: '设备',     width: 80 },
+                    { field: 'os',             title: '操作系统', width: 130 },
+                    { field: 'browser',        title: '浏览器',   minWidth: 150 },
+                    { field: 'login_time_str', title: '登录时间', width: 180 }
+                ]
+            ],
+            page: {}
+        });
+    };
+
+    // 操作日志（懒加载）
+    var opLoaded = false;
+    var renderOpTable = function () {
+        if (opLoaded) return;
+        opLoaded = true;
+        table.render({
+            id: 'opTable',
+            elem: '#opTable',
+            toolbar: ['refresh'],
+            url: '{:url("index")}',
+            cols: [
+                [
+                    { field: 'id',          width: 80,  title: 'ID', sort: true },
+                    { field: 'info',        title: '提示' },
+                    { field: 'get',         title: '操作URL' },
+                    { field: 'create_time', width: 180, title: '时间', search: 'range' },
+                    { field: 'ip',          width: 120, title: 'IP' },
+                    { field: 'status',      width: 80,  title: '状态', align: 'center', templet: '<div>{{#  if(d.status){ }} <button class="layui-btn layui-btn layui-btn-xs">成功</button> {{#  } else { }} <button class="layui-btn layui-btn-danger layui-btn layui-btn-xs">失败</button> {{#  } }} </div>', selectList: { 0: '失败', 1: '成功' } }
+                ]
+            ],
+            page: {}
+        });
+    };
+
+    // tab 切换：按需加载
+    element.on('tab(logTab)', function (data) {
+        if (data.index === 1) {
+            renderLoginTable();
+        } else if (data.index === 2) {
+            renderOpTable();
+        }
+    });
+
+    // 默认 active 是「个人资料」，立即加载 setup iframe
+    renderSetupFrame();
+
+    // 个人资料：iframe 懒加载，避免初始就请求 setup
+    var setupLoaded = false;
+    function renderSetupFrame() {
+        if (setupLoaded) return;
+        setupLoaded = true;
+        var wrap = document.getElementById('setupFrameWrap');
+        var iframe = document.createElement('iframe');
+        iframe.src = "{:url('setup')}";
+        iframe.frameBorder = '0';
+        iframe.scrolling = 'no';
+        iframe.style.cssText = 'width:100%; height:0; display:block; border:0;';
+        wrap.appendChild(iframe);
+        // iframe 内容尺寸驱动高度，让父级（profile/index iframe）再撑开，由最外层 .iframe_box 滚动
+        function adjustSetup() {
+            try {
+                var doc = iframe.contentWindow && iframe.contentWindow.document;
+                if (!doc || !doc.body) return;
+                iframe.style.height = '0px';
+                var h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+                iframe.style.height = h + 'px';
+            } catch (e) {}
+        }
+        iframe.addEventListener('load', function () {
+            adjustSetup();
+            try {
+                var win = iframe.contentWindow;
+                if (win.ResizeObserver && win.document.body) {
+                    new win.ResizeObserver(adjustSetup).observe(win.document.body);
+                } else {
+                    setInterval(adjustSetup, 500);
+                }
+            } catch (e) {}
+        });
+    }
+});
+</script>
+{/block}

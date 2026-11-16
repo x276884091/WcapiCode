@@ -1,0 +1,20 @@
+<?php
+
+/**
+ * 内容管理系统，默认配置
+ */
+return array(
+    'web_site_status'    => 1,
+    'web_site_recycle'   => 0,
+    'autolinks'          => '百度|https://www.baidu.com/
+腾讯|https://www.qq.com/',
+    'web_site_baidupush' => 0,
+    'web_site_getwords'  => 0,
+    'site_name'          => '网程科技',
+    'site_title'         => '网程科技',
+    'site_keyword'       => '网程科技CMS,CMS,网程CMS,内容管理系统,CMS系统',
+    'site_description'   => 'Wccms(又名网程科技CMS)是基于最新TP5.1框架的CMS内容管理系统。是一款完全免费开源的项目，他将是您轻松建站的首选利器。框架易于功能扩展，代码维护，方便二次开发，帮助开发者简单高效降低二次开发成本，满足专注业务深度开发的需求。',
+    'site_cache_time'    => 3600,
+    'site_url_mode'      => 1,
+    'site_category_auth' => 0,
+);

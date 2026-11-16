@@ -1,0 +1,9 @@
+</div>
+<script type="text/javascript">
+//刷新验证码
+$("#verify").click(function() {
+    var verifyimg = $("#verify").attr("src");
+    $("#verify").attr("src", verifyimg.replace(/\?.*$/, '') + '?' + Math.random());
+});
+</script>
+{include file="../templates/overall/footer_j.html" /}

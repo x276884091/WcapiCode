@@ -1,0 +1,100 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-body">
+        <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:10px;">
+            <i class="layui-icon layui-icon-tips" style="color:#1E9FFF;"></i>
+            【一键清理】只删除「已撤销」的返佣订单，以及对应充值订单已全额退款或已删除的「已结算」订单；「待结算」与对应订单仍可退款的「已结算」返佣一律保留——退款时需据此扣回上级佣金。清理后用户中心「返佣记录」的累计已返佣统计同步减少，已发放的佣金不受影响。
+        </blockquote>
+        <div class="layui-tab layui-tab-brief">
+            <ul class="layui-tab-title">
+                <li class="layui-this">返佣订单列表</li>
+            </ul>
+			<!-- 搜索区 -->
+			<form class="layui-form" method="get" style="padding:10px 0 0;">
+				<input type="hidden" name="ymid" value="list" />
+				<div class="layui-form-item" style="margin-bottom:0;">
+					<div class="layui-inline">
+						<input type="text" placeholder="订单号" class="layui-input" name="cx_order_no" value="{$_GET['cx_order_no']}" style="width:240px;">
+					</div>
+					<button type="submit" class="layui-btn">搜索</button>
+				</div>
+			</form>
+			<!-- 表格内容区 -->
+            <div class="layui-tab-content">
+                <div class="layui-tab-item layui-show">
+                    <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="text/html" id="statusTpl">
+{{# if(d.status == 0){ }}
+<a class="layui-btn layui-btn-xs layui-btn-primary">待结算</a>
+{{# }}}
+{{# if(d.status == 1){ }}
+<a class="layui-btn layui-btn-xs layui-btn-normal">已结算</a>
+{{# }}}
+{{# if(d.status == 2){ }}
+<a class="layui-btn layui-btn-xs layui-btn-warm">已撤销</a>
+{{# }}}
+</script>
+{/block}
+
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+    var init = {
+        table_elem: '#currentTable',
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+		toolbar: ['refresh',
+			[{
+				text: '一键清理',
+				url: '{:url("rebate")}?ymid=truncate',
+				method: 'request',
+				// title 会被拼进 data-title="..."，禁止含双引号，否则按钮标签提前闭合、confirm 失效
+				title: '确定要清理已终态的返佣订单吗？清理后不可恢复，待结算与仍可退款订单的返佣会自动保留。',
+				icon: 'iconfont icon-trash',
+				class: 'layui-btn layui-btn-sm layui-btn-danger',
+				extend: 'data-table="currentTable" confirm',
+			}]
+		],
+        url: '{:url("rebate")}?ymid=list&cx_order_no={$_GET["cx_order_no"]}',
+        cols: [[
+			{ field: 'id', width: 80, title: 'ID' },
+			{ field: 'uid', width: 90, title: '用户UID' },
+			{ field: 'sj_uid', width: 90, title: '上级UID' },
+			{ field: 'order_no', minWidth: 230, title: '订单号',
+				templet: function(data){
+					return '<span style="color:#1e9fff;">' + data.order_no + '</span>';
+				}
+			},
+			{ field: 'recharge_amount', width: 110, title: '充值金额',
+				templet:function(data){
+					return parseFloat(data.recharge_amount).toFixed(3);
+				}
+			},
+			{ field: 'rebate_amount', width: 110, title: '返佣金额',
+				templet:function(data){
+					return '<span style="color:#f86738;font-weight:bold;">' + parseFloat(data.rebate_amount).toFixed(3) + '</span>';
+				}
+			},
+			{ field: 'create_time', width: 150, title: '创建时间', sort: true,
+				templet:function(data){
+					return layui.util.toDateString(data.create_time*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'status', width: 95, title: '状态', templet: '#statusTpl'}
+        ]],
+        page: {}
+    });
+});
+</script>
+{/block}

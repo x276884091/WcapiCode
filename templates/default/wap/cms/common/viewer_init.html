@@ -1,0 +1,19 @@
+<!-- 文章图片查看器 Viewer.js：支持滚轮缩放、双指缩放、ESC关闭 -->
+<link rel="stylesheet" href="__STATIC__/libs/viewerjs/viewer.min.css">
+<script src="__STATIC__/libs/viewerjs/viewer.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+	var neirong = document.querySelector('.neirong');
+	if(neirong){
+		new Viewer(neirong, {
+			url: 'src',
+			navbar: false,
+			title: false,
+			toolbar: true,
+			zoomable: true,
+			zoomOnTouch: true,
+			zoomRatio: 0.2
+		});
+	}
+});
+</script>

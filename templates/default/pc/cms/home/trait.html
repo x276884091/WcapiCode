@@ -1,0 +1,55 @@
+{include file="../templates/overall/header.html" /}
+{include file="common/header_ty" /}
+<style type="text/css">
+body {
+    background: #f6f6f6;
+}
+</style>
+	
+<div class="layui-panel" style="background-color: #eee;">
+<div class="layui-row">
+
+	<!--S 左侧栏目 -->
+	<div class="layui-col-md3" style="width: 19%">
+	<div class="content newsPage" style="background-color: #fafafa00;">
+	{include file="sider" /}
+	<!--E 左侧栏目 -->
+	</div>
+	</div>
+	
+	<!--S 右侧内容 -->
+	<div class="layui-col-md9" style="width: 81%">
+	<div class="content newsPage" style="background-color: #fff;">
+	<div class="content-right">
+		<!-- SEO: 页面主标题 -->
+		<h1 style="font-size:22px;font-weight:700;padding:12px 15px 6px;margin:0;color:#0f172a;">{$catname}</h1>
+		<ul class="list">
+			{php}
+				$lbpxff_sql = getCategory($catid,'lbpxff');
+				if ($lbpxff_sql){
+					$lbpxff =$lbpxff_sql;
+				}else{
+					$lbpxff ="id DESC";
+				}
+			{/php}
+			{yzn module="cms" action="lists" where="$where" catid="$catid" cache="3600" order="$lbpxff" num="8" page="$page" return="data"}
+			{volist name="data" id="vo" mod="4"}
+			<li class="item clearfix" style="height: 120px;">
+				<a title="{$vo.title}" >
+					<h3 style="padding: 0px 0 10px;">{$vo.title}</h3>
+					<div style="width: 100%" class="txt">{$vo.description|str_cut=###,100}</div>
+				</a>
+			</li>
+			{/volist}
+			{/yzn}
+		</ul>
+		{$pages|raw}
+	</div>
+	</div>
+	</div>
+	<!--E 右侧内容 -->
+</div>
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../templates/overall/footer_menu.html" /}

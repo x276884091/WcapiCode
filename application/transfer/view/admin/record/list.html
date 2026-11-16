@@ -1,0 +1,92 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="layui-tab layui-tab-brief">
+            <ul class="layui-tab-title">
+                <li class="{if !$_GET['type']}layui-this{/if}"><a href="record?ymid=list">全部</a></li>
+                <li class="{if $_GET['type']==1}layui-this{/if}"><a href="record?ymid=list&type=1">微信转账</a></li>
+                <li class="{if $_GET['type']==2}layui-this{/if}"><a href="record?ymid=list&type=2">支付宝转账</a></li>
+            </ul>
+
+            <div class="layui-tab-content">
+                <div class="layui-tab-item layui-show">
+                    <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/html" id="barTool">
+    <a data-open="{:url('record')}?ymid=add&id={{d.id}}" data-width="750" data-height="650" class="layui-btn layui-btn-xs" title="详情">详情</a>
+    <a href="{:url('record')}?ymid=dele&id={{d.id}}" class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+
+<script type="text/html" id="typeTpl">
+{{# if(d.type ==1){ }}
+    <a class="layui-btn layui-btn-xs layui-btn-warm">微信</a>
+{{# }else if(d.type ==2){ }}
+    <a class="layui-btn layui-btn-xs layui-btn-normal">支付宝</a>
+{{# }else{ }}
+    <a class="layui-btn layui-btn-xs layui-btn-primary">未知</a>
+{{# } }}
+</script>
+
+<script type="text/html" id="statusTpl">
+{{# if(d.status ==0){ }}
+    <a class="layui-btn layui-btn-xs layui-btn-disabled">待处理</a>
+{{# }else if(d.status ==1){ }}
+    <a class="layui-btn layui-btn-xs layui-btn-normal">成功</a>
+{{# }else if(d.status ==2){ }}
+    <a class="layui-btn layui-btn-xs layui-btn-danger">失败</a>
+{{# }else{ }}
+    <a class="layui-btn layui-btn-xs layui-btn-primary">未知</a>
+{{# } }}
+</script>
+
+{/block}
+
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('record')}?ymid=add",
+        delete_url: "{:url('record')}?ymid=del",
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh','delete'],
+        url: "{:url('record')}?ymid=list&type={$_GET['type']}",
+        cols: [[
+            { type: 'checkbox', fixed: 'left' },
+            { field: 'id', width: 80, title: 'ID' },
+            { field: 'out_biz_no', width: 200, title: '转账单号' },
+            { field: 'type', width: 90, title: '类型', templet: '#typeTpl' },
+            { field: 'amount', width: 100, title: '金额(元)' },
+            { field: 'account', width: 200, title: '收款账号' },
+            { field: 'real_name', width: 100, title: '收款人姓名' },
+            { field: 'status', width: 90, title: '状态', templet: '#statusTpl' },
+            { field: 'result_msg', title: '结果说明' },
+            { field: 'admin_name', width: 100, title: '操作人' },
+            { field: 'inputtime', width: 165, title: '转账时间', sort: true,
+                templet: function(data) {
+                    return layui.util.toDateString(data.inputtime * 1000, "yyyy-MM-dd HH:mm");
+                }
+            },
+            { fixed: 'right', width: 130, title: '操作', toolbar: '#barTool' }
+        ]],
+        page: {}
+    });
+});
+</script>
+{/block}
+
+{include file="../application/ymsq/view/admin/lb_wb.html" /}

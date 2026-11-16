@@ -1,0 +1,41 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">UID</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$data.id}" style="background-color: #f6f6f6" disabled="true">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">用户名</label>
+        <div class="layui-input-block">
+            <input type="text" name="username" lay-verify="required" autocomplete="off" placeholder="用户名" class="layui-input" value="{$data.username}" style="background-color: #f6f6f6" readonly="readonly">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">设置新密码</label>
+        <div class="layui-input-block">
+            <input type="password" name="password" autocomplete="off" placeholder="请输入新密码" class="layui-input">
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">不修改留空即可</div>
+    </div>
+    <input type="hidden" name="id" value="{$data.id}">
+	<input type="hidden" name="email" value="{$data.email}">
+	<input type="hidden" name="groupid" value="{$data.groupid}">
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

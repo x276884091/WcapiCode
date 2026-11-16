@@ -1,0 +1,65 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <input type="hidden" name="id" value="{$data.id}" />
+    <div class="layui-form-item">
+        <label class="layui-form-label">评论作者</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$data.author}" readonly style="background:#f0f0f0;color:#888;cursor:not-allowed;">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">作者邮箱</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$data.author_email}" readonly style="background:#f0f0f0;color:#888;cursor:not-allowed;">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">评论内容</label>
+        <div class="layui-input-block">
+            <textarea name="content" lay-verify="required" placeholder="评论内容" class="layui-textarea" style="min-height:100px;">{$data.content}</textarea>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">发布时间</label>
+        <div class="layui-input-block">
+            <input type="hidden" name="create_time" value="{$data.create_time}">
+            <input type="text" class="layui-input" value="{$data.create_time|date='Y-m-d H:i:s'}" readonly style="background:#f0f0f0;color:#666;cursor:not-allowed;">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">发布者IP</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$data.author_ip}" readonly style="background:#f0f0f0;color:#888;cursor:not-allowed;">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">原文章ID</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$data.comment_id}" readonly style="background:#f0f0f0;color:#888;cursor:not-allowed;">
+            <div class="layui-form-mid layui-word-aux">格式：c-{栏目id}-{文章id}</div>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">文章标题</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" value="{$data._article_title}" disabled style="background:#f5f5f5;color:#999;">
+            <div class="layui-form-mid layui-word-aux">只读，由原文章ID自动关联</div>
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit="">立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

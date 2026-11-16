@@ -1,0 +1,189 @@
+{include file="../templates/overall/header_menu.html" /}
+<link rel="stylesheet" type="text/css" href="__STATIC__/modules/member/css/style.css" />
+<style>
+.login-main .layui-elip {
+    margin-top: 5%;
+}
+</style>
+{if isMobile_overall()}
+<style>
+.login-main {
+    width: 95%;
+	padding-top: 1px;
+}
+.mydiv {
+    padding-top: 0%;
+}
+</style>
+{else}
+<style>
+.login-main {
+    width: 700px;
+	margin-top: 60px;
+}
+</style>
+{/if}
+<div id="">
+	<div class="login-main">
+		<div class="layui-elip">注册账号</div>
+		<form class="layui-form" action="{:url('register')}" autocomplete="off">
+			<!-- 防 Chrome 自动填充的隐藏诱饵字段 -->
+			<input type="text" name="_fake_user" style="display:none;" autocomplete="username">
+			<input type="password" name="_fake_pwd" style="display:none;" autocomplete="current-password">
+			{:token()}
+			{:hook('register_input')}
+			<div class="layui-form-item" style="display:none;">
+				<label class="layui-form-label">登陆账号</label>
+				<div class="layui-input-block">
+					<input type="text" name="username" autocomplete="off" class="layui-input" readonly>
+				</div>
+			</div>
+			<div class="layui-form-item">
+				<label class="layui-form-label">电子邮箱</label>
+				<div class="layui-input-block">
+					<input type="text" name="email" lay-verify="email|required" autocomplete="off" placeholder="如：phpwc@qq.com" class="layui-input">
+				</div>
+			</div>
+			{eq name="Member_config.register_email_verify" value="1"}
+			<div class="layui-form-item">
+				<label class="layui-form-label">邮箱验证码</label>
+				<div class="layui-input-block">
+					<input type="tel" name="captcha_email" required="" lay-verify="required" autocomplete="off" placeholder="请输入邮箱收到的6位数字验证码" class="layui-input" style="width:calc(100% - 120px);display:inline-block;vertical-align:middle;">
+					<button style="margin-top: 5px;" class="layui-btn btn-captcha" type="button" data-event="register" data-type="email" data-url="{:url('api/ems/send')}">获取验证码</button>
+				</div>
+			</div>
+			{/eq}
+			{eq name="Member_config.remove_nickname" value="0"}
+			<div class="layui-form-item">
+				<label class="layui-form-label">昵称</label>
+				<div class="layui-input-block">
+					<input type="text" name="nickname" lay-verify="required" autocomplete="off" placeholder="随意填写，支持中文、字母组合" class="layui-input">
+				</div>
+			</div>
+			{/eq}
+			<div class="layui-form-item">
+				<label class="layui-form-label">密码</label>
+				<div class="layui-input-block" style="position:relative;">
+					<input id="reg_password" type="password" name="password" lay-verify="required" autocomplete="off" placeholder="设置您的登陆密码，支持大小写字母、数字组合" class="layui-input" style="padding-right:38px;" readonly onfocus="this.removeAttribute('readonly')">
+					<i class="fa fa-eye toggle-pwd" data-target="#reg_password" title="显示/隐藏密码" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#999;font-size:16px;"></i>
+				</div>
+			</div>
+			{eq name="Member_config.password_confirm" value="1"}
+			<div class="layui-form-item">
+				<label class="layui-form-label">确认密码</label>
+				<div class="layui-input-block" style="position:relative;">
+					<input id="reg_password_confirm" type="password" name="password_confirm" lay-verify="required" autocomplete="off" placeholder="请再次输入登录密码" class="layui-input" style="padding-right:38px;" readonly onfocus="this.removeAttribute('readonly')">
+					<i class="fa fa-eye toggle-pwd" data-target="#reg_password_confirm" title="显示/隐藏密码" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#999;font-size:16px;"></i>
+				</div>
+			</div>
+			{/eq}
+			{eq name="Member_config.zcyzm" value="1"}
+			<div class="layui-form-item">
+				<label class="layui-form-label">人机验证</label>
+				<div class="layui-input-block">
+					<input type="hidden" name="verify" value="">
+					<div id="ajcaptcha-container-reg"></div>
+				</div>
+			</div>
+			{/eq}
+			<div class="layui-form-item">
+				<label class="layui-form-label"></label>
+				<div class="layui-input-inline login-btn">
+					<button class="layui-btn" lay-submit>立即注册</button>
+				</div>
+			</div>
+			<div class="layui-form-item">
+			<div class="layui-trans layui-form-item lay-user-login-other">
+				{:hook('sync_login')}
+				<a href="{:url('login')}" class="lay-user-jump-change lay-link">用已有帐号登入</a>
+			</div>
+			</div>
+		</form>
+	</div>
+	<div class="login-main" style="margin-top: 10px;padding: 10px;text-align: center;">
+		商户QQ群：<a style="color: #009688;" href="{:config('web_site_qunurl')}" target="_blank">{:config('web_site_qqqun')}</a>（加群验证：{:config('web_site_jc')}）。
+	</div>
+</div>
+{include file="layui" /}
+<script type="text/javascript">
+layui.use(['form', 'layer','yznForm'], function() {
+	var form = layui.form,
+		$ = layui.jquery,
+		layer = layui.layer,
+		yznForm = layui.yznForm;
+
+		// 小眼睛：切换密码框 明文/密文
+		$(document).off('click.tgpwd', '.toggle-pwd').on('click.tgpwd', '.toggle-pwd', function() {
+			var $i = $(this);
+			var $tgt = $($i.data('target'));
+			if ($tgt.attr('type') === 'password') {
+				$tgt.attr('type', 'text');
+				$i.removeClass('fa-eye').addClass('fa-eye-slash');
+			} else {
+				$tgt.attr('type', 'password');
+				$i.removeClass('fa-eye-slash').addClass('fa-eye');
+			}
+		});
+
+		// 内联发送邮箱验证码
+		$(document).off('click.regcap', '.btn-captcha').on('click.regcap', '.btn-captcha', function() {
+			var that = this;
+			var type = $(that).data('type') || 'email';
+			var val  = $("input[name='" + type + "']").val();
+			if (!val) {
+				layer.msg('请先填写邮箱', {icon: 2});
+				return false;
+			}
+			var data = { event: $(that).data('event') };
+			data[type] = val;
+			$(that).attr('disabled', true).text('发送中...');
+			$.post($(that).data('url'), data, function(res) {
+				if (res.code == 1) {
+					var seconds = 120;
+					var si = setInterval(function() {
+						seconds--;
+						if (seconds <= 0) {
+							clearInterval(si);
+							$(that).removeClass('layui-btn-disabled').text('获取验证码').attr('disabled', false);
+						} else {
+							$(that).addClass('layui-btn-disabled').text(seconds + '秒后可发送');
+						}
+					}, 1000);
+					layer.msg(res.msg || '验证码已发送', {icon: 1});
+				} else {
+					$(that).removeClass('layui-btn-disabled').text('获取验证码').attr('disabled', false);
+					layer.msg(res.msg, {icon: 2});
+				}
+			});
+			return false;
+		});
+
+		yznForm.listen('', function (res) {
+			layer.msg(res.msg, {
+				offset: '15px',
+				icon: 1,
+				time: 1000
+			}, function() {
+				window.location.href = res.url;
+			});
+			return false;
+		}, function (res) {
+			// 表单提交失败，重置滑块验证码让用户重新滑动
+			if (typeof AjCaptcha !== 'undefined') AjCaptcha.reset();
+		});
+});
+// 初始化 AJ-Captcha 滑动验证
+if (typeof AjCaptcha !== 'undefined' && document.getElementById('ajcaptcha-container-reg')) {
+	AjCaptcha.init({
+		el: '#ajcaptcha-container-reg',
+		getUrl: '{:url("addons/ajcaptcha/get")}',
+		checkUrl: '{:url("addons/ajcaptcha/check")}',
+		inputName: 'verify',
+		onSuccess: function(token) { $('input[name="verify"]').val(token); },
+		onFail: function() { $('input[name="verify"]').val(''); }
+	});
+}
+</script>
+	
+<div class="layui-tab-content"></div>
+{include file="../templates/overall/footer_menu.html" /}

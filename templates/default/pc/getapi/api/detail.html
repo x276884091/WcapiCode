@@ -1,0 +1,605 @@
+{include file="../templates/overall/header_menu.html" /}
+<link rel="stylesheet" href="__STATIC__/cssjs/getapi_api_detail.css?v=20261107c">
+{if $product.content}
+<link rel="stylesheet" href="__STATIC__/addons/editormd/css/editormd.preview.min.css">
+<link rel="stylesheet" href="__STATIC__/addons/editormd/editormd.replenish.css?v=20260921">
+{/if}
+<div class="doc-wrap">
+    <!-- 接口头部 -->
+    <div class="doc-header">
+        <div class="doc-icon">
+            {if $product.icon}{if condition="strpos($product['icon'], 'fa-') === 0"}<i class="fa {$product.icon}"></i>{else/}<img src="{$product.icon|get_file_path}" alt="{$product.name}">{/if}{else/}<i class="fa fa-plug"></i>{/if}
+        </div>
+        <div class="doc-info">
+            <h1 class="doc-name">{$product.name}</h1>
+            <div class="doc-meta">
+                <span>接口标识: <code>{$product.jk_mark}</code></span>
+                <span>价格: {$priceYuan}</span>
+                {if $product.is_async}<span><span class="layui-badge layui-bg-orange">异步响应</span></span>{else/}<span><span class="layui-badge layui-bg-blue">同步响应</span></span>{/if}
+                {if $product.price == 0 && $product.price_mode != 'per_upstream_cost'}<span><span class="layui-badge layui-bg-green">免费</span></span>{/if}
+                {if $product.is_hot}<span><span class="layui-badge">热门</span></span>{/if}
+            </div>
+        </div>
+        <div class="doc-actions">
+            {if $isLogin}
+            <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="favBtn">
+                <i class="fa {if $isFavorited}fa-star{else/}fa-star-o{/if}" style="color:#FFB800;"></i> {if $isFavorited}已收藏{else/}收藏{/if}
+            </button>
+            {if $isSubscribed}
+            <button type="button" class="layui-btn layui-btn-normal layui-btn-sm layui-btn-disabled" disabled><i class="fa fa-check"></i> 已添加</button>
+            {else/}
+            <button type="button" class="layui-btn layui-btn-normal layui-btn-sm" id="addAppBtn"><i class="fa fa-plus"></i> 添加接口</button>
+            {/if}
+            {else/}
+            <a href="/member/index/login" class="layui-btn layui-btn-primary layui-btn-sm">登录后收藏/添加</a>
+            {/if}
+        </div>
+    </div>
+
+    <!-- 关联接口（仅当接口组有数据时展示） -->
+    {if !empty($groupProducts)}
+    <div class="doc-section" style="margin:16px 0;">
+        <div class="doc-section-head" style="font-size:15px;"><i class="fa fa-link" style="color:#1E9FFF;margin-right:6px;"></i>关联接口</div>
+        <div class="doc-section-body" style="padding:12px 16px;">
+            <div style="display:flex;flex-wrap:wrap;gap:12px;">
+                {volist name="groupProducts" id="gp"}
+                <a href="/docs/api/{$gp.jk_mark}#intro" style="display:block;flex:1;min-width:220px;max-width:400px;padding:14px 18px;border:1px solid #e6e6e6;border-radius:6px;text-decoration:none;color:#333;transition:all 0.2s;" onmouseover="this.style.borderColor='#1E9FFF';this.style.boxShadow='0 2px 8px rgba(30,159,255,0.12)'" onmouseout="this.style.borderColor='#e6e6e6';this.style.boxShadow='none'">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="width:36px;height:36px;border-radius:6px;background:#f0f7ff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            {if $gp.icon}{if condition="strpos($gp['icon'], 'fa-') === 0"}<i class="fa {$gp.icon}" style="color:#1E9FFF;font-size:16px;"></i>{else/}<img src="{$gp.icon|get_file_path}" style="width:24px;height:24px;">{/if}{else/}<i class="fa fa-plug" style="color:#1E9FFF;font-size:16px;"></i>{/if}
+                        </div>
+                        <div>
+                            <div style="font-weight:bold;font-size:14px;color:#333;">{$gp.name}</div>
+                            <div style="font-size:12px;color:#999;margin-top:2px;"><code>{$gp.jk_mark}</code></div>
+                        </div>
+                    </div>
+                    {if $gp.description}<div style="font-size:12px;color:#888;margin-top:8px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">{$gp.description}</div>{/if}
+                </a>
+                {/volist}
+            </div>
+        </div>
+    </div>
+    {/if}
+
+    <!-- 主选项卡 -->
+    <div class="layui-tab layui-tab-brief" lay-filter="docDemoTabBrief">
+        <ul class="layui-tab-title" id="docTabTitles">
+            <li class="layui-this"><a href="#intro" style="color:inherit;text-decoration:none;">接口介绍</a></li>
+            <li><a href="#doc" style="color:inherit;text-decoration:none;">接口文档</a></li>
+            <li><a href="#test" style="color:inherit;text-decoration:none;">在线测试</a></li>
+        </ul>
+        <div class="layui-tab-content">
+
+            <!-- ========== Tab1: 接口介绍 ========== -->
+            <div class="layui-tab-item layui-show">
+                {if $product.description}
+                <div class="doc-section">
+                    <div class="doc-section-head">接口简介</div>
+                    <div class="doc-section-body" style="color:#666;line-height:1.8;">{$product.description}</div>
+                </div>
+                {/if}
+                {if $product.price_mode == 'per_upstream_cost' && $priceRules}
+                <div class="doc-section">
+                    <div class="doc-section-head">计费规则</div>
+                    <div class="doc-section-body">
+                        <table class="doc-table">
+                            <thead><tr><th>计费项</th><th>单价</th></tr></thead>
+                            <tbody>
+                            {volist name="priceRules" id="pr"}
+                                <tr><td>{$pr.label}</td><td>{$pr.text}</td></tr>
+                            {/volist}
+                            </tbody>
+                        </table>
+                        <div style="color:#999;font-size:12px;margin-top:8px;">
+                            <p>实际费用 = 模型用量 × 对应档位单价，扣费完成后可通过【用户中心】-【开发者中心】-【AI账单明细】查看扣费明细。</p>
+                            <p>{if $minPoint > 0}调用本接口需账户点数不低于 {$minPoint} 元（若点数不足请先充值）。{/if}</p>
+                        </div>
+                    </div>
+                </div>
+                {/if}
+                {if $product.content}
+                <div class="doc-section">
+                    <div class="doc-section-head">接口介绍</div>
+                    <div class="doc-section-body doc-content-body">
+                        <div id="content-view" class="md-view" style="padding:10px 0;"><textarea style="display:none;">{$product.content|raw}</textarea></div>
+                    </div>
+                </div>
+                {/if}
+                <!-- 常见问题（faq_json，与文章详情页同源同口径） -->
+                {if !empty($faq_list)}
+                <div class="doc-section">
+                    <div class="doc-section-head">常见问题</div>
+                    <div class="doc-section-body">
+                        {volist name="faq_list" id="faq"}
+                        <div class="doc-faq-item">
+                            <div class="doc-faq-q">问：{$faq.q|htmlspecialchars}</div>
+                            <div class="doc-faq-a">答：{$faq.a|htmlspecialchars}</div>
+                        </div>
+                        {/volist}
+                    </div>
+                </div>
+                {/if}
+                <!-- 标签（tags，点击跳搜索页） -->
+                {if !empty($tag_list)}
+                <div class="doc-section">
+                    <div class="doc-section-head">标签</div>
+                    <div class="doc-section-body">
+                        <div class="doc-tags">
+                            {volist name="tag_list" id="tag"}
+                            <a class="doc-tag" href="/tag/{$tag|urlencode}">{$tag|htmlspecialchars}</a>
+                            {/volist}
+                        </div>
+                    </div>
+                </div>
+                {/if}
+                {if !$product.description && !$product.content && empty($faq_list) && empty($tag_list)}
+                <div style="text-align:center;color:#999;padding:60px 0;">暂无接口介绍</div>
+                {/if}
+            </div>
+
+            <!-- ========== Tab2: 接口文档 ========== -->
+            <div class="layui-tab-item">
+                <!-- 接口基本信息 -->
+                <div class="api-info-bar">
+                    <div>
+                        <span class="api-label">接口地址：</span>
+                        <code class="api-value">https://{$domain}/api/{$product.jk_mark}</code>
+                        <a href="javascript:;" onclick="navigator.clipboard.writeText('https://{$domain}/api/{$product.jk_mark}').then(function(){layer.msg('已复制')});" style="color:#1E9FFF;margin-left:6px;font-size:12px;"><i class="fa fa-copy"></i></a>
+                    </div>
+                    <div>
+                        <span class="api-label">请求方式：</span>
+                        <span class="api-method">POST</span>
+                    </div>
+                </div>
+
+                <!-- 请求参数 + JSON示例 -->
+                <div class="doc-section">
+                    <div class="doc-section-head">业务请求参数</div>
+                    <div class="doc-section-body">
+                        {if isset($doc.params) && !empty($doc.params)}
+                        <table class="doc-table">
+                            <thead>
+                                <tr><th style="width:260px;">参数名</th><th style="width:95px;">类型</th><th style="width:80px;">必填</th><th style="width:120px;">默认值</th><th>说明</th></tr>
+                            </thead>
+                            <tbody>
+                                {volist name="doc.params" id="p"}
+                                {if isset($p.children) && !empty($p.children)}
+                                <tr>
+                                    <td><code>{$p.name}</code><span class="param-toggle" onclick="toggleParamGroup(this,'param_{$p.name}')">−</span></td>
+                                    <td>{$p.type|default='string'}</td>
+                                    <td>{if isset($p.required) && $p.required && $p.required != 2}<span style="color:#FF5722;">必填</span>{elseif isset($p.required) && $p.required == 2/}<span style="color:#FF9800;">条件</span>{else/}选填{/if}</td>
+                                    <td>{if isset($p['default']) && $p['default'] !== ''}<code>{$p.default}</code>{else/}<span style="color:#ccc;">-</span>{/if}</td>
+                                    <td>{$p.desc|default=''}</td>
+                                </tr>
+                                {volist name="$p.children" id="c"}
+                                <tr class="param-child param-child-param_{$p.name} param-grandchild">
+                                    <td><code>{$c.name}</code></td>
+                                    <td>{$c.type|default='string'}</td>
+                                    <td>{if isset($c.required) && $c.required && $c.required != 2}<span style="color:#FF5722;">必填</span>{elseif isset($c.required) && $c.required == 2/}<span style="color:#FF9800;">条件</span>{else/}选填{/if}</td>
+                                    <td>{if isset($c['default']) && $c['default'] !== ''}<code>{$c.default}</code>{else/}<span style="color:#ccc;">-</span>{/if}</td>
+                                    <td>{$c.desc|default=''}</td>
+                                </tr>
+                                {/volist}
+                                {else/}
+                                <tr>
+                                    <td><code>{$p.name}</code></td>
+                                    <td>{$p.type|default='string'}</td>
+                                    <td>{if isset($p.required) && $p.required && $p.required != 2}<span style="color:#FF5722;">必填</span>{elseif isset($p.required) && $p.required == 2/}<span style="color:#FF9800;">条件</span>{else/}选填{/if}</td>
+                                    <td>{if isset($p['default']) && $p['default'] !== ''}<code>{$p.default}</code>{else/}<span style="color:#ccc;">-</span>{/if}</td>
+                                    <td>{$p.desc|default=''}</td>
+                                </tr>
+                                {/if}
+                                {/volist}
+                            </tbody>
+                        </table>
+                        {/if}
+                        <div style="margin-top:12px;">
+                            <a href="/doc?page=get_key" target="_blank" class="layui-btn layui-btn-sm layui-btn-primary" style="border-color:#1E9FFF;color:#1E9FFF;"><i class="fa fa-book"></i> 快速接入指南</a>
+                            <a href="/doc?page=api_bearer" target="_blank" class="layui-btn layui-btn-sm layui-btn-primary" style="border-color:#1E9FFF;color:#1E9FFF;"><i class="fa fa-code"></i> 查看调用示例</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 返回字段 + JSON示例 -->
+                <div class="doc-section">
+                    <div class="doc-section-head">响应参数</div>
+                    <div class="doc-section-body">
+                        {if isset($doc.returns) && !empty($doc.returns)}
+                        <table class="doc-table" style="margin-bottom:16px;">
+                            <thead>
+                                <tr><th style="width:260px;">字段名</th><th style="width:95px;">类型</th><th>说明</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr style="background:#fafafa;"><td><code>code</code></td><td>int</td><td>状态码，0=成功</td></tr>
+                                <tr style="background:#fafafa;"><td><code>desc</code></td><td>string</td><td>状态描述</td></tr>
+                                <tr style="background:#fafafa;"><td><code>data</code><span class="param-toggle" onclick="toggleParamGroup(this,'data')">−</span></td><td>object</td><td>业务数据（成功时返回）</td></tr>
+                                {volist name="doc.returns" id="r"}
+                                {if isset($r.children) && !empty($r.children)}
+                                <tr class="param-child param-child-data">
+                                    <td><code>{$r.name}</code><span class="param-toggle" onclick="toggleParamGroup(this,'ret_{$r.name}')">−</span></td>
+                                    <td>{$r.type|default='string'}</td>
+                                    <td>{$r.desc|default=''}</td>
+                                </tr>
+                                {volist name="$r.children" id="c"}
+                                <tr class="param-child param-child-ret_{$r.name} param-grandchild">
+                                    <td><code>{$c.name}</code></td>
+                                    <td>{$c.type|default='string'}</td>
+                                    <td>{$c.desc|default=''}</td>
+                                </tr>
+                                {/volist}
+                                {else/}
+                                <tr class="param-child param-child-data">
+                                    <td><code>{$r.name}</code></td>
+                                    <td>{$r.type|default='string'}</td>
+                                    <td>{$r.desc|default=''}</td>
+                                </tr>
+                                {/if}
+                                {/volist}
+                                <tr style="background:#fafafa;"><td><code>request_id</code></td><td>string</td><td>请求追踪ID</td></tr>
+                            </tbody>
+                        </table>
+                        {/if}
+                        <div style="font-weight:bold;color:#333;margin-bottom:8px;">JSON 示例：</div>
+                        <div style="font-weight:bold;color:#67c23a;margin-bottom:8px;">调用成功：</div>
+                        <pre class="doc-code" data-code-type="json" style="margin-bottom:12px;">{$successJson|raw}</pre>
+                        <div style="font-weight:bold;color:#FF5722;margin-bottom:8px;margin-top:12px;">调用失败：</div>
+                        <pre class="doc-code" data-code-type="json">{literal}{{/literal}
+  "code": 999,
+  "desc": "错误描述",
+  "request_id": "abc123..."
+{literal}}{/literal}</pre>
+                    </div>
+                </div>
+
+                {if isset($doc.async_returns) && !empty($doc.async_returns)}
+                <!-- 异步响应字段（调用 taskresult 返回） -->
+                <div class="doc-section">
+                    <div class="doc-section-head">异步响应字段（调用 taskresult 返回）</div>
+                    <div class="doc-section-body">
+                        <div style="color:#666;margin-bottom:10px;font-size:13px;">本接口为异步任务类：提交后立即返回 task_id，需再调用 <a href="/docs/api/taskresult#doc" target="_blank" rel="noopener" style="color:#1E9FFF;"><strong>taskresult</strong></a>（传 task_id 或 serialnumber）查询结果，返回字段如下。</div>
+                        <table class="doc-table" style="margin-bottom:16px;">
+                            <thead>
+                                <tr><th style="width:260px;">字段名</th><th style="width:95px;">类型</th><th>说明</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr style="background:#fafafa;"><td><code>code</code></td><td>int</td><td>状态码，0=成功</td></tr>
+                                <tr style="background:#fafafa;"><td><code>desc</code></td><td>string</td><td>状态描述</td></tr>
+                                <tr style="background:#fafafa;"><td><code>data</code><span class="param-toggle" onclick="toggleParamGroup(this,'adata')">−</span></td><td>object</td><td>任务结果数据</td></tr>
+                                {volist name="doc.async_returns" id="ar"}
+                                {if isset($ar.children) && !empty($ar.children)}
+                                <tr class="param-child param-child-adata">
+                                    <td><code>{$ar.name}</code><span class="param-toggle" onclick="toggleParamGroup(this,'aret_{$ar.name}')">−</span></td>
+                                    <td>{$ar.type|default='string'}</td>
+                                    <td>{$ar.desc|default=''}</td>
+                                </tr>
+                                {volist name="$ar.children" id="ac"}
+                                <tr class="param-child param-child-aret_{$ar.name} param-grandchild">
+                                    <td><code>{$ac.name}</code></td>
+                                    <td>{$ac.type|default='string'}</td>
+                                    <td>{$ac.desc|default=''}</td>
+                                </tr>
+                                {/volist}
+                                {else/}
+                                <tr class="param-child param-child-adata">
+                                    <td><code>{$ar.name}</code></td>
+                                    <td>{$ar.type|default='string'}</td>
+                                    <td>{$ar.desc|default=''}</td>
+                                </tr>
+                                {/if}
+                                {/volist}
+                                <tr style="background:#fafafa;"><td><code>request_id</code></td><td>string</td><td>请求追踪ID</td></tr>
+                            </tbody>
+                        </table>
+                        <div style="font-weight:bold;color:#333;margin-bottom:8px;">taskresult 响应 JSON 示例：</div>
+                        <pre class="doc-code" data-code-type="json">{$asyncExampleJson|raw}</pre>
+                    </div>
+                </div>
+                {/if}
+
+
+
+            </div>
+
+            <!-- ========== Tab3: 在线测试 ========== -->
+            <div class="layui-tab-item">
+                {if $isLogin}
+                {if !$isSubscribed}
+                <div style="text-align:center;padding:40px 0;">
+                    <div style="color:#e6a23c;font-size:15px;margin-bottom:15px;"><i class="fa fa-exclamation-triangle"></i> 您尚未添加此接口</div>
+                    <button type="button" class="layui-btn layui-btn-normal" id="addAppBtn2"><i class="fa fa-plus"></i> 立即添加</button>
+                </div>
+                {else/}
+                <form class="layui-form" id="testForm">
+                    {if isset($doc.params) && !empty($doc.params)}
+                    {volist name="doc.params" id="p"}
+                    <div class="layui-form-item">
+                        <label class="layui-form-label" style="width:120px;">{$p.name}</label>
+                        <div class="layui-input-block" style="margin-left:150px;">
+                            <input type="text" name="test_{$p.name}" autocomplete="off" placeholder="{if isset($p['default']) && $p['default'] !== ''}默认值: {$p.default} | {/if}{$p.desc|default=''}" class="layui-input" value="{if isset($p['default'])}{$p.default}{/if}">
+                        </div>
+                    </div>
+                    {/volist}
+                    {/if}
+                    <div class="layui-form-item">
+                        <div class="layui-input-block" style="margin-left:150px;">
+                            <button type="button" class="layui-btn" id="testBtn">发起测试</button>
+                            <span style="color:#FF5722;font-size:12px;margin-left:10px;">注意：在线测试会真实扣点</span>
+                        </div>
+                    </div>
+                </form>
+                <div class="doc-test-result" id="testResult" style="display:none;">
+                    <div style="font-weight:bold;margin-bottom:8px;">返回结果：</div>
+                    <pre id="testResultText"></pre>
+                </div>
+                {/if}
+                {else/}
+                <div style="text-align:center;color:#999;padding:40px 0;">请先 <a href="/member/index/login" style="color:#1E9FFF;">登录</a> 后使用在线测试</div>
+                {/if}
+            </div>
+
+        </div>
+    </div>
+</div>
+{include file="../templates/overall/footer_menu.html" /}
+{if $product.content}
+<script src="__STATIC__/addons/editormd/lib/marked.min.js"></script>
+<script src="__STATIC__/addons/editormd/lib/prettify.min.js"></script>
+<script src="__STATIC__/addons/editormd/lib/raphael.min.js"></script>
+<script src="__STATIC__/addons/editormd/lib/underscore.min.js"></script>
+<script src="__STATIC__/addons/editormd/lib/sequence-diagram.min.js"></script>
+<script src="__STATIC__/addons/editormd/lib/flowchart.min.js"></script>
+<script src="__STATIC__/addons/editormd/lib/jquery.flowchart.min.js"></script>
+<script src="__STATIC__/addons/editormd/lib/jquery.flowchart.min.js"></script>
+<script src="__STATIC__/addons/editormd/editormd.min.js"></script>
+<script>
+$(function(){
+    if (document.getElementById('content-view')) {
+        editormd.markdownToHTML('content-view', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true, flowChart: true, sequenceDiagram: true});
+    }
+    // 强制下载附件（而不是在浏览器中打开）
+    $(document).on('click', 'a#download', function(e) {
+        e.preventDefault();
+        var url = $(this).attr('href');
+        var filename = $(this).attr('download') || url.split('/').pop() || 'download';
+        fetch(url)
+            .then(function(response) { return response.blob(); })
+            .then(function(blob) {
+                var blobUrl = window.URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(blobUrl);
+            })
+            .catch(function(err) {
+                console.error('下载失败:', err);
+                window.location.href = url;
+            });
+    });
+});
+</script>
+{/if}
+{block name="script"}
+<script>
+layui.use(['element', 'layer'], function(){
+    var $ = layui.$, layer = layui.layer, element = layui.element;
+
+    // 根据 URL hash 自动切换选项卡
+    var hash = location.hash;
+    var tabMap = {'#intro': 0, '#doc': 1, '#test': 2};
+    var hashList = ['#intro', '#doc', '#test'];
+    if (tabMap[hash] !== undefined) {
+        var $titles = $('[lay-filter="docDemoTabBrief"] > .layui-tab-title > li');
+        if ($titles.length > tabMap[hash]) {
+            $titles.eq(tabMap[hash]).trigger('click');
+        }
+    }
+
+    // 切换选项卡时同步更新 URL hash
+    element.on('tab(docDemoTabBrief)', function(data){
+        var h = hashList[data.index];
+        if (h && location.hash !== h) {
+            history.replaceState(null, '', h);
+        }
+    });
+
+    // 收藏/取消收藏
+    $('#favBtn').on('click', function(){
+        var btn = $(this);
+        $.post('/docs/api/favorite', {product_id: '{$product.id}'}, function(res){
+            layer.msg(res.msg);
+            if(res.code == 1 && res.data){
+                var f = res.data.favorited;
+                btn.find('i').attr('class', 'fa ' + (f ? 'fa-star' : 'fa-star-o'));
+                btn.contents().last()[0].textContent = ' ' + (f ? '已收藏' : '收藏');
+            }
+        }, 'json');
+    });
+
+    // 添加接口（头部按钮 + 在线测试Tab内按钮共用逻辑）
+    function doSubscribe() {
+        layer.confirm('确认添加「{$product.name}」接口？添加后立即生效。', {icon: 3, title: '添加接口',  btn: ['确认添加', '取消']}, function(idx){
+            layer.close(idx);
+            $.post('/getapi/console/subscribe', {product_id: '{$product.id}'}, function(res){
+                if(res.code == 1){
+                    layer.msg(res.msg || '添加成功，接口已立即生效，如需删除可在用户中心删除');
+                    setTimeout(function(){ location.reload(); }, 1200);
+                }else{
+                    layer.msg(res.msg || '操作失败');
+                }
+            }, 'json').fail(function(){
+                layer.msg('网络异常，请稍后重试');
+            });
+        });
+    }
+    $('#addAppBtn').on('click', doSubscribe);
+    $('#addAppBtn2').on('click', doSubscribe);
+
+    // JSON 语法高亮
+    function syntaxHighlight(json) {
+        json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return json.replace(/("(\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
+            var cls = 'json-number';
+            if (/^"/.test(match)) {
+                if (/:$/.test(match)) {
+                    cls = 'json-key';
+                    match = match.replace(/:$/, '') + ':';
+                } else {
+                    cls = 'json-string';
+                }
+            } else if (/true|false/.test(match)) {
+                cls = 'json-boolean';
+            } else if (/null/.test(match)) {
+                cls = 'json-null';
+            }
+            return '<span class="' + cls + '">' + match + '</span>';
+        });
+    }
+
+    // PHP 语法高亮
+    function highlightPhp(code) {
+        code = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        var phKeywords = new Set(['use','namespace','class','function','return','if','else','elseif','foreach','for','while','new','public','private','protected','static','abstract','extends','implements','array','echo','print','true','false','null','const','var','throw','try','catch','finally','switch','case','break','continue','default','do','as']);
+        var result = '', i = 0, len = code.length;
+        while (i < len) {
+            // 单行注释
+            if (code[i] === '/' && code[i+1] === '/') {
+                var end = code.indexOf('\n', i);
+                if (end === -1) end = len;
+                result += '<span class="json-comment">' + code.substring(i, end) + '</span>';
+                i = end; continue;
+            }
+            // 多行注释
+            if (code[i] === '/' && code[i+1] === '*') {
+                var end = code.indexOf('*/', i + 2);
+                if (end === -1) end = len; else end += 2;
+                result += '<span class="json-comment">' + code.substring(i, end) + '</span>';
+                i = end; continue;
+            }
+            // 字符串（单引号/双引号）
+            if (code[i] === '\'' || code[i] === '"') {
+                var q = code[i], j = i + 1;
+                while (j < len && code[j] !== q) { if (code[j] === '\\') j++; j++; }
+                result += '<span class="json-string">' + code.substring(i, Math.min(j + 1, len)) + '</span>';
+                i = j + 1; continue;
+            }
+            // 变量 $xxx
+            if (code[i] === '$') {
+                var j = i + 1;
+                while (j < len && /[a-zA-Z0-9_]/.test(code[j])) j++;
+                result += '<span class="php-var">' + code.substring(i, j) + '</span>';
+                i = j; continue;
+            }
+            // 数字
+            if (/\d/.test(code[i]) && (i === 0 || !/[a-zA-Z_$]/.test(code[i-1]))) {
+                var j = i;
+                while (j < len && /[0-9.]/.test(code[j])) j++;
+                result += '<span class="json-number">' + code.substring(i, j) + '</span>';
+                i = j; continue;
+            }
+            // 关键字/标识符
+            if (/[a-zA-Z_]/.test(code[i])) {
+                var j = i;
+                while (j < len && /[a-zA-Z0-9_]/.test(code[j])) j++;
+                var word = code.substring(i, j);
+                if (phKeywords.has(word.toLowerCase())) {
+                    result += '<span class="php-keyword">' + word + '</span>';
+                } else {
+                    result += word;
+                }
+                i = j; continue;
+            }
+            result += code[i]; i++;
+        }
+        return result;
+    }
+
+    // Bash / cURL 语法高亮
+    function highlightBash(code) {
+        code = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        // 注释行
+        code = code.replace(/^(#.*)$/gm, '<span class="json-comment">$1</span>');
+        // 字符串
+        code = code.replace(/'([^']*)'/g, '<span class="json-string">\'$1\'</span>');
+        code = code.replace(/"([^"]*)"/g, '<span class="json-string">"$1"</span>');
+        // 命令行参数 (--xxx, -X)
+        code = code.replace(/\s(-{1,2}[a-zA-Z_-]+)/g, ' <span class="php-keyword">$1</span>');
+        // curl 命令
+        code = code.replace(/\b(curl)\b/g, '<span class="php-keyword">$1</span>');
+        // 变量 $xxx
+        code = code.replace(/(\$[a-zA-Z_][a-zA-Z0-9_]*)/g, '<span class="php-var">$1</span>');
+        // 反斜杠续行
+        code = code.replace(/\\$/gm, '<span class="json-comment">\\</span>');
+        return code;
+    }
+
+    // 页面加载时，对文档区代码块语法高亮
+    $('pre.doc-code').each(function() {
+        var type = $(this).data('code-type');
+        var text = $(this).text();
+        if (!text.trim()) return;
+        if (type === 'json') {
+            $(this).html(syntaxHighlight(text));
+        } else if (type === 'php') {
+            $(this).html(highlightPhp(text));
+        } else if (type === 'bash') {
+            $(this).html(highlightBash(text));
+        }
+    });
+
+    // 在线测试
+    $('#testBtn').on('click', function(){
+        var params = {};
+        $('#testForm input[name^="test_"]').each(function(){
+            var name = this.name.replace('test_', '');
+            if(this.value) params[name] = this.value;
+        });
+        var loadIdx = layer.load(1);
+        $.ajax({
+            url: '/docs/api/test?jk_mark={$product.jk_mark}',
+            type: 'POST',
+            data: JSON.stringify(params),
+            contentType: 'application/json',
+            dataType: 'json',
+            success: function(res){
+                layer.close(loadIdx);
+                $('#testResult').show();
+                $('#testResultText').html(syntaxHighlight(JSON.stringify(res, null, 2)));
+            },
+            error: function(xhr){
+                layer.close(loadIdx);
+                $('#testResult').show();
+                $('#testResultText').text('请求失败: ' + xhr.status + ' ' + xhr.responseText);
+            }
+        });
+    });
+});
+
+// 折叠/展开参数子行
+function toggleParamGroup(el, group) {
+    var rows = document.querySelectorAll('.param-child-' + group);
+    if (!rows.length) return;
+    var collapsed = rows[0].style.display === 'none';
+    for (var i = 0; i < rows.length; i++) {
+        rows[i].style.display = collapsed ? '' : 'none';
+    }
+    el.textContent = collapsed ? '\u2212' : '+';
+}
+
+// data 下所有嵌套字段默认收缩
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.param-child-data .param-toggle').forEach(function(toggle) {
+        var group = toggle.getAttribute('onclick').match(/toggleParamGroup\(this,'([^']+)'\)/);
+        if (!group) return;
+        var groupName = group[1];
+        var rows = document.querySelectorAll('.param-child-' + groupName);
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].style.display = 'none';
+        }
+        toggle.textContent = '+';
+    });
+});
+</script>
+{/block}

@@ -1,0 +1,134 @@
+<div class="loading2 hide" data-text="上传中..."></div>
+<script>
+// 上传图片遮罩
+$(function(){
+  $("#ld").click(function(){
+	  $(".loading2").show();
+
+	  setTimeout(function() {
+		  $(".loading2").hide();
+	  }, 3000)
+
+  })
+
+});
+</script>
+<!--加载layui JS开始-->
+<script src="source/plugin/phpwc_basics/sdk/layui/layui.js"></script>
+<script>
+;!function(){
+  //无需再执行layui.use()方法加载模块，直接使用即可
+  var form = layui.form
+  ,layer = layui.layer;
+}();
+
+layui.use('element', function(){
+  var element = layui.element;
+  
+  //一些事件监听
+  element.on('tab(demo)', function(data){
+    console.log(data);
+  });
+});
+</script>
+
+<script>
+// 图片上传a
+layui.use('upload', function(){
+  var $ = layui.jquery
+  ,upload = layui.upload;
+  // 普通图片上传
+  var uploadInst = upload.render({
+	elem: '#imga'
+	,url: 'plugin.php?id=phpwc_weike&type=post_file' //改成您自己的上传接口
+		//预读本地文件示例，不支持ie8
+		,before: function(obj){
+		  obj.preview(function(index, file, result){
+			$('#imga_demo').attr('src', result); //图片链接（base64）
+		  });
+		}
+		// 上传后回调
+		,done: function(res){
+		 layer.closeAll('loading');
+			layer.msg("上传成功！");
+			$('input[name="imgaurl"]').val(res.msg);
+		}
+  });
+});
+</script>
+
+<script>
+// 图片上传b
+layui.use('upload', function(){
+  var $ = layui.jquery
+  ,upload = layui.upload;
+  // 普通图片上传
+  var uploadInst = upload.render({
+	elem: '#imgb'
+	,url: 'plugin.php?id=phpwc_weike&type=post_file' //改成您自己的上传接口
+		//预读本地文件示例，不支持ie8
+		,before: function(obj){
+		  obj.preview(function(index, file, result){
+			$('#imgb_demo').attr('src', result); //图片链接（base64）
+		  });
+		}
+		// 上传后回调
+		,done: function(res){
+		 layer.closeAll('loading');
+			layer.msg("上传成功！");
+			$('input[name="imgburl"]').val(res.msg);
+		}
+  });
+});
+</script>
+
+<script>
+// 图片上传c
+layui.use('upload', function(){
+  var $ = layui.jquery
+  ,upload = layui.upload;
+  // 普通图片上传
+  var uploadInst = upload.render({
+	elem: '#imgc'
+	,url: 'plugin.php?id=phpwc_weike&type=post_file' //改成您自己的上传接口
+		//预读本地文件示例，不支持ie8
+		,before: function(obj){
+		  obj.preview(function(index, file, result){
+			$('#imgc_demo').attr('src', result); //图片链接（base64）
+		  });
+		}
+		// 上传后回调
+		,done: function(res){
+		 layer.closeAll('loading');
+			layer.msg("上传成功！");
+			$('input[name="imgcurl"]').val(res.msg);
+		}
+  });
+});
+</script>
+
+<script>
+// 图片上传z
+layui.use('upload', function(){
+  var $ = layui.jquery
+  ,upload = layui.upload;
+  // 普通图片上传
+  var uploadInst = upload.render({
+	elem: '#imgz'
+	,url: 'plugin.php?id=phpwc_weike&type=post_file' //改成您自己的上传接口
+		//预读本地文件示例，不支持ie8
+		,before: function(obj){
+		  obj.preview(function(index, file, result){
+			$('#imgz_demo').attr('src', result); //图片链接（base64）
+		  });
+		}
+		// 上传后回调
+		,done: function(res){
+		 layer.closeAll('loading');
+			layer.msg("上传成功！");
+			$('input[name="imgzurl"]').val(res.msg);
+		}
+  });
+});
+</script>
+<!--加载layui JS结束-->

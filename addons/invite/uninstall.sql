@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS __PREFIX__invite;
+DROP TABLE IF EXISTS __PREFIX__invite_code;

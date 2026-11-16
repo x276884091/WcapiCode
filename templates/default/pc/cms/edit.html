@@ -1,0 +1,99 @@
+{extend name="edit_layout"/}
+{block name="main"}
+<script type="text/javascript">GV.editormd_watch = true;</script>
+<style type="text/css">
+.btn-repeat{position: absolute;right: 7px;top: 4px;}
+/* 字段分组折叠面板样式 */
+.field-groups-wrap{width:auto !important;margin-top:15px;margin-left:110px;}
+.field-groups-wrap .layui-colla-item{border:1px solid #e6e6e6;border-radius:4px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.field-groups-wrap .layui-colla-title{position:relative;padding-left:50px;font-size:14px;font-weight:600;background:#fafafa;border-bottom:1px solid #eee;transition:background .2s;}
+.field-groups-wrap .layui-colla-title:hover{background:#f0f0f0;}
+.field-groups-wrap .layui-colla-title .group-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:18px;width:24px;text-align:center;}
+.field-groups-wrap .layui-colla-title .group-bar{position:absolute;left:0;top:0;bottom:0;width:4px;}
+.field-groups-wrap .layui-colla-item:nth-child(1) .group-bar{background:#5FB878;}
+.field-groups-wrap .layui-colla-item:nth-child(2) .group-bar{background:#1E9FFF;}
+.field-groups-wrap .layui-colla-item:nth-child(3) .group-bar{background:#FFB800;}
+.field-groups-wrap .layui-colla-content{padding:15px 15px 5px 15px;border-top:none;}
+.field-groups-wrap .layui-colla-content .layui-form-item{margin-bottom:10px;}
+.field-groups-wrap .layui-colla-icon{left:auto;right:15px;font-size:12px;transition:transform .3s;}
+</style>
+<form class="layui-form" method="post">
+    <input type="hidden" name="modelField[catid]" value="{$catid}">
+    <input type="hidden" name="modelField[id]" value="{$id}">
+    {include file="inputItem" /}
+    {if count($fieldList)}
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit data-type="layui-form">立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+    {/if}
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['form', 'layer', 'yznForm', 'element'], function() {
+    var form = layui.form,
+    yznForm = layui.yznForm,
+    element = layui.element;
+
+    // ===== 字段分组折叠面板 =====
+    (function(){
+        var groups = {
+            basic:  {title:'<span class="group-bar"></span><i class="layui-icon layui-icon-set group-icon"></i>基本设置', fields:['flag','thumb','status']},
+            seo:    {title:'<span class="group-bar"></span><i class="layui-icon layui-icon-search group-icon"></i>SEO设置',  fields:['meta_title','keywords','description','tags','seo_summary','faq_json']},
+            other:  {title:'<span class="group-bar"></span><i class="layui-icon layui-icon-more group-icon"></i>其他设置', fields:['author','listorder','author_url','is_original','inputtime','hits','url','slug']}
+        };
+        var $form = $('form.layui-form');
+        var $items = $form.children('.layui-form-item, .layui-form');
+        var grouped = {};
+        Object.keys(groups).forEach(function(k){ grouped[k] = []; });
+
+        $items.each(function(){
+            var $item = $(this);
+            var $input = $item.find('[name^="modelField["]:visible:first, [name^="modelFieldExt["]:visible:first, textarea[name^="modelField["]:first, textarea[name^="modelFieldExt["]:first');
+            if(!$input.length) $input = $item.find('[name^="modelField["], [name^="modelFieldExt["]').first();
+            if(!$input.length) return;
+            var name = $input.attr('name') || '';
+            var m = name.match(/modelField(?:Ext)?\[(\w+)\]/);
+            if(!m) return;
+            var fieldName = m[1];
+            Object.keys(groups).forEach(function(gk){
+                if(groups[gk].fields.indexOf(fieldName) > -1){
+                    grouped[gk].push($item);
+                }
+            });
+        });
+
+        var html = '<div class="layui-collapse field-groups-wrap" lay-filter="fieldGroups" lay-accordion>';
+        Object.keys(groups).forEach(function(k){
+            if(!grouped[k].length) return;
+            html += '<div class="layui-colla-item">'
+                + '<h2 class="layui-colla-title">' + groups[k].title + '</h2>'
+                + '<div class="layui-colla-content">';
+            grouped[k].forEach(function($el){ html += $el.prop('outerHTML'); });
+            html += '</div></div>';
+        });
+        html += '</div>';
+
+        if(html.indexOf('layui-colla-item') > -1){
+            Object.keys(groups).forEach(function(k){
+                grouped[k].forEach(function($el){ $el.remove(); });
+            });
+            $form.find('.layer-footer').before(html);
+            element.render('collapse');
+        }
+    })();
+
+    {notempty name='cmsConfig.web_site_getwords'}
+    GV.ueditor_getwords_url="{:url('addons/getwords/getkeywords',['isadmin'=>1])}";
+    $(".content_attr").append('<a class="layui-btn layui-btn-sm" id="getwords" style="margin-top: 4px;">提取关键词</a> ');
+    {/notempty}
+    $(".content_attr").append("<input type='checkbox' name='modelField[get_introduce]' lay-skin='primary' title='是否截取到内容摘要' checked> <input type='checkbox' name='modelField[auto_thumb]' lay-skin='primary' title='是否提取到缩略图' checked>");
+    form.render();
+
+    yznForm.listen('');
+})
+</script>
+{/block}

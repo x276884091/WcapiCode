@@ -1,0 +1,51 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">用户ID</label>
+        <div class="layui-input-block">
+            <input type="number" name="row[uid]" lay-verify="required|number" autocomplete="off" placeholder="请输入用户ID" class="layui-input">
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">填写会员表中的用户ID，可在「会员管理」中查看</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">接口</label>
+        <div class="layui-input-block">
+            <select name="row[product_id]" lay-verify="required" lay-search>
+                <option value="">请选择接口</option>
+                {volist name="products" id="vo" key="pid"}
+                <option value="{$pid}">[{$pid}] {$vo.name}（{$vo.jk_mark}）</option>
+                {/volist}
+            </select>
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">支持搜索，选择要授权给用户的接口</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[audit_status]" value="1" title="已生效" checked>
+            <input type="radio" name="row[audit_status]" value="2" title="已失效">
+        </div>
+    </div>
+    <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">备注</label>
+        <div class="layui-input-block">
+            <textarea name="row[remark]" placeholder="选填，如：企业客户赠送1000次" class="layui-textarea"></textarea>
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

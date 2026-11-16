@@ -1,0 +1,32 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">组名称</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[name]" lay-verify="required" autocomplete="off" value="{$data.name}" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">关联接口标识</label>
+        <div class="layui-input-block">
+            <textarea name="row[product_ids]" lay-verify="required" class="layui-textarea" style="height:160px">{$data.product_ids_text}</textarea>
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">每行填一个接口标识（jk_mark），可在「接口管理」列表中查看</div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

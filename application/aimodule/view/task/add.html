@@ -1,0 +1,121 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">任务名称</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[name]" lay-verify="required" autocomplete="off" placeholder="如 SEO推文生成" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">任务标识</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[code]" lay-verify="required" autocomplete="off" placeholder="唯一标识，如 seo_article（仅字母数字下划线）" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">绑定角色</label>
+        <div class="layui-input-block">
+            <select name="row[role_id]" lay-verify="required">
+                <option value="">请选择角色</option>
+                {volist name="roleList" id="name" key="id"}
+                <option value="{$key}">{$name}</option>
+                {/volist}
+            </select>
+        </div>
+    </div>
+{php}$vo = ['title'=>'任务指令', 'name'=>'task_prompt', 'value'=>'', 'fieldArr'=>'row', 'remark'=>'支持 {{变量}} 占位符和 Markdown 格式'];echo hook('markdown', $vo);{/php}
+    <div class="layui-form-item">
+        <label class="layui-form-label">变量提示</label>
+        <div class="layui-input-block">
+            <div class="layui-collapse" lay-filter="varTips">
+                <div class="layui-colla-item">
+                    <h2 class="layui-colla-title">可用变量清单（点击展开）</h2>
+                    <div class="layui-colla-content">
+                        <table class="layui-table" lay-size="sm">
+                            <tr><td width="180"><code>{{"{{"}}date{{"}}"}}</code></td><td>当前日期（Y-m-d）</td></tr>
+                            <tr><td><code>{{"{{"}}datetime{{"}}"}}</code></td><td>当前日期时间</td></tr>
+                            <tr><td><code>{{"{{"}}site_domain{{"}}"}}</code></td><td>站点域名</td></tr>
+                            <tr><td><code>{{"{{"}}random_product{{"}}"}}</code></td><td>随机一个接口(name+intro+id+internal_url)</td></tr>
+                            <tr><td><code>{{"{{"}}product_list{{"}}"}}</code></td><td>所有接口清单(name+intro+id+internal_url，内链直接用 internal_url)</td></tr>
+                            <tr><td><code>{{"{{"}}recent_titles{{"}}"}}</code></td><td>最近20篇已发布文章标题（去重用）</td></tr>
+                            <tr><td><code>{{"{{"}}target_product{{"}}"}}</code></td><td>目标产品完整信息（默认按序轮询全部启用产品，轮询指针自动持久化；可用自定义变量 target_product_id 临时指定某个产品）</td></tr>
+                            <tr><td><code>{{"{{"}}api_doc:标识{{"}}"}}</code></td><td>指定API的完整文档（参数/响应/示例），如 <code>{{"{{"}}api_doc:Express{{"}}"}}</code></td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">自定义变量</label>
+        <div class="layui-input-block">
+            <textarea name="row[variables]" placeholder='JSON格式，如 {"city":"北京","count":"5"}' class="layui-textarea" style="height:80px;"></textarea>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">最大Token</label>
+        <div class="layui-input-block">
+            <input type="number" name="row[max_tokens]" autocomplete="off" value="8192" class="layui-input" style="width:200px;display:inline-block;">
+            <span class="layui-form-mid">0=不限制</span>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">计划任务</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[cron_type]" value="enabled" title="开启" checked>
+            <input type="radio" name="row[cron_type]" value="disabled" title="关闭">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">回调动作</label>
+        <div class="layui-input-block">
+            <select name="row[callback_action]" lay-filter="callback_action">
+                <option value="">无回调</option>
+                <option value="cms_publish">发布CMS文章</option>
+                <option value="article_comment">发布文章评论</option>
+            </select>
+        </div>
+    </div>
+    <div class="layui-form-item layui-form-text" id="callbackParamsBox" style="display:none;">
+        <label class="layui-form-label">回调参数</label>
+        <div class="layui-input-block">
+            <textarea name="row[callback_params]" placeholder='JSON格式，如 {"catid":196,"status":1,"uid":1,"author":"AI助手"}' class="layui-textarea" style="height:80px;"></textarea>
+            <div class="layui-form-mid" style="padding:5px 0;">
+                cms_publish 必填: catid(栏目ID) | 可选: status(1=已发布/0=待审核), uid, author<br>
+                article_comment 可选: catid(栏目ID,默认196), min_minutes(发布满N分钟才评论,默认30), min_count/max_count(评论条数范围,默认7~30)
+            </div>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[status]" value="1" title="开启" checked>
+            <input type="radio" name="row[status]" value="0" title="停用">
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['yznForm', 'element'], function() {
+    var yznForm = layui.yznForm,
+        element = layui.element,
+        $ = layui.$;
+    yznForm.listen();
+    element.on('select(callback_action)', function(data){
+        if(data.value){
+            $('#callbackParamsBox').show();
+        } else {
+            $('#callbackParamsBox').hide();
+        }
+    });
+});
+</script>
+{/block}

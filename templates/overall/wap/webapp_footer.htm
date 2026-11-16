@@ -1,0 +1,20 @@
+<script>
+if (zmfou == true){
+	// 如果访问clickcount为1，否则自增
+	if (sessionStorage.clickcount) {
+		sessionStorage.clickcount = Number(sessionStorage.clickcount) + 1;
+	}else{
+		sessionStorage.clickcount = 1;
+	}
+
+	// 离开时存储最后一次访问的URL
+	window.onblur = function () {
+		if (sessionStorage.clickcount > 1) {
+			var url_dangqian = window.location.href; //获取当前完整URL地址
+			localStorage.urlzhfw = url_dangqian; // 本地存储记录最后访问的URL
+			var url_zhfw = localStorage.urlzhfw; //获取czurl_session数据
+			//console.log("点击数："+sessionStorage.clickcount+"当前域名："+url_dangqian+"最后访问："+url_zhfw+" 请核对");
+		}
+	}
+}
+</script>

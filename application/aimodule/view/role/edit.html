@@ -1,0 +1,44 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">角色名称</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[name]" lay-verify="required" autocomplete="off" value="{$data.name}" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">绑定模型</label>
+        <div class="layui-input-block" title="仅供参考绑定，实际执行模型以模块设置为准">
+            <select name="row[model_id]">
+                <option value="">不绑定</option>
+{volist name="modelList" id="name" key="id"}
+                <option value="{$key}" {if $data.model_id == $key}selected{/if}>{$name}</option>
+                {/volist}
+            </select>
+        </div>
+    </div>
+    {php}$vo = ['title'=>'初始化指令', 'name'=>'system_prompt', 'value'=>$data['system_prompt'], 'fieldArr'=>'row', 'remark'=>'支持 Markdown 格式'];echo hook('markdown', $vo);{/php}
+    <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[status]" value="1" title="启用" {eq name="data.status" value="1"}checked{/eq}>
+            <input type="radio" name="row[status]" value="0" title="停用" {eq name="data.status" value="0"}checked{/eq}>
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

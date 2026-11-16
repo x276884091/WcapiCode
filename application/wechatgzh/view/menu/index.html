@@ -1,0 +1,497 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<style>
+/* ================= 整体布局 ================= */
+.wxm-toolbar { margin-bottom:12px; }
+.wxm-tip { color:#999; font-size:12px; margin-left:8px; }
+
+.wxm-stage { display:flex; gap:18px; align-items:flex-start; }
+
+/* ================= 左侧手机预览 ================= */
+.wxm-phone { width:320px; flex-shrink:0; }
+.wxm-phone-frame {
+    background:#f5f5f5; border:1px solid #e4e4e4; border-radius:6px;
+    padding:14px; position:relative;
+}
+.wxm-phone-title {
+    text-align:center; padding:10px 0; font-size:14px; color:#222;
+    border-bottom:1px solid #e4e4e4; margin-bottom:0;
+    background:#fff;
+}
+.wxm-phone-screen {
+    height:380px; background:#ededed; position:relative; overflow:hidden;
+}
+.wxm-phone-bottom {
+    display:flex; background:#fafafa; border-top:1px solid #d4d4d4;
+    height:48px; align-items:center; position:relative;
+}
+.wxm-phone-bottom .icon-mic {
+    width:32px; height:32px; margin:0 6px; border:1px solid #c8c8c8; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; color:#555; flex-shrink:0;
+    background:#fff;
+}
+.wxm-l1 {
+    flex:1; text-align:center; line-height:48px; font-size:13px; color:#333;
+    border-left:1px solid #d4d4d4; cursor:pointer; position:relative;
+    background:#fff; user-select:none;
+}
+.wxm-l1.selected { background:#1AAD19; color:#fff; }
+.wxm-l1.placeholder { color:#bbb; font-size:18px; line-height:46px; }
+.wxm-l1-add {
+    flex:0 0 48px; text-align:center; line-height:48px; font-size:22px; color:#999;
+    border-left:1px solid #d4d4d4; cursor:pointer; background:#fff;
+}
+.wxm-l1-add:hover { color:#1AAD19; }
+
+/* 二级菜单浮窗（在一级菜单上方） */
+.wxm-l2-popup {
+    position:absolute; bottom:48px; left:0; right:0;
+    background:#fff; border:1px solid #d4d4d4; border-bottom:none;
+    box-shadow:0 -2px 6px rgba(0,0,0,0.05);
+    display:none;
+}
+.wxm-l2-popup.show { display:block; }
+.wxm-l2 {
+    padding:0 10px; line-height:36px; font-size:13px; color:#333;
+    border-bottom:1px solid #eee; cursor:pointer; text-align:center;
+    background:#fff;
+}
+.wxm-l2:last-child { border-bottom:none; }
+.wxm-l2.selected { background:#1AAD19; color:#fff; }
+.wxm-l2.placeholder { color:#bbb; }
+.wxm-l2-add { color:#999; cursor:pointer; }
+.wxm-l2-add:hover { color:#1AAD19; }
+
+/* ================= 右侧编辑面板 ================= */
+.wxm-editor {
+    flex:1; min-width:0; background:#fafafa;
+    border:1px solid #e4e4e4; border-radius:6px; padding:18px 20px;
+    min-height:480px;
+}
+.wxm-editor-empty {
+    text-align:center; color:#999; padding:120px 0; font-size:13px;
+}
+.wxm-editor h3 {
+    font-size:14px; margin:0 0 14px 0; color:#222;
+    display:flex; align-items:center; justify-content:space-between;
+}
+.wxm-editor h3 .btn-del-current {
+    font-size:12px; color:#FF5722; cursor:pointer;
+}
+.wxm-field { margin-bottom:14px; display:flex; align-items:flex-start; }
+.wxm-field-label { width:90px; line-height:32px; color:#666; font-size:13px; flex-shrink:0; }
+.wxm-field-ctrl { flex:1; }
+.wxm-field-ctrl input, .wxm-field-ctrl select, .wxm-field-ctrl textarea {
+    width:100%; height:32px; padding:0 8px; border:1px solid #d2d2d2; border-radius:3px;
+    box-sizing:border-box; font-size:13px;
+}
+.wxm-field-ctrl textarea { height:auto; padding:6px 8px; }
+.wxm-field-tip { color:#999; font-size:12px; line-height:32px; margin-left:6px; }
+
+.wxm-editor-add-sub {
+    margin-top:8px;
+    padding:8px 12px; background:#fff; border:1px dashed #ccc; border-radius:4px;
+    cursor:pointer; text-align:center; color:#666; font-size:13px;
+}
+.wxm-editor-add-sub:hover { border-color:#1AAD19; color:#1AAD19; }
+</style>
+
+<div class="layui-card">
+    <div class="layui-card-header">公众号自定义菜单</div>
+    <div class="layui-card-body">
+        <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:12px;">
+            <i class="layui-icon layui-icon-tips" style="color:#1E9FFF;"></i>
+            最多 <strong>3 个一级菜单</strong>，每个一级菜单下最多 <strong>5 个二级菜单</strong>。
+            一级菜单名 ≤ 4 个汉字，二级菜单名 ≤ 8 个汉字。
+            发布后约 24 小时内对未关注用户生效，关注者重新进入公众号即可生效。
+            {if !$isReady}<br><span style="color:#FF5722;">注意：参数设置中未填 AppID/AppSecret/Token，无法发布到微信。</span>{/if}
+        </blockquote>
+
+        <div class="wxm-toolbar">
+            <button id="btnSave"    class="layui-btn layui-btn-normal"><i class="layui-icon layui-icon-ok"></i> 保存草稿</button>
+            <button id="btnPublish" class="layui-btn layui-btn-warm"><i class="layui-icon layui-icon-release"></i> 发布到微信</button>
+            <button id="btnPull"    class="layui-btn layui-btn-primary layui-border"><i class="layui-icon layui-icon-download-circle"></i> 从微信拉取覆盖</button>
+            <button id="btnRemove"  class="layui-btn layui-btn-danger" style="float:right;"><i class="layui-icon layui-icon-delete"></i> 删除微信菜单</button>
+            <div style="clear:both;"></div>
+        </div>
+
+        <div class="wxm-stage">
+            <!-- 左：手机预览 -->
+            <div class="wxm-phone">
+                <div class="wxm-phone-frame">
+                    <div class="wxm-phone-title" id="phoneTitle">公众号</div>
+                    <div class="wxm-phone-screen">
+                        <!-- 二级菜单浮窗 -->
+                        <div class="wxm-l2-popup" id="l2Popup"></div>
+                    </div>
+                    <div class="wxm-phone-bottom" id="phoneBottom">
+                        <div class="icon-mic"><i class="layui-icon layui-icon-username"></i></div>
+                        <!-- 一级菜单容器 -->
+                        <div id="l1Container" style="display:flex;flex:1;"></div>
+                    </div>
+                </div>
+                <p style="color:#999;font-size:12px;text-align:center;margin-top:8px;">
+                    点击菜单进行编辑；点击「+」新增菜单
+                </p>
+            </div>
+
+            <!-- 右：编辑面板 -->
+            <div class="wxm-editor" id="editorPanel">
+                <div class="wxm-editor-empty">请从左侧选择一个菜单进行编辑</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 初始菜单数据 -->
+<script type="application/json" id="initialButtonsJson">{$buttonsJson|raw}</script>
+<!-- 公众号标题（用于手机预览） -->
+<script type="application/json" id="phoneTitleJson">{$gzhNameJson|raw}</script>
+
+{/block}
+{block name="script"}
+<script>
+layui.use(['jquery', 'layer'], function () {
+    var $     = layui.jquery;
+    var layer = layui.layer;
+
+    var MAX_TOP = 3, MAX_SUB = 5;
+
+    // -------- 数据源 --------
+    var state = {
+        buttons: [],    // 一级菜单数组
+        selected: null  // {l1: idx, l2: idx|null}
+    };
+
+    try {
+        state.buttons = JSON.parse(document.getElementById('initialButtonsJson').textContent || '[]') || [];
+    } catch (e) { state.buttons = []; }
+    if (!Array.isArray(state.buttons)) state.buttons = [];
+
+    // 公众号显示名（仅展示）
+    try {
+        var t = JSON.parse(document.getElementById('phoneTitleJson').textContent || '""');
+        if (t) $('#phoneTitle').text(t);
+    } catch (e) {}
+
+    // 工具：取当前选中按钮对象（顺便返回引用）
+    function getSelected() {
+        if (!state.selected) return null;
+        var l1 = state.buttons[state.selected.l1];
+        if (!l1) return null;
+        if (state.selected.l2 === null || typeof state.selected.l2 === 'undefined') return l1;
+        if (!l1.sub_button) return null;
+        return l1.sub_button[state.selected.l2] || null;
+    }
+
+    // -------- 渲染左侧手机 --------
+    function renderPhone() {
+        var $l1c = $('#l1Container').empty();
+        var $popup = $('#l2Popup').empty().removeClass('show');
+
+        // 一级菜单
+        $.each(state.buttons, function (i, b) {
+            var sel = state.selected && state.selected.l1 === i;
+            var name = b.name || '<未命名>';
+            var $li = $('<div class="wxm-l1"></div>').text(name).attr('data-i', i);
+            if (sel) $li.addClass('selected');
+            if (!b.name) $li.addClass('placeholder');
+            $l1c.append($li);
+        });
+
+        // 一级菜单"+"按钮
+        if (state.buttons.length < MAX_TOP) {
+            $l1c.append('<div class="wxm-l1-add" id="addL1">+</div>');
+        }
+
+        // 二级菜单浮窗（仅当选中的一级有子菜单或可加子菜单时显示）
+        if (state.selected && typeof state.selected.l1 === 'number') {
+            var top = state.buttons[state.selected.l1];
+            if (top) {
+                // 计算浮窗的水平位置：贴齐选中的一级菜单
+                var hasSub = top.sub_button && top.sub_button.length;
+                if (hasSub || top.sub_button) {
+                    renderL2Popup(top, state.selected.l1);
+                }
+            }
+        }
+    }
+
+    function renderL2Popup(top, l1Index) {
+        var $popup = $('#l2Popup').empty();
+        var subs = top.sub_button || [];
+
+        // 计算定位：让浮窗对齐当前选中的一级菜单格
+        // 实际宽度 = 父容器宽度 / (按钮数 + 是否有+号)
+        var $bottom = $('#phoneBottom');
+        var $sel = $bottom.find('.wxm-l1').eq(l1Index);
+        if ($sel.length) {
+            var offsetLeft = $sel.position().left;
+            var width = $sel.outerWidth();
+            $popup.css({ left: offsetLeft + 'px', right: 'auto', width: width + 'px' });
+        }
+
+        if (!subs.length) {
+            // 没有子菜单时，浮窗只显示"+"
+            $popup.append('<div class="wxm-l2 wxm-l2-add" data-act="add-l2">+ 添加子菜单</div>').addClass('show');
+            return;
+        }
+        $.each(subs, function (j, sb) {
+            var sel = state.selected.l2 === j;
+            var name = sb.name || '<未命名>';
+            var $li = $('<div class="wxm-l2"></div>').text(name).attr('data-j', j);
+            if (sel) $li.addClass('selected');
+            if (!sb.name) $li.addClass('placeholder');
+            $popup.append($li);
+        });
+        if (subs.length < MAX_SUB) {
+            $popup.append('<div class="wxm-l2 wxm-l2-add" data-act="add-l2">+ 添加子菜单</div>');
+        }
+        $popup.addClass('show');
+    }
+
+    // -------- 渲染右侧编辑器 --------
+    function renderEditor() {
+        var $p = $('#editorPanel');
+        var b = getSelected();
+        if (!b) {
+            $p.html('<div class="wxm-editor-empty">请从左侧选择一个菜单进行编辑</div>');
+            return;
+        }
+        var isTop = (state.selected.l2 === null || typeof state.selected.l2 === 'undefined');
+        var hasSub = isTop && b.sub_button && b.sub_button.length > 0;
+        var nameMax = isTop ? 8 : 14;   // input maxlength（按字节宽松）
+        var nameHint = isTop ? '一级菜单名建议不超过 4 个汉字' : '二级菜单名建议不超过 7 个汉字';
+
+        var html = '';
+        html += '<h3>'
+              + '<span>' + (isTop ? '一级菜单' : '二级菜单') + '：' + (b.name || '<未命名>') + '</span>'
+              + '<span class="btn-del-current" data-act="del-current">删除此菜单</span>'
+              + '</h3>';
+
+        html += '<div class="wxm-field"><div class="wxm-field-label">菜单名称</div>'
+              + '<div class="wxm-field-ctrl"><input type="text" id="fName" maxlength="' + nameMax + '" value="' + escAttr(b.name || '') + '">'
+              + '<div class="wxm-field-tip" style="display:block;margin-left:0;">' + nameHint + '</div>'
+              + '</div></div>';
+
+        if (hasSub) {
+            html += '<div class="wxm-field"><div class="wxm-field-label">菜单内容</div>'
+                  + '<div class="wxm-field-ctrl" style="line-height:32px;color:#999;">已添加子菜单，本级菜单作为父级，不支持跳转。</div>'
+                  + '</div>';
+        } else {
+            html += '<div class="wxm-field"><div class="wxm-field-label">菜单类型</div>'
+                  + '<div class="wxm-field-ctrl">' + buildTypeSelect(b.type || '') + '</div></div>';
+            html += buildTypeFields(b);
+        }
+
+        // 一级菜单：底部追加 "+ 添加子菜单"
+        if (isTop && !hasSub) {
+            html += '<div class="wxm-editor-add-sub" data-act="add-sub-here">+ 添加子菜单（添加后本级不再支持跳转）</div>';
+        }
+
+        $p.html(html);
+        bindEditorEvents();
+    }
+
+    function buildTypeSelect(cur) {
+        var types = [
+            ['',                  '--- 选择 ---'],
+            ['view',              '跳转网页 (view)'],
+            ['click',             '推送事件 (click)'],
+            ['miniprogram',       '跳转小程序'],
+            ['scancode_push',     '扫码推送'],
+            ['scancode_waitmsg',  '扫码带提示'],
+            ['pic_sysphoto',      '系统拍照'],
+            ['pic_photo_or_album','相册'],
+            ['pic_weixin',        '微信相册'],
+            ['location_select',   '位置选择']
+        ];
+        var s = '<select id="fType">';
+        $.each(types, function (i, t) {
+            s += '<option value="' + t[0] + '"' + (t[0] === cur ? ' selected' : '') + '>' + t[1] + '</option>';
+        });
+        s += '</select>';
+        return s;
+    }
+
+    function buildTypeFields(b) {
+        var type = b.type || '';
+        if (type === '') return '';
+        var s = '';
+        if (type === 'view') {
+            s += field('跳转URL', '<input id="fUrl" type="text" placeholder="https://..." value="' + escAttr(b.url || '') + '">');
+        } else if (type === 'miniprogram') {
+            s += field('备用URL',  '<input id="fUrl" type="text" placeholder="https://（旧版本兜底）" value="' + escAttr(b.url || '') + '">');
+            s += field('小程序AppID', '<input id="fAppid" type="text" value="' + escAttr(b.appid || '') + '">');
+            s += field('页面路径', '<input id="fPagepath" type="text" placeholder="pages/index/index" value="' + escAttr(b.pagepath || '') + '">');
+        } else {
+            // click 及各种 scancode / pic / location
+            s += field('事件KEY', '<input id="fKey" type="text" maxlength="128" value="' + escAttr(b.key || '') + '">');
+        }
+        return s;
+    }
+    function field(label, ctrlHtml) {
+        return '<div class="wxm-field"><div class="wxm-field-label">' + label + '</div>'
+             + '<div class="wxm-field-ctrl">' + ctrlHtml + '</div></div>';
+    }
+    function escAttr(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+
+    // -------- 编辑器内事件 --------
+    function bindEditorEvents() {
+        var $p = $('#editorPanel');
+        var sel = getSelected();
+        if (!sel) return;
+
+        $p.off('input.wxm change.wxm click.wxm');
+
+        $p.on('input.wxm', '#fName', function () { sel.name = $(this).val(); render(true); });
+        $p.on('change.wxm', '#fType', function () {
+            sel.type = $(this).val();
+            // 清掉与新 type 无关的字段
+            delete sel.url; delete sel.key; delete sel.appid; delete sel.pagepath;
+            render();
+        });
+        $p.on('input.wxm', '#fUrl',      function () { sel.url      = $(this).val(); });
+        $p.on('input.wxm', '#fKey',      function () { sel.key      = $(this).val(); });
+        $p.on('input.wxm', '#fAppid',    function () { sel.appid    = $(this).val(); });
+        $p.on('input.wxm', '#fPagepath', function () { sel.pagepath = $(this).val(); });
+
+        $p.on('click.wxm', '[data-act="del-current"]', function () {
+            layer.confirm('确认删除当前菜单' + (state.selected.l2 === null ? '（包含其子菜单）' : '') + '？', function (idx) {
+                layer.close(idx);
+                if (state.selected.l2 === null || typeof state.selected.l2 === 'undefined') {
+                    state.buttons.splice(state.selected.l1, 1);
+                    state.selected = null;
+                } else {
+                    var top = state.buttons[state.selected.l1];
+                    top.sub_button.splice(state.selected.l2, 1);
+                    state.selected.l2 = null;
+                }
+                render();
+            });
+        });
+
+        $p.on('click.wxm', '[data-act="add-sub-here"]', function () {
+            var top = state.buttons[state.selected.l1];
+            if (!top.sub_button) top.sub_button = [];
+            // 转父级时，清掉原跳转字段
+            delete top.type; delete top.url; delete top.key; delete top.appid; delete top.pagepath;
+            top.sub_button.push({ name: '' });
+            state.selected.l2 = top.sub_button.length - 1;
+            render();
+        });
+    }
+
+    // -------- 左侧手机点击事件 --------
+    $('#phoneBottom').on('click', '.wxm-l1', function () {
+        state.selected = { l1: parseInt($(this).attr('data-i'), 10), l2: null };
+        render();
+    }).on('click', '#addL1', function () {
+        if (state.buttons.length >= MAX_TOP) { layer.msg('最多 ' + MAX_TOP + ' 个一级菜单'); return; }
+        state.buttons.push({ name: '', type: 'click', key: '' });
+        state.selected = { l1: state.buttons.length - 1, l2: null };
+        render();
+    });
+
+    $('#l2Popup').on('click', '.wxm-l2', function () {
+        if ($(this).hasClass('wxm-l2-add')) {
+            var top = state.buttons[state.selected.l1];
+            if (!top.sub_button) top.sub_button = [];
+            if (top.sub_button.length >= MAX_SUB) { layer.msg('每个一级最多 ' + MAX_SUB + ' 个子菜单'); return; }
+            delete top.type; delete top.url; delete top.key; delete top.appid; delete top.pagepath;
+            top.sub_button.push({ name: '', type: 'click', key: '' });
+            state.selected.l2 = top.sub_button.length - 1;
+            render();
+        } else {
+            state.selected.l2 = parseInt($(this).attr('data-j'), 10);
+            render();
+        }
+    });
+
+    // -------- 统一渲染入口 --------
+    // partial=true 时只更新左侧文字（避免输入时焦点丢失）
+    function render(partial) {
+        if (partial) {
+            // 仅刷新一级 / 二级文字
+            $('#l1Container .wxm-l1').each(function (i) {
+                var name = (state.buttons[i] && state.buttons[i].name) || '<未命名>';
+                $(this).text(name).toggleClass('placeholder', !state.buttons[i].name);
+            });
+            $('#l2Popup .wxm-l2:not(.wxm-l2-add)').each(function (j) {
+                var top = state.buttons[state.selected.l1];
+                if (!top || !top.sub_button) return;
+                var sb = top.sub_button[j];
+                if (!sb) return;
+                $(this).text(sb.name || '<未命名>').toggleClass('placeholder', !sb.name);
+            });
+            // 同步标题
+            var sel = getSelected();
+            if (sel) {
+                var isTop = state.selected.l2 === null || typeof state.selected.l2 === 'undefined';
+                $('#editorPanel h3 > span:first-child').text((isTop ? '一级菜单' : '二级菜单') + '：' + (sel.name || '<未命名>'));
+            }
+            return;
+        }
+        renderPhone();
+        renderEditor();
+    }
+
+    render();
+
+    // -------- 顶部按钮：保存 / 发布 / 拉取 / 删除微信菜单 --------
+    function postAction(url, data, successText, after) {
+        var loading = layer.load(1);
+        $.post(url, data, function (res) {
+            layer.close(loading);
+            if (res.code === 0) {
+                layer.msg(successText || res.msg || '操作成功', { icon: 1 });
+                if (after) after(res);
+            } else {
+                layer.msg(res.msg || '操作失败', { icon: 2, time: 4000 });
+            }
+        }, 'json').fail(function () {
+            layer.close(loading);
+            layer.msg('请求失败', { icon: 2 });
+        });
+    }
+
+    $('#btnSave').on('click', function () {
+        postAction('{:url("save")}', { buttons: JSON.stringify(state.buttons) }, '草稿已保存');
+    });
+
+    $('#btnPublish').on('click', function () {
+        layer.confirm('确认将当前菜单发布到微信公众号？', function (idx) {
+            layer.close(idx);
+            postAction('{:url("publish")}', { buttons: JSON.stringify(state.buttons) });
+        });
+    });
+
+    $('#btnPull').on('click', function () {
+        layer.confirm('从微信拉取已发布菜单将覆盖当前编辑内容，是否继续？', function (idx) {
+            layer.close(idx);
+            var loading = layer.load(1);
+            $.get('{:url("pull")}', function (res) {
+                layer.close(loading);
+                if (res.code === 0) {
+                    state.buttons = res.buttons || [];
+                    state.selected = null;
+                    render();
+                    layer.msg(res.is_open ? '已加载微信端菜单' : '微信端当前未启用自定义菜单', { icon: 1 });
+                } else {
+                    layer.msg(res.msg || '拉取失败', { icon: 2, time: 4000 });
+                }
+            }, 'json');
+        });
+    });
+
+    $('#btnRemove').on('click', function () {
+        layer.confirm('确定要删除微信公众号端的自定义菜单？（本地草稿不受影响）', function (idx) {
+            layer.close(idx);
+            postAction('{:url("remove")}', {});
+        });
+    });
+});
+</script>
+{/block}

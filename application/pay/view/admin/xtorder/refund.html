@@ -1,0 +1,56 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post" autocomplete="off">
+	<input type="hidden" name="id" value="{$order.id}">
+	<div class="layui-form-item">
+        <label class="layui-form-label">请求流水号</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$order['out_trade_no']}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">API订单号</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$order['trade_no']}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">实付金额</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$order['amount']}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">已退金额</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{$refunded}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">退款金额</label>
+		<div class="layui-input-block">
+			<input type="number" name="amount" value="{$remaining}" class="layui-input" autocomplete="off">
+            <div class="layui-form-mid layui-word-aux">可退余额：{$remaining} 元</div>
+		</div>
+	</div>
+	<div class="layui-form-item layui-form-text">
+		<label class="layui-form-label">备注说明</label>
+		<div class="layui-input-block">
+		  <textarea name="beizhu" placeholder="可免填" class="layui-textarea"></textarea>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label"></label>
+		<button class="layui-btn" lay-submit>马上提交</button>
+	</div>
+</form>
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

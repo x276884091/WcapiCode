@@ -1,0 +1,116 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">接口调用日志</div>
+    <div class="layui-card-body">
+        <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:10px;">
+            <i class="layui-icon layui-icon-tips" style="color:#1E9FFF;"></i>
+            清空日志时，未结算的「按上游成本计费」流水会自动保留，不影响后续扣费。
+        </blockquote>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="sourceTpl">
+{{# if(d.source == 'test'){ }}
+    <span class="layui-badge layui-bg-blue">本站测试</span>
+{{# } else if(d.source == 'developer'){ }}
+    <span class="layui-badge layui-bg-black">外部开发者</span>
+{{# } else if(d.source == 'web'){ }}
+    <span class="layui-badge layui-bg-cyan">本站web</span>
+{{# } else { }}
+    <span class="layui-badge layui-bg-gray">{{ d.source || '未知' }}</span>
+{{# } }}
+</script>
+<script type="text/html" id="codeTpl">
+{{# if(d.code == 0){ }}
+    <span class="layui-badge layui-bg-green code-click" style="cursor:pointer;" data-id="{{d.id}}">调用成功</span>
+{{# } else { }}
+    <span class="layui-badge code-click" style="cursor:pointer;" data-id="{{d.id}}">调用失败</span>
+{{# } }}
+</script>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("detail")}?id={{ d.id }}' class="layui-btn layui-btn-xs" title="调用详情">详情</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'layer'], function() {
+    var table = layui.yznTable;
+    var layer = layui.layer;
+    var $ = layui.$;
+
+    // 点击返回码弹出调用详情
+    $(document).on('click', '.code-click', function() {
+        var id = $(this).data('id');
+        $.get('{:url("detail")}', {id: id}, function(res) {
+            if (res.code !== 1) { layer.msg(res.msg || '加载失败'); return; }
+            var d = res.data;
+            var preStyle = 'background:#f8f8f8;padding:12px;border-radius:6px;font-size:13px;line-height:1.6;max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:0;';
+            var labelStyle = 'font-weight:bold;color:#333;margin:12px 0 6px;font-size:13px;';
+            // 请求参数
+            var reqObj = {};
+            if (d.params) { try { reqObj = JSON.parse(d.params); } catch(e) { reqObj = d.params; } }
+            var reqHtml = '<pre style="' + preStyle + '">' + JSON.stringify(reqObj, null, 2) + '</pre>';
+            // 响应结果
+            var respObj = { code: d.code, desc: d.response_desc || '' };
+            if (d.response_data) { try { respObj.data = JSON.parse(d.response_data); } catch(e) { respObj.data = d.response_data; } }
+            respObj.request_id = d.request_id;
+            var respHtml = '<pre style="' + preStyle + '">' + JSON.stringify(respObj, null, 2) + '</pre>';
+            var html = '<div style="' + labelStyle + '">请求参数</div>' + reqHtml
+                     + '<div style="' + labelStyle + '">响应结果</div>' + respHtml;
+            layer.open({
+                type: 1,
+                title: (d.code == 0 ? '<span style="color:#5FB878;">✓ 调用成功</span>' : '<span style="color:#FF5722;">✗ 调用失败</span>'),
+                area: ['600px', '520px'],
+                shadeClose: true,
+                content: '<div style="padding:15px;">' + html + '</div>'
+            });
+        });
+    });
+
+    var init = {
+        table_elem: '#currentTable',
+        delete_url: "{:url('del')}",
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh', 'delete',
+            [{
+                text: '一键清理',
+                url: "{:url('truncate')}",
+                method: 'request',
+                // title 会被拼进 data-title="..."，禁止含双引号，否则按钮标签提前闭合、confirm 失效
+                title: '确定要清空全部调用日志吗？清空后不可恢复。',
+                icon: 'iconfont icon-trash',
+                class: 'layui-btn layui-btn-sm layui-btn-danger',
+                extend: 'data-table="currentTable" confirm',
+            }]
+        ],
+        url: '{:url("index")}',
+        cols: [
+            [
+                { type: 'checkbox' },
+                { field: 'id', title: 'ID', width: 70 },
+                { field: 'uid', width: 100, title: '用户ID' },
+                { field: 'request_id', width: 300, title: '追踪ID' },
+                { field: 'product_name', title: '接口名称', search: false },
+                { field: 'jk_mark', width: 120, title: '接口标识', search: false },
+                { field: 'ip', width: 130, title: 'IP' },
+                //{ field: 'source', width: 90, title: '来源', templet: '#sourceTpl' },
+                { field: 'code', width: 90, title: '调用结果', templet: '#codeTpl' },
+                { field: 'point_cost', width: 90, title: '扣点' },
+               // { field: 'count_cost', width: 90, title: '消耗次数' },
+                { field: 'latency_ms', width: 90, title: '耗时(ms)' },
+                { field: 'create_time', width: 160, title: '调用时间' },
+                { fixed: 'right', width: 120, title: '操作', toolbar: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+});
+</script>
+{/block}

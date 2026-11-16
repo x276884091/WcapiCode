@@ -1,0 +1,58 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">用户ID</label>
+        <div class="layui-input-block">
+            <input type="text" value="{$data.uid}（{$member.username}）" class="layui-input layui-disabled" disabled>
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">用户ID创建后不可更改</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">接口名称</label>
+        <div class="layui-input-block">
+            <input type="text" value="{$product.name}" class="layui-input layui-disabled" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">接口标识</label>
+        <div class="layui-input-block">
+            <input type="text" value="{$product.jk_mark}" class="layui-input layui-disabled" disabled>
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">接口创建后不可更改，如需更换请删除后新增</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">累计调用</label>
+        <div class="layui-input-block">
+            <input type="text" value="{$call_count} 次" class="layui-input layui-disabled" disabled>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[audit_status]" value="1" title="已生效" {if $data.audit_status == 1}checked{/if}>
+            <input type="radio" name="row[audit_status]" value="2" title="已失效" {if $data.audit_status == 2}checked{/if}>
+        </div>
+    </div>
+    <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">备注</label>
+        <div class="layui-input-block">
+            <textarea name="row[remark]" placeholder="选填" class="layui-textarea">{$data.remark}</textarea>
+        </div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

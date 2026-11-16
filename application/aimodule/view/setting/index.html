@@ -1,0 +1,182 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+<div class="layui-card">
+<div class="layui-card-header">AI自动化平台 - 模块设置</div>
+<div class="layui-card-body">
+<form class="layui-form" method="post">
+
+<div class="layui-tab layui-tab-brief" lay-filter="settingTab">
+    <ul class="layui-tab-title">
+        <li class="layui-this">基本配置</li>
+        <li>AI 模型配置</li>
+    </ul>
+    <div class="layui-tab-content" style="padding:15px 0;">
+
+        <!-- ===== 基本配置 ===== -->
+        <div class="layui-tab-item layui-show">
+            <div class="layui-card">
+                <div class="layui-card-header">DashScope 配置</div>
+                <div class="layui-card-body">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">API Key</label>
+                        <div class="layui-input-block">
+                            <input type="text" name="dashscope_api_key" autocomplete="off" value="{$setting.dashscope_api_key ?? ''}" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx" class="layui-input">
+                            <div class="layui-form-mid layui-word-aux">DashScope / 阿里云百炼 API Key</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">Base URL</label>
+                        <div class="layui-input-block">
+                            <input type="text" name="dashscope_base_url" autocomplete="off" value="{$setting.dashscope_base_url ?? 'https://dashscope.aliyuncs.com/compatible-mode/v1'}" class="layui-input">
+                            <div class="layui-form-mid layui-word-aux">OpenAI 兼容接口地址，通常无需修改</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-card" style="margin-top:15px;">
+                <div class="layui-card-header">预算配置</div>
+                <div class="layui-card-body">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">每日Token预算</label>
+                        <div class="layui-input-block">
+                            <input type="number" name="daily_token_budget" autocomplete="off" value="{$setting.daily_token_budget ?? '1000000'}" class="layui-input" style="width:200px;display:inline-block;">
+                            <span class="layui-form-mid">0 = 不限制</span>
+                            <div class="layui-form-mid layui-word-aux">每日所有任务累计消耗的 Token 上限，超过后当日不再执行新任务</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-card" style="margin-top:15px;">
+                <div class="layui-card-header">通用配置</div>
+                <div class="layui-card-body">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">触发器密钥</label>
+                        <div class="layui-input-block">
+                            <input type="text" name="trigger_key" autocomplete="off" value="{$setting.trigger_key ?? ''}" placeholder="设置触发器访问密钥" class="layui-input" style="width:400px;display:inline-block;">
+                            <div class="layui-form-mid layui-word-aux">触发器 URL 验证密钥，修改后所有已配置的触发器 URL 将失效</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">上下文缓存TTL</label>
+                        <div class="layui-input-block">
+                            <input type="number" name="context_cache_ttl" autocomplete="off" value="{$setting.context_cache_ttl ?? '86400'}" class="layui-input" style="width:200px;display:inline-block;">
+                            <span class="layui-form-mid">秒（默认 86400 = 1天）</span>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">日志保留天数</label>
+                        <div class="layui-input-block">
+                            <input type="number" name="log_retain_days" autocomplete="off" value="{$setting.log_retain_days ?? '30'}" class="layui-input" style="width:200px;display:inline-block;">
+                            <div class="layui-form-mid layui-word-aux">任务执行日志保留天数，CLI 执行时自动清理过期日志（0 = 永久保留）</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== AI 模型配置 ===== -->
+        <div class="layui-tab-item">
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">通用默认模型</label>
+                        <div class="layui-input-block">
+                            <select name="model_default">
+                                <option value="0">未设置（自动选择）</option>
+                                {volist name="allModels" id="name" key="id"}
+                                <option value="{$key}" {if ($setting.model_default ?? 0) == $key}selected{/if}>{$name}</option>
+                                {/volist}
+                            </select>
+                            <div class="layui-form-mid layui-word-aux">未指定用途时的默认模型，其他专用模型未配置时也回退到此模型</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">文字创作模型</label>
+                        <div class="layui-input-block">
+                            <select name="model_text">
+                                <option value="0">未设置（使用通用默认）</option>
+                                {volist name="textModels" id="name" key="id"}
+                                <option value="{$key}" {if ($setting.model_text ?? 0) == $key}selected{/if}>{$name}</option>
+                                {/volist}
+                            </select>
+                            <div class="layui-form-mid layui-word-aux">文字内容生成/编辑专用模型</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">图片生成模型</label>
+                        <div class="layui-input-block">
+                            <select name="model_image">
+                                <option value="0">未设置（使用通用默认）</option>
+                                {volist name="imageModels" id="name" key="id"}
+                                <option value="{$key}" {if ($setting.model_image ?? 0) == $key}selected{/if}>{$name}</option>
+                                {/volist}
+                            </select>
+                            <div class="layui-form-mid layui-word-aux">图片生成/编辑专用模型</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">视频生成模型</label>
+                        <div class="layui-input-block">
+                            <select name="model_video">
+                                <option value="0">未设置（使用通用默认）</option>
+                                {volist name="videoModels" id="name" key="id"}
+                                <option value="{$key}" {if ($setting.model_video ?? 0) == $key}selected{/if}>{$name}</option>
+                                {/volist}
+                            </select>
+                            <div class="layui-form-mid layui-word-aux">视频生成/编辑专用模型</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">代码编程模型</label>
+                        <div class="layui-input-block">
+                            <select name="model_code">
+                                <option value="0">未设置（使用通用默认）</option>
+                                {volist name="textModels" id="name" key="id"}
+                                <option value="{$key}" {if ($setting.model_code ?? 0) == $key}selected{/if}>{$name}</option>
+                                {/volist}
+                            </select>
+                            <div class="layui-form-mid layui-word-aux">编程、代码生成/编辑专用模型</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">默认记忆模型</label>
+                        <div class="layui-input-block">
+                            <select name="model_memory">
+                                <option value="0">未设置（自动选最便宜文本模型）</option>
+                                {volist name="textModels" id="name" key="id"}
+                                <option value="{$key}" {if ($setting.model_memory ?? 0) == $key}selected{/if}>{$name}</option>
+                                {/volist}
+                            </select>
+                            <div class="layui-form-mid layui-word-aux">AI 记忆分析/元数据补全等辅助调用使用的模型，建议选择性价比最高的文本模型</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="layui-form-item layer-footer">
+    <div class="layui-input-block">
+        <button class="layui-btn" lay-submit>保存配置</button>
+        <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+    </div>
+</div>
+
+</form>
+</div>
+</div>
+
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['element', 'yznForm'], function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

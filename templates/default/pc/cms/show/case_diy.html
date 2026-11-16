@@ -1,0 +1,62 @@
+{include file="../templates/overall/header.html" /}
+{include file="common/header_ty" /}
+<link rel="stylesheet" type="text/css" href="__STATIC__/myjscss/qita/css/bianjiqi.css">
+<div class="layui-panel">
+
+<div class="container" style="background-color: #fafafa;">
+<div class="layui-row">
+	<div class="content_y">
+		<div class="case_ny_left">
+			<h1>{$title}</h1>
+			<hr/>
+			<form class="layui-form layui-form-pane">
+				<div class="layui-form-item">
+					<label class="layui-form-label">网站名称</label>
+					<div class="layui-input-block">
+						<div class="layui-input" style="padding-top:8px;background-color: #fff;">
+							{$title}
+						</div>
+					</div>
+				</div>
+				{if $weburl}
+				<div class="layui-form-item">
+					<label class="layui-form-label">网站地址</label>
+					<div class="layui-input-block">
+						<div class="layui-input" style="padding-top:8px;background-color: #fff;">
+							<a href="{$weburl}" target="_blank" style="color: #1e9fff;">{$weburl}</a>
+						</div>
+						<div class="layui-form-mid layui-word-aux">
+							<img src="{:getQrcode($weburl)}" width="200">
+						</div>
+					</div>
+				</div>
+				{/if}
+				{if $xcxm}
+				<div class="layui-form-item">
+					<label class="layui-form-label">小程序码</label>
+					<div class="layui-input-block">
+						<div class="layui-input" style="padding-top:8px;background-color: #fff;">
+							微信扫码查看
+						</div>
+						<div class="layui-form-mid layui-word-aux">
+							<img src="{$xcxm}" width="200">
+						</div>
+					</div>
+				</div>
+				{/if}
+			</form>
+			<hr/>
+			<div style="margin-top: 20px;">
+				<div class="neirong">{$content|raw}</div>
+			</div>
+		</div>
+		<div class="layui-tab-content" style="padding:5px"></div>
+	</div>	
+</div>
+</div>
+	
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../templates/overall/footer_j.html" /}
+{include file="common/viewer_init" /}

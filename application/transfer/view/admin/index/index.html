@@ -1,0 +1,113 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="layui-tab layui-tab-brief">
+            <ul class="layui-tab-title">
+                <li class="layui-this">微信转账</li>
+                <li>支付宝转账</li>
+            </ul>
+
+            <div class="layui-tab-content">
+                <!-- 微信转账 -->
+                <div class="layui-tab-item layui-show">
+                    <form class="layui-form" method="post" action="{:url('index')}?ymid=index">
+                        <input type="hidden" name="type" value="1">
+                        <div class="layui-card">
+                            <div class="layui-card-header">微信商家转账到零钱</div>
+                            <div class="layui-card-body">
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">收款人OpenID</label>
+                                    <div class="layui-input-block">
+                                        <input type="text" class="layui-input" name="account" required placeholder="请输入微信用户OpenID" value="">
+                                        <div class="layui-form-mid layui-word-aux">微信用户在当前商户appid下的唯一标识</div>
+                                    </div>
+                                </div>
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">转账金额</label>
+                                    <div class="layui-input-block">
+                                        <input type="number" step="0.01" class="layui-input" name="amount" required placeholder="单位：元，最小0.3元" value="">
+                                    </div>
+                                </div>
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">收款人姓名</label>
+                                    <div class="layui-input-block">
+                                        <input type="text" class="layui-input" name="real_name" placeholder="选填，填写后微信会校验真实姓名" value="">
+                                    </div>
+                                </div>
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">转账备注</label>
+                                    <div class="layui-input-block">
+                                        <input type="text" class="layui-input" name="remark" placeholder="选填，最多32个字符" value="">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-form-item layer-footer">
+                            <div class="layui-input-block">
+                                <button class="layui-btn" lay-submit data-refresh="false">发起转账</button>
+                                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 支付宝转账 -->
+                <div class="layui-tab-item">
+                    <form class="layui-form" method="post" action="{:url('index')}?ymid=index">
+                        <input type="hidden" name="type" value="2">
+                        <div class="layui-card">
+                            <div class="layui-card-header">支付宝转账到账户</div>
+                            <div class="layui-card-body">
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">收款账号</label>
+                                    <div class="layui-input-block">
+                                        <input type="text" class="layui-input" name="account" required placeholder="支付宝登录号或UID(2088开头)" value="">
+                                        <div class="layui-form-mid layui-word-aux">支持支付宝登录号邮箱/手机号，或支付宝用户UID</div>
+                                    </div>
+                                </div>
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">转账金额</label>
+                                    <div class="layui-input-block">
+                                        <input type="number" step="0.01" class="layui-input" name="amount" required placeholder="单位：元" value="">
+                                    </div>
+                                </div>
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">收款人姓名</label>
+                                    <div class="layui-input-block">
+                                        <input type="text" class="layui-input" name="real_name" placeholder="选填，填写后支付宝会校验真实姓名" value="">
+                                    </div>
+                                </div>
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">转账备注</label>
+                                    <div class="layui-input-block">
+                                        <input type="text" class="layui-input" name="remark" placeholder="选填" value="">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-form-item layer-footer">
+                            <div class="layui-input-block">
+                                <button class="layui-btn" lay-submit data-refresh="false">发起转账</button>
+                                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use(['yznForm','element'], function() {
+    var yznForm = layui.yznForm;
+    var element = layui.element;
+    yznForm.listen();
+});
+</script>
+{/block}

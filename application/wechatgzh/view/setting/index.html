@@ -1,0 +1,79 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">公众号参数设置</div>
+    <div class="layui-card-body">
+        <form class="layui-form" method="post">
+            <div class="layui-form-item">
+                <label class="layui-form-label">AppID</label>
+                <div class="layui-input-block">
+                    <input type="text" name="setting[appid]" lay-verify="required" placeholder="公众号 AppID"
+                           autocomplete="off" class="layui-input" value="{$setting.appid|default=''}">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">AppSecret</label>
+                <div class="layui-input-block">
+                    <input type="text" name="setting[appsecret]" lay-verify="required" placeholder="公众号 AppSecret"
+                           autocomplete="off" class="layui-input" value="{$setting.appsecret|default=''}">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">服务器 URL</label>
+                <div class="layui-input-block">
+                    <input type="text" name="setting[serve_url]" placeholder="https://your-domain/wechatgzh/serve"
+                           autocomplete="off" class="layui-input" value="{$setting.serve_url|default=''}">
+                </div>
+                <div class="layui-form-mid layui-word-aux">
+                    将此 URL 填入微信公众平台「基本配置 - 服务器配置」。
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">Token</label>
+                <div class="layui-input-block">
+                    <input type="text" name="setting[token]" lay-verify="required" placeholder="自定义 Token"
+                           autocomplete="off" class="layui-input" value="{$setting.token|default=''}">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">EncodingAESKey</label>
+                <div class="layui-input-block">
+                    <input type="text" name="setting[encodingaeskey]" placeholder="43 位消息加解密密钥（兼容/安全模式必填）"
+                           autocomplete="off" class="layui-input" value="{$setting.encodingaeskey|default=''}">
+                </div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+                <label class="layui-form-label">关注欢迎语</label>
+                <div class="layui-input-block">
+                    <textarea name="setting[subscribe_reply]" placeholder="新粉丝关注后默认欢迎语（也可在「自动回复」中按规则覆盖）"
+                              class="layui-textarea">{$setting.subscribe_reply|default=''}</textarea>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">绑定文章栏目</label>
+                <div class="layui-input-block">
+                    <input type="text" name="setting[bind_catids]" placeholder="填写文章栏目ID，多个用逗号分隔，如：6,9,10"
+                           autocomplete="off" class="layui-input" value="{$setting.bind_catids|default=''}">
+                </div>
+                <div class="layui-form-mid layui-word-aux">
+                    图文管理将从这些栏目下获取可同步的文章列表。栏目ID可在CMS栏目管理中查看。
+                </div>
+            </div>
+            <div class="layui-form-item layer-footer">
+                <div class="layui-input-block">
+                    <button class="layui-btn" lay-submit data-refresh="false">立即保存</button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

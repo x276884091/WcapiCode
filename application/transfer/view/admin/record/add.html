@@ -1,0 +1,88 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+<div class="layui-card">
+    <div class="layui-card-body">
+        <form class="layui-form" method="post">
+            <div class="layui-card">
+                <div class="layui-card-header">转账详情</div>
+                <div class="layui-card-body">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">转账单号</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{$record['out_biz_no']}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">转账类型</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{if $record['type']==1}微信{elseif $record['type']==2}支付宝{else}未知{/if}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">转账金额</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{$record['amount']} 元" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">收款账号</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{$record['account']}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">收款人姓名</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{$record['real_name']}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">转账备注</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{$record['remark']}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">状态</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{if $record['status']==0}待处理{elseif $record['status']==1}成功{elseif $record['status']==2}失败{else}未知{/if}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">结果说明</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{$record['result_msg']}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">平台订单号</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{$record['order_id']}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">操作人</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{$record['admin_name']}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">创建时间</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{if $record['inputtime']}{:date('Y-m-d H:i:s', $record['inputtime'])}{/if}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">更新时间</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" value="{if $record['updatetime']}{:date('Y-m-d H:i:s', $record['updatetime'])}{/if}" disabled>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{/block}

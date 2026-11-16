@@ -1,0 +1,262 @@
+{include file="../templates/overall/wap/header_f.html" /}
+
+{php}
+$fg_cpjszlm = explode(",", $zlmarr); //获取栏目下的子栏目并分割
+{/php}
+
+<div class="weui-content" style="padding:5px 0px 10px;background: #f5f5f5;">
+
+	<div class="weui-panel weui-panel_access" style="padding:35px 0px 35px;background-color:#fff">
+		<div style="font-size: 30px;color: #333;text-align: center;font-family:'微软雅黑';">
+			{:getCategory($catid,'description')}
+		</div>
+	</div>
+	
+	<div class="weui-panel__hd">
+	<div class="weui-tab-nav">
+		{yzn module="cms" action="category" catid="$top_parentid" cache="3600" order="listorder ASC" num="10" return="data"}
+		{foreach $data as $key=>$vo }
+		<a href="{$vo.url}" class="weui-navbar__item weui-nav-green {if $vo['id']==$catid}bg-green{/if}">{$vo.catname}</a>
+		{/foreach}
+		{/yzn}
+	</div>
+	</div>
+
+	<!-- 0-产品简介 -->
+	{if '1'== getCategory($fg_cpjszlm['0'],'status')}
+	<div class="weui-panel weui-panel_access" style="background-color:#fff">
+		<div class="weui-panel__hd">
+			<p class="weui-payselect-info" style="font-size:18px;color:#000;margin-top:0px;">
+				{:getCategory($fg_cpjszlm['0'],'catname')}
+			</p>
+		</div>
+		<div class="weui-panel__bd" style="padding: 0px 0px 10px;">
+			<div class="weui-media-box weui-media-box_text">
+				<p class="weui-media-box__desc" style="text-align: center;">
+					{:getCategory($fg_cpjszlm['0'],'description')}
+				</p>
+				<p class="weui-media-box__desc" style="text-align:center;padding:15px;">
+					<img src="{:getCategory($fg_cpjszlm['0'],'image')}" style="max-height:280px">
+				</p>
+				<p class="weui-payselect-info" style="margin-top:20px;">
+					{yzn module="cms" action="lists" catid="$fg_cpjszlm['0']" cache="3600" order="listorder" limit="6" return="data"}
+					{volist name="data" id="vo"}
+						<a data-open="{$vo.url}?ajax=1" data-width="750" title="{$vo.vice}" class="layui-btn layui-btn-sm" >{$vo.vice}</a>
+					{/volist}
+					{/yzn}
+				</p>
+			</div>
+		</div>
+	</div>
+	{/if}
+	
+	<!-- 1-产品购买 -->
+	{if '1'== getCategory($fg_cpjszlm['1'],'status')}
+	<div class="weui-panel weui-panel_access" style="background-color:#fff">
+		<div class="weui-panel__hd">
+			<p class="weui-payselect-info" style="font-size:18px;color:#000;margin-top:0px;">
+				{:getCategory($fg_cpjszlm['1'],'catname')}
+			</p>
+			<div style="padding:5px;"></div>
+			<p class="weui-payselect-info" style="font-size:14px;">
+				{:config('web_site_yhcxsm')} <a class="layui-btn layui-btn-danger layui-btn-sm"  href="{:config('web_site_yhcxsmurl')}" target="_blank">详情</a>
+			</p>
+		</div>
+		<div class="weui-panel__bd">
+			{yzn module="cms" action="lists" catid="$fg_cpjszlm['1']" cache="3600" order="listorder" limit="12" return="data"}
+			{volist name="data" id="vo"}
+			<div class="weui-pay" style="background-color:#fafafa">
+				<p class="weui-payselect-info" style="font-size:16px;color:#000;">{$vo.vice}</p>
+				<p class="weui-payselect-info" style="font-size:14px;">
+					{$vo['description']}
+				</p>
+				<p class="weui-payselect-info" style="font-size:22px;color:#ff4800;">
+					￥ {$vo.price}
+				</p>
+				<div style="padding:5px;"></div>
+				<!-- <ul class="weui-pay-u">
+					<li>
+						<span class="title">
+							<pre style="font-size: 14px;">{$vo.set}</pre>
+						</span>
+					</li>
+				</ul> -->
+				{if getCategory($fg_cpjszlm['7'],'catname')}
+				<div class="weui-payselect-info">
+					<a class="layui-btn layui-btn-normal layui-btn-sm" data-open="{:getCategory($fg_cpjszlm['7'],'url')}?ajax=1" data-width="950" data-height="850" title="{:getCategory($fg_cpjszlm['7'],'catname')}"><i class="fa fa-eye"></i>&nbsp;{:getCategory($fg_cpjszlm['7'],'catname')}</a>
+				</div>
+				{/if}
+			</div>
+			{/volist}
+			{/yzn}
+		</div>
+	</div>
+	{/if}
+	
+	<!-- 2-能带来什么 -->
+	{if '1'== getCategory($fg_cpjszlm['2'],'status')}
+	<div class="weui-panel weui-panel_access" style="background-color:#fff">
+		<div class="weui-panel__hd">
+			<p class="weui-payselect-info" style="font-size:18px;color:#000;margin-top:0px;">
+				{:getCategory($fg_cpjszlm['2'],'catname')}
+			</p>
+		</div>
+		<div class="weui-panel__bd">
+			<div class="weui-grids grids-small">
+			{yzn module="cms" action="lists" catid="$fg_cpjszlm['2']" cache="3600" order="listorder" limit="4" return="data"}
+			{volist name="data" id="vo"}
+			<div class="grid" style="padding:10px 0px 10px;">
+				<div class="weui-grid__icon" style = "width: 45px;height: 50px;">
+					<img src="{$vo.thumb}" width="45" >
+				</div>
+				<p class="weui-grid__label">{$vo.title}</p>
+			</div>
+			{/volist}
+			{/yzn}
+			</div>
+		</div>
+	</div>
+	{/if}
+	
+	<!-- 3-为什么选我？ -->
+	{if '1'== getCategory($fg_cpjszlm['3'],'status')}
+	<div class="weui-panel weui-panel_access" style="background-color:#fff">
+		<div class="weui-panel__hd">
+			<p class="weui-payselect-info" style="font-size:18px;color:#000;margin-top:0px;">
+				{:getCategory($fg_cpjszlm['3'],'catname')}
+			</p>
+		</div>
+		<div class="weui-panel__bd" style="padding: 20px 0px 20px;">
+			{yzn module="cms" action="lists" catid="$fg_cpjszlm['3']" cache="3600" order="listorder" limit="12" return="data"}
+			{volist name="data" id="vo"}
+			<div class="weui-cell" style="padding: 5px 15px;color:#0000009e;position:static;">
+				<div class="weui-cell__hd" style="letter-spacing: 0.243em;">
+					<i class="fa fa-circle-o" aria-hidden="true"></i>
+				</div>
+				<div class="weui-cell__bd">
+					<p>{:str_cut($vo.description,23)}</p>
+				</div>
+			</div>
+			{/volist}
+			{/yzn}
+		</div>
+	</div>
+	{/if}
+	
+	<!-- 4-特色功能？ -->
+	{if '1'== getCategory($fg_cpjszlm['4'],'status')}
+	<div class="weui-panel weui-panel_access" style="background-color:#fff">
+		<div class="weui-panel__hd">
+			<p class="weui-payselect-info" style="font-size:18px;color:#000;margin-top:0px;">
+				{:getCategory($fg_cpjszlm['4'],'catname')}
+			</p>
+		</div>
+		<div class="weui-panel__bd" style="padding: 0px 0px 20px;">
+			{yzn module="cms" action="lists" catid="$fg_cpjszlm['4']" cache="3600" order="listorder" limit="16" return="data"}
+			{volist name="data" id="vo"}
+			<div class="weui-grid js_grid" style="width: 50%;height: 175px;">
+				<!-- <div class="weui-grid__icon">
+					<div class="hongse_pic">
+						<img src="{$vo.thumb}" style="background: #e6212a;vertical-align:middle;width: 28px;padding:4px;">
+					</div>
+				</div> -->
+				<div class="weui-grid__icon" style = "width: 50px;height: 50px;border-radius:50px;background:#e6212a;">
+					<img src="{$vo.thumb}" style="vertical-align:middle;width:28px;height:28px;padding:11px;">
+				</div>
+				<p class="weui-grid__label" style="padding-top: 15px;">
+					{$vo.title}
+				</p>
+				<p class="weui-payselect-info" style="font-size:12px;">
+					{:str_cut($vo.description,26)}
+				</p>
+			</div>
+			{/volist}
+			{/yzn}
+		</div>
+	</div>
+	{/if}
+	
+	<!-- 5-客户案例 -->
+	{if '1'== getCategory($fg_cpjszlm['5'],'status')}
+	<div class="weui-panel weui-panel_access" style="background-color:#fff">
+		
+		<div class="weui-panel__hd">
+			<p class="weui-payselect-info" style="font-size:18px;color:#000;margin-top:0px;">
+				{:getCategory($fg_cpjszlm['5'],'catname')}
+			</p>
+		</div>
+
+		<div class="weui-panel__bd" style="padding: 5px 0px 10px;">
+			<div class="weui-mark">
+				{yzn module="cms" action="lists" catid="getCategory($fg_cpjszlm['5'],'gllmid')" cache="3600" order="id DESC" num="4" return="data"}
+				{volist name="data" id="vo"}
+				<li>
+				<a href="{$vo.url}">
+					<div class="weui-mark-img" style="padding-top: 75%;">
+						<img src="{$vo.thumb}">
+					</div>
+					<span class="weui-mark-lb">{$vo.title|str_cut=###,10}</span>
+				</a>
+				</li>
+				{/volist}
+				{/yzn}
+			</div>
+		</div>
+		<div class="weui-payselect-info" style="padding:50px 10px 30px;">
+			{php}
+				$kgmllmid=getCategory($fg_cpjszlm['5'],'gllmid');
+			{/php}
+			<a href="{:getCategory($kgmllmid,'url')}" class="layui-btn layui-btn-normal" style="width:150px;margin-top:20px">查看更多</a>
+		</div>
+	</div>
+	{/if}
+	
+	<!-- 6-售后服务 -->
+	{if '1'== getCategory($fg_cpjszlm['6'],'status')}
+	<div class="weui-panel weui-panel_access" style="background-color:#fff">
+		<div class="weui-panel__hd">
+			<p class="weui-payselect-info" style="font-size:18px;color:#000;margin-top:0px;">
+				{:getCategory($fg_cpjszlm['6'],'catname')}
+			</p>
+		</div>
+		{php}
+			$gllmid6 = getCategory($fg_cpjszlm['6'],'gllmid');
+			if ($gllmid6){
+				$lmid6 = $gllmid6;
+			}else{
+				$lmid6 = $fg_cpjszlm['6'];
+			}
+		{/php}
+		<div class="weui-panel__bd" style="padding: 0px 0px 20px;">
+			{yzn module="cms" action="lists" catid="$lmid6" cache="3600" order="listorder" limit="12" return="data"}
+			{volist name="data" id="vo"}
+			<div class="weui-grid js_grid" style="width: 50%;">
+				<div class="weui-grid__icon">
+					<div class="hongse_pic">
+						<img src="{$vo.thumb}" style="vertical-align:middle;width: 28px;padding:4px;">
+					</div>
+				</div>
+				<p class="weui-grid__label" style="padding-top: 15px;">
+					{$vo.title}
+				</p>
+				<p class="weui-payselect-info" style="font-size:12px;">
+					{$vo.description}
+				</p>
+			</div>
+			{/volist}
+			{/yzn}
+		</div>
+	</div>
+	{/if}
+	
+	<!-- 联系客服 -->
+	<div class="layui-row" style="padding:30px 10px 20px;text-align: center;">
+	{if config('web_site_aifanfan')}
+		<a id="aifanfanzdy" href="javascript:void(0);" class="layui-btn layui-btn-fluid" ><i class="fa fa-commenting-o"></i>&nbsp;联系客服</a>
+	{else}
+		<a class="layui-btn layui-btn-fluid" data-open="{:config('web_site_zdykfurl')}?ajax=1" data-width="350" data-height="450">联系在线客服</a>
+	{/if}
+	</div>
+
+</div>
+{include file="../templates/overall/wap/footer.html" /}

@@ -1,0 +1,73 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">充值卡列表</div>
+    <div class="layui-card-body">
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="barTool">
+	<a data-open='{:url("paycard")}?ymid=detail&ids={{ d.id }}' data-width="520" data-height="500" class="layui-btn layui-btn-xs" title="充值卡详情">详情</a>
+    <a href='{:url("paycard")}?ymid=dele&ids={{ d.id }}' class="layui-btn layui-btn-xs layui-btn-danger layui-tr-del">删除</a>
+</script>
+<script type="text/html" id="cardStatus">
+{{# if(d.card_status =='unused'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-normal">待使用</a>
+{{# }}}
+{{# if(d.card_status =='used'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-warm">已使用</a>
+{{# }}}
+{{# if(d.card_status =='expired'){ }}
+<a class="layui-btn layui-btn-xs layui-btn-primary">已过期</a>
+{{# }}}
+</script>
+{/block}
+
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+    var init = {
+        table_elem: '#currentTable',
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+		toolbar: [
+			'refresh',
+			[{
+				text: '批量生成充值卡',
+				title: '批量生成充值卡',
+				url: "{:url('paycard')}?ymid=add",
+				method: 'open',
+				icon: 'iconfont icon-add',
+				class: 'layui-btn layui-btn-normal layui-btn-sm',
+				extend: 'data-width="520" data-height="480"'
+			}]
+		],
+        url: '{:url("paycard")}?ymid=list',
+        cols: [[
+			{ field: 'id', width: 80, title: 'ID' },
+			{ field: 'card_no', minWidth: 230, title: '充值卡号' },
+			{ field: 'face_value', width: 90, title: '面值' },
+			{ field: 'create_time', width: 150, title: '创建时间', sort: true,
+				templet:function(data){
+					return layui.util.toDateString(data.create_time*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'expire_time', width: 150, title: '到期时间',
+				templet:function(data){
+					return layui.util.toDateString(data.expire_time*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'used_uid', width: 90, title: '使用UID' },
+			{ field: 'card_status', width: 95, title: '卡号状态', templet: '#cardStatus'},
+			{ fixed: 'right', width: 120,title: '操作', toolbar: '#barTool' }
+        ]],
+        page: {}
+    });
+});
+</script>
+{/block}

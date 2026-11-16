@@ -1,0 +1,143 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<style>
+.seo-stats { display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap; }
+.seo-stat-card { flex:1; min-width:160px; background:#f8f9fa; border-radius:8px; padding:12px 18px; border-left:4px solid #1E9FFF; }
+.seo-stat-card.bing { border-left-color:#00a65a; }
+.seo-stat-card .label { font-size:12px; color:#888; margin-bottom:4px; }
+.seo-stat-card .value { font-size:22px; font-weight:bold; color:#333; }
+.seo-stat-card .sub { font-size:11px; color:#aaa; margin-top:2px; }
+</style>
+
+<div class="layui-card">
+    <div class="layui-card-header">
+        <i class="layui-icon layui-icon-log" style="color:#1E9FFF;"></i> SEO推送日志
+    </div>
+    <div class="layui-card-body">
+
+        <!-- 统计卡片 -->
+        <div class="seo-stats">
+            <div class="seo-stat-card">
+                <div class="label">百度 - 今日推送</div>
+                <div class="value">{$stats.baidu_today|default='0'}</div>
+                <div class="sub">累计 {$stats.baidu_total|default='0'} 次</div>
+            </div>
+            <div class="seo-stat-card">
+                <div class="label">百度 - 累计收录URL</div>
+                <div class="value">{$stats.baidu_success|default='0'}</div>
+                <div class="sub">成功推送的URL总数</div>
+            </div>
+            <div class="seo-stat-card bing">
+                <div class="label">必应 - 今日推送</div>
+                <div class="value">{$stats.bing_today|default='0'}</div>
+                <div class="sub">累计 {$stats.bing_total|default='0'} 次</div>
+            </div>
+            <div class="seo-stat-card bing">
+                <div class="label">必应 - 累计收录URL</div>
+                <div class="value">{$stats.bing_success|default='0'}</div>
+                <div class="sub">成功推送的URL总数</div>
+            </div>
+        </div>
+
+        <!-- 筛选 -->
+        <form class="layui-form layui-form-pane" lay-filter="searchForm" style="margin-bottom:10px;">
+            <div class="layui-form-item">
+                <div class="layui-inline">
+                    <label class="layui-form-label">搜索引擎</label>
+                    <div class="layui-input-inline" style="width:120px;">
+                        <select name="engine">
+                            <option value="">全部</option>
+                            <option value="baidu">百度</option>
+                            <option value="bing">必应</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="layui-inline">
+                    <button class="layui-btn" lay-submit lay-filter="doSearch">筛选</button>
+                    <a href="{:url('cleanLog')}" data-method="post" class="layui-btn layui-btn-danger layui-btn-sm" data-confirm="确认清理30天前的日志？">
+                        <i class="layui-icon layui-icon-delete"></i> 清理旧日志
+                    </a>
+                </div>
+            </div>
+        </form>
+
+        <!-- 日志表格 -->
+        <table class="layui-hide" id="logTable" lay-filter="logTable"></table>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'form', 'layer'], function () {
+    var table = layui.yznTable;
+    var form  = layui.form;
+    var layer = layui.layer;
+    var $     = layui.$;
+
+    // 日志表格
+    table.render({
+        id: 'logTable',
+        elem: '#logTable',
+        toolbar: ['refresh'],
+        url: '{:url("log")}',
+        page: true,
+        limit: 20,
+        cols: [[
+            { field: 'id', width: 60, title: 'ID' },
+            { field: 'engine', width: 80, title: '引擎', templet: function(d) {
+                return d.engine == 'baidu'
+                    ? '<span class="layui-badge layui-bg-blue">百度</span>'
+                    : '<span class="layui-badge layui-bg-green">必应</span>';
+            }},
+            { field: 'push_count', width: 80, title: '推送数', align: 'center' },
+            { field: 'success', width: 80, title: '成功数', align: 'center', templet: function(d) {
+                return d.success > 0 ? '<span style="color:#009688;font-weight:bold;">' + d.success + '</span>' : d.success;
+            }},
+            { field: 'remain', width: 100, title: '剩余配额', align: 'center' },
+            { field: 'status', width: 90, title: '状态', align: 'center', templet: function(d) {
+                return d.status == 1
+                    ? '<i class="iconfont text-success icon-success_fill"></i> 成功'
+                    : '<i class="iconfont text-danger icon-delete_fill"></i> 失败';
+            }},
+            { field: 'error_msg', minWidth: 200, title: '错误信息', templet: function(d) {
+                return d.error_msg || '<span style="color:#ccc;">-</span>';
+            }},
+            { field: 'create_time', width: 170, title: '推送时间', templet: function(d) {
+                if (!d.create_time) return '';
+                var dt = new Date(d.create_time * 1000);
+                var pad = function(n) { return n < 10 ? '0' + n : n; };
+                return dt.getFullYear() + '-' + pad(dt.getMonth()+1) + '-' + pad(dt.getDate())
+                    + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ':' + pad(dt.getSeconds());
+            }}
+        ]]
+    });
+
+    // 搜索
+    form.on('submit(doSearch)', function (data) {
+        table.reload('logTable', {
+            page: { curr: 1 },
+            where: data.field
+        });
+        return false;
+    });
+
+    // 清理日志
+    $(document).on('click', '[data-method="post"]', function(e) {
+        e.preventDefault();
+        var that = $(this);
+        var msg = that.data('confirm') || '确认操作？';
+        layer.confirm(msg, function(idx) {
+            $.post(that.attr('href'), {days: 30}, function(res) {
+                layer.close(idx);
+                if (res.code == 1) {
+                    layer.msg(res.msg, {icon: 1});
+                    table.reload('logTable');
+                } else {
+                    layer.msg(res.msg, {icon: 2});
+                }
+            });
+        });
+    });
+});
+</script>
+{/block}

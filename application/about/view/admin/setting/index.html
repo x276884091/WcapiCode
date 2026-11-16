@@ -1,0 +1,139 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+<div class="layui-card">
+<div class="layui-card-body">
+<form class="layui-form" method="post">
+
+<!-- 分组1：关于我们 -->
+<div class="layui-card">
+<div class="layui-card-header">关于我们 - 基础设置</div>
+<div class="layui-card-body">
+    <div class="layui-form-item">
+        <label class="layui-form-label">是否开启</label>
+        <div class="layui-input-block">
+            <input type="radio" name="about_enable" value="1" {if !isset($setting['about_enable']) || $setting['about_enable']=='1'}checked{/if} title="开启">
+            <input type="radio" name="about_enable" value="0" {if isset($setting['about_enable']) && $setting['about_enable']=='0'}checked{/if} title="关闭">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">页面名称</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" name="about_name" value="{$setting['about_name'] ?? '关于我们'}" placeholder="默认：关于我们">
+            <div class="layui-form-mid layui-word-aux">可重命名前端 about 页面名称</div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- 分组2：联系我们 -->
+<div class="layui-card">
+<div class="layui-card-header">联系我们 - 基础设置</div>
+<div class="layui-card-body">
+    <div class="layui-form-item">
+        <label class="layui-form-label">是否开启</label>
+        <div class="layui-input-block">
+            <input type="radio" name="contact_enable" value="1" {if !isset($setting['contact_enable']) || $setting['contact_enable']=='1'}checked{/if} title="开启">
+            <input type="radio" name="contact_enable" value="0" {if isset($setting['contact_enable']) && $setting['contact_enable']=='0'}checked{/if} title="关闭">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">页面名称</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" name="contact_name" value="{$setting['contact_name'] ?? '联系我们'}" placeholder="默认：联系我们">
+            <div class="layui-form-mid layui-word-aux">可重命名前端 contact 页面名称</div>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">温馨提示</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux" style="color:#5FB878;">联系我们内容取自【系统配置-服务设置】（/admin/config/index/group/service），此处仅控制前端的显示/隐藏和页面名称。</div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- 分组3：合作机会 -->
+<div class="layui-card">
+<div class="layui-card-header">合作机会 - 基础设置</div>
+<div class="layui-card-body">
+    <div class="layui-form-item">
+        <label class="layui-form-label">是否开启</label>
+        <div class="layui-input-block">
+            <input type="radio" name="cooperate_enable" value="1" {if !isset($setting['cooperate_enable']) || $setting['cooperate_enable']=='1'}checked{/if} title="开启">
+            <input type="radio" name="cooperate_enable" value="0" {if isset($setting['cooperate_enable']) && $setting['cooperate_enable']=='0'}checked{/if} title="关闭">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">页面名称</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" name="cooperate_name" value="{$setting['cooperate_name'] ?? '合作机会'}" placeholder="默认：合作机会">
+            <div class="layui-form-mid layui-word-aux">可重命名前端 cooperate 页面名称</div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- 分组4：资质照片 -->
+<div class="layui-card">
+<div class="layui-card-header">资质照片 - 基础设置</div>
+<div class="layui-card-body">
+    <div class="layui-form-item">
+        <label class="layui-form-label">是否开启</label>
+        <div class="layui-input-block">
+            <input type="radio" name="aptitude_enable" value="1" {if !isset($setting['aptitude_enable']) || $setting['aptitude_enable']=='1'}checked{/if} title="开启">
+            <input type="radio" name="aptitude_enable" value="0" {if isset($setting['aptitude_enable']) && $setting['aptitude_enable']=='0'}checked{/if} title="关闭">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">页面名称</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" name="aptitude_name" value="{$setting['aptitude_name'] ?? '资质照片'}" placeholder="默认：资质照片">
+            <div class="layui-form-mid layui-word-aux">可重命名前端 aptitude 页面名称</div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- 分组5：特色功能 -->
+<div class="layui-card">
+<div class="layui-card-header">特色功能 - 基础设置</div>
+<div class="layui-card-body">
+    <div class="layui-form-item">
+        <label class="layui-form-label">是否开启</label>
+        <div class="layui-input-block">
+            <input type="radio" name="feature_enable" value="1" {if !isset($setting['feature_enable']) || $setting['feature_enable']=='1'}checked{/if} title="开启">
+            <input type="radio" name="feature_enable" value="0" {if isset($setting['feature_enable']) && $setting['feature_enable']=='0'}checked{/if} title="关闭">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">页面名称</label>
+        <div class="layui-input-block">
+            <input type="text" class="layui-input" name="feature_name" value="{$setting['feature_name'] ?? '特色功能'}" placeholder="默认：特色功能">
+            <div class="layui-form-mid layui-word-aux">可重命名前端 feature 页面名称</div>
+        </div>
+    </div>
+</div>
+</div>
+
+<div class="layui-form-item layer-footer">
+    <div class="layui-input-block">
+        <button class="layui-btn" lay-submit data-refresh="false">立即提交</button>
+        <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+    </div>
+</div>
+
+</form>
+</div>
+</div>
+
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use(['yznForm'], function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

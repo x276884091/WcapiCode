@@ -1,0 +1,176 @@
+{extend name="index_layout"/}
+{block name="main"}
+<style type="text/css">
+.admin-info {padding: 50px 20px 35px 20px; }
+.admin-info .photo {display: block; width: 130px; height: 130px; margin: 0 auto; border-radius: 50%; }
+.admin-info .photo img {display: block; width: 100%; height: 100%; border: none; border-radius: 50%; }
+.layui-user {display: block; width: 100%; height: 30px; line-height: 30px; text-align: center; padding-top: 15px; color: #333; font-size: 16px; }
+.login-time {display: block; width: 100%; height: 30px; line-height: 30px; text-align: center; font-size: 14px; color: #666777; }
+</style>
+<div class="layui-row">
+    <div class="">
+        <div class="layui-card">
+            <div class="layui-card-header">资料设置</div>
+            <div class="layui-card-body">
+                <div class="admin-info">
+                    <div class="photo">
+                        <img id="avatar" src="__STATIC__/admin/img/avatar.png">
+                    </div>
+                    <h3 class="layui-user">{$userInfo.email}</h3>
+                    <p class="login-time">上次登录：<?php if($userInfo['last_login_time'] > 0) { echo $userInfo['last_login_time'];} else { echo '--';}?></p>
+                </div>
+                <form class="layui-form" method="post">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">用户名</label>
+                        <div class="layui-input-block">
+                            <input type="text" autocomplete="off" placeholder="用户名" class="layui-input" value="{$userInfo.username}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">登陆密码</label>
+                        <div class="layui-input-block">
+                            <?php $pwdLocked = !empty($userInfo['password']); ?>
+                            <input type="password" name="password" autocomplete="new-password" placeholder="<?php echo $pwdLocked ? '已设置，禁止从本页修改' : '不修改留空即可'; ?>" class="layui-input" <?php echo $pwdLocked ? 'disabled' : ''; ?>>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">操作密码</label>
+                        <div class="layui-input-block">
+                            <?php $opLocked = !empty($userInfo['op_password']); ?>
+                            <input type="password" name="op_password" autocomplete="new-password" placeholder="<?php echo $opLocked ? '已设置，禁止从本页修改' : '不修改留空即可'; ?>" class="layui-input" <?php echo $opLocked ? 'disabled' : ''; ?>>
+                            <div class="layui-form-mid layui-word-aux">格式：8-32 位，一旦设置后本页不可修改。</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">安全邮箱</label>
+                        <div class="layui-input-block">
+                            <?php $emailLocked = !empty($userInfo['email']); ?>
+                            <input type="text" name="email" <?php echo $emailLocked ? '' : 'lay-verify="required|email"'; ?> autocomplete="off" placeholder="<?php echo $emailLocked ? '已设置，禁止从本页修改' : '安全邮箱'; ?>" class="layui-input" value="{$userInfo.email}" <?php echo $emailLocked ? 'disabled' : ''; ?>>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">真实姓名</label>
+                        <div class="layui-input-block">
+                            <input type="text" name="nickname" autocomplete="off" placeholder="真实姓名" class="layui-input" value="{$userInfo.nickname}">
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">安全地区</label>
+                        <div class="layui-input-block">
+                            <input type="text" name="safe_region" autocomplete="off" placeholder="可填多个地区，用英文逗号分隔，例如：安阳,信阳,郑州" class="layui-input" maxlength="255" value="{$userInfo.safe_region|default=''}">
+                            <div class="layui-form-mid layui-word-aux">登录时若 IP 解析地模糊命中其中任一关键词，则视为本地登录免邮箱验证码；留空则按上次登录地"省+地级市"对比。</div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item layer-footer">
+                        <div class="layui-input-block">
+                            <button class="layui-btn" lay-submit="{:url('update')}" data-refresh="false">立即提交</button>
+                            <button type="button" class="layui-btn layui-btn-warm" id="btn-edit-auth">修改资料</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznForm', 'layer', 'jquery'], function() {
+    var yznForm = layui.yznForm;
+    var layer   = layui.layer;
+    var $       = layui.jquery;
+    yznForm.listen();
+
+    var canEdit       = <?php echo (!empty($userInfo['password']) && !empty($userInfo['op_password']) && !empty($userInfo['email'])) ? 'true' : 'false'; ?>;
+    var SEND_CODE_URL = "{:url('admin/profile/sendCode')}";
+    var EDIT_AUTH_URL = "{:url('admin/profile/editAuth')}";
+    var CUR_EMAIL     = "<?php echo isset($userInfo['email']) ? htmlspecialchars((string)$userInfo['email'], ENT_QUOTES) : ''; ?>";
+
+    $('#btn-edit-auth').on('click', function() {
+        if (!canEdit) {
+            layer.alert('请先在本页填写并提交「密码 / 操作密码 / E-mail」三项后，方可修改资料。', {icon: 7, title: '无法修改'});
+            return;
+        }
+        var html = ''
+            + '<form id="formEditAuth" class="layui-form" style="padding:18px 22px 0 0;">'
+            +   '<div class="layui-form-item">'
+            +     '<label class="layui-form-label">登录密码</label>'
+            +     '<div class="layui-input-block"><input type="password" name="password" autocomplete="new-password" placeholder="6-16位，不修改留空" class="layui-input"></div>'
+            +   '</div>'
+            +   '<div class="layui-form-item">'
+            +     '<label class="layui-form-label">操作密码</label>'
+            +     '<div class="layui-input-block"><input type="password" name="op_password" autocomplete="new-password" placeholder="8-32位，不限字符组合，不修改留空" class="layui-input"></div>'
+            +   '</div>'
+            +   '<div class="layui-form-item">'
+            +     '<label class="layui-form-label">E-mail</label>'
+            +     '<div class="layui-input-block"><input type="text" name="email" autocomplete="off" placeholder="新邮箱，不修改留空" class="layui-input"></div>'
+            +   '</div>'
+            +   '<div class="layui-form-item">'
+            +     '<label class="layui-form-label">邮箱验证码</label>'
+            +     '<div class="layui-input-block" style="display:flex; gap:8px; align-items:center;">'
+            +       '<input type="text" name="captcha" autocomplete="off" placeholder="发送至 ' + CUR_EMAIL + '" class="layui-input" style="flex:1; min-width:0;">'
+            +       '<button type="button" class="layui-btn layui-btn-primary" id="btnSendCode" style="flex:none; margin:0; white-space:nowrap;">发送验证码</button>'
+            +     '</div>'
+            +     '<div class="layui-input-block" style="margin-top:5px; color:#999; font-size:12px; line-height:1.6;">验证码发送至当前邮箱：' + CUR_EMAIL + '，有效期 2 分钟。</div>'
+            +   '</div>'
+            + '</form>';
+        layer.open({
+            type: 1,
+            title: '修改敏感资料',
+            area: ['580px', 'auto'],
+            content: html,
+            btn: ['提交', '取消'],
+            success: function(layero, idx) {
+                // 禁止浏览器自动填充：readonly + focus 时移除
+                $(layero).find('#formEditAuth input').each(function() {
+                    var $i = $(this);
+                    $i.attr('readonly', 'readonly');
+                    $i.on('focus', function() { $(this).removeAttr('readonly'); });
+                });
+                $(layero).off('click', '#btnSendCode').on('click', '#btnSendCode', function() {
+                    var $btn = $(this);
+                    if ($btn.prop('disabled')) return;
+                    $btn.prop('disabled', true).text('发送中...');
+                    $.post(SEND_CODE_URL, {}, function(res) {
+                        if (res && res.code === 1) {
+                            layer.msg(res.msg || '已发送', {icon: 1});
+                            var sec = 60;
+                            $btn.text(sec + 's');
+                            var t = setInterval(function() {
+                                sec--;
+                                if (sec <= 0) {
+                                    clearInterval(t);
+                                    $btn.prop('disabled', false).text('发送验证码');
+                                } else {
+                                    $btn.text(sec + 's');
+                                }
+                            }, 1000);
+                        } else {
+                            $btn.prop('disabled', false).text('发送验证码');
+                            layer.msg((res && res.msg) || '发送失败', {icon: 2});
+                        }
+                    }, 'json').fail(function() {
+                        $btn.prop('disabled', false).text('发送验证码');
+                        layer.msg('网络异常', {icon: 2});
+                    });
+                });
+            },
+            yes: function(idx, layero) {
+                var data = $(layero).find('#formEditAuth').serialize();
+                $.post(EDIT_AUTH_URL, data, function(res) {
+                    if (res && res.code === 1) {
+                        layer.msg(res.msg || '修改成功', {icon: 1});
+                        layer.close(idx);
+                        setTimeout(function() { location.reload(); }, 800);
+                    } else {
+                        layer.msg((res && res.msg) || '修改失败', {icon: 2});
+                    }
+                }, 'json').fail(function() {
+                    layer.msg('网络异常', {icon: 2});
+                });
+            }
+        });
+    });
+});
+</script>
+{/block}

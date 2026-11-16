@@ -1,0 +1,38 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">调用详情</div>
+    <div class="layui-card-body">
+        <table class="layui-table" style="max-width:700px;">
+            <tbody>
+                <tr><td style="width:120px;color:#666;">日志ID</td><td>{$data.id}</td></tr>
+                <tr><td style="color:#666;">请求追踪ID</td><td style="font-family:monospace;">{$data.request_id ?? ''}</td></tr>
+                <tr><td style="color:#666;">接口ID</td><td>{$data.product_id}</td></tr>
+                <tr><td style="color:#666;">接口名称</td><td>{$data.product_name}</td></tr>
+                <tr><td style="color:#666;">接口标识</td><td style="font-family:monospace;">{$data.jk_mark}</td></tr>
+                <tr><td style="color:#666;">用户ID</td><td>{$data.uid}</td></tr>
+                <tr><td style="color:#666;">调用IP</td><td>{$data.ip}</td></tr>
+                <tr><td style="color:#666;">入参摘要</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:500px;">{$data.params}</pre></td></tr>
+                <tr><td style="color:#666;">返回码</td><td>
+                    {if $data.code == 0}<span class="layui-badge layui-bg-green">成功(0)</span>
+                    {else/}<span class="layui-badge">失败({$data.code})</span>{/if}
+                </td></tr>
+                <tr><td style="color:#666;">消耗点数</td><td>{$data.point_cost}</td></tr>
+                <tr><td style="color:#666;">消耗次数</td><td>{$data.count_cost}</td></tr>
+                <tr><td style="color:#666;">计费模式</td><td>{$data.price_mode|default='-'}</td></tr>
+                <tr><td style="color:#666;">用量</td><td>{if $data.upstream_dosage}{$data.upstream_dosage}{elseif $data.usage}{$data.usage}{else}-{/if}</td></tr>
+                <tr><td style="color:#666;">上游唯一编号</td><td style="font-family:monospace;">{$data.upstream_request_id|default='-'}</td></tr>
+                <tr><td style="color:#666;">请求来源</td><td>
+                    {if $data.source == 'test'}<span class="layui-badge layui-bg-blue">本站测试</span>
+                    {elseif $data.source == 'developer'/}<span class="layui-badge layui-bg-black">外部开发者</span>
+                    {elseif $data.source == 'web'/}<span class="layui-badge layui-bg-cyan">本站web</span>
+                    {else/}<span class="layui-badge layui-bg-gray">{$data.source|default='未知'}</span>{/if}
+                </td></tr>
+                <tr><td style="color:#666;">耗时</td><td>{$data.latency_ms} ms</td></tr>
+                <tr><td style="color:#666;">调用时间</td><td>{$data.create_time|date='Y-m-d H:i:s'}</td></tr>
+            </tbody>
+        </table>
+        <a href='{:url("index")}' class="layui-btn layui-btn-sm layui-btn-primary">返回列表</a>
+    </div>
+</div>
+{/block}

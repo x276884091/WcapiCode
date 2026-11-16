@@ -1,0 +1,250 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+
+<div class="layui-card">
+	<div class="layui-card-header">接口同步</div>
+	<div class="layui-card-body" style="padding:20px;">
+
+		<div class="layui-row layui-col-space15">
+
+			<!-- 接口增量同步 -->
+			<div class="layui-col-md6">
+				<div class="layui-card">
+					<div class="layui-card-header">
+						<i class="layui-icon layui-icon-add-circle" style="color:#5FB878;"></i> 接口增量同步
+					</div>
+					<div class="layui-card-body">
+						<p style="color:#666;font-size:13px;margin-bottom:12px;">
+							仅新增 PythonCode 有但 PhpCode 没有的接口。PhpCode 独有字段（价格、免费额度等）使用默认值。
+						</p>
+						<button class="layui-btn layui-btn-warm" id="btn-sync-product-incr">
+							<i class="layui-icon layui-icon-refresh"></i> 增量同步接口
+						</button>
+						<div class="sync-result" id="result-product-incr" style="margin-top:10px;"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- 接口全量同步 -->
+			<div class="layui-col-md6">
+				<div class="layui-card">
+					<div class="layui-card-header">
+						<i class="layui-icon layui-icon-download-circle" style="color:#FFB800;"></i> 接口全量同步
+					</div>
+					<div class="layui-card-body">
+						<p style="color:#666;font-size:13px;margin-bottom:12px;">
+							以 PythonCode 数据为准：已有则更新，没有则新增。PhpCode 有但 PythonCode 无的接口将被<strong style="color:#FF5722;">删除</strong>。
+						</p>
+						<button class="layui-btn layui-btn-danger" id="btn-sync-product-full">
+							<i class="layui-icon layui-icon-refresh"></i> 全量同步接口
+						</button>
+						<div class="sync-result" id="result-product-full" style="margin-top:10px;"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- 分类全量同步 -->
+			<div class="layui-col-md6">
+				<div class="layui-card">
+					<div class="layui-card-header">
+						<i class="layui-icon layui-icon-app" style="color:#1E9FFF;"></i> 分类全量同步
+					</div>
+					<div class="layui-card-body">
+						<p style="color:#666;font-size:13px;margin-bottom:12px;">
+							从 PythonCode 侧拉取全部接口分类，按 <code>code</code> 匹配：已存在则更新，不存在则新增。
+						</p>
+						<button class="layui-btn layui-btn-normal" id="btn-sync-category">
+							<i class="layui-icon layui-icon-refresh"></i> 开始同步分类
+						</button>
+						<div class="sync-result" id="result-category" style="margin-top:10px;"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- 关联组全量同步 -->
+			<div class="layui-col-md6">
+				<div class="layui-card">
+					<div class="layui-card-header">
+						<i class="layui-icon layui-icon-group" style="color:#9B59B6;"></i> 关联组全量同步
+					</div>
+					<div class="layui-card-body">
+						<p style="color:#666;font-size:13px;margin-bottom:12px;">
+							从 PythonCode 侧拉取全部关联接口组，按 <code>name</code> 匹配：已存在则更新，不存在则新增。
+						</p>
+						<button class="layui-btn" id="btn-sync-group" style="background-color:#9B59B6;color:#fff;">
+							<i class="layui-icon layui-icon-refresh"></i> 同步关联组
+						</button>
+						<div class="sync-result" id="result-group" style="margin-top:10px;"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- 远程媒体本地化 -->
+			<div class="layui-col-md6">
+				<div class="layui-card">
+					<div class="layui-card-header">
+						<i class="layui-icon layui-icon-transfer" style="color:#009688;"></i> 远程媒体本地化
+					</div>
+					<div class="layui-card-body">
+						<p style="color:#666;font-size:13px;margin-bottom:12px;">
+							把接口正文/封面中的远程图片·音频·视频转存到本站（防盗链）。同步后会自动分批处理；此处可手动补做或重试失败项，每批数量见「模块配置-接口自动同步设置」。
+						</p>
+						<button class="layui-btn" id="btn-localize" style="background-color:#009688;color:#fff;">
+							<i class="layui-icon layui-icon-transfer"></i> 本地化媒体
+						</button>
+						<div class="sync-result" id="result-localize" style="margin-top:10px;"></div>
+					</div>
+				</div>
+			</div>
+
+		</div>
+
+	</div>
+</div>
+
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['layer'], function() {
+    var layer = layui.layer;
+    var loading = null;
+
+    // ===== 远程媒体本地化：分批轮询（同步只写库，本地化独立消费 media_localized=0 队列）=====
+    var localizeUrl = "{:url('localizeMedia')}";
+    var localizeRunning = false;
+
+    function setSyncButtonsDisabled(dis) {
+        $('#btn-sync-product-incr,#btn-sync-product-full,#btn-localize')
+            .prop('disabled', dis).toggleClass('layui-btn-disabled', dis);
+    }
+
+    function startLocalize(resultId) {
+        if (localizeRunning) { return; }   // 防并发：同一时刻只跑一个本地化轮询
+        localizeRunning = true;
+        setSyncButtonsDisabled(true);
+        var $result = $('#' + resultId);
+        var done = 0, files = 0, reused = 0, failed = 0;
+        function finish() { localizeRunning = false; setSyncButtonsDisabled(false); }
+        function step() {
+            $.post(localizeUrl, function(res) {
+                if (res.code === 1 && res.data) {
+                    done  += (res.data.processed || 0);
+                    files += (res.data.files || 0); reused += (res.data.reused || 0);
+                    failed += (res.data.failed || 0);
+                    var remaining = res.data.remaining || 0;
+                    if (remaining > 0) {
+                        $result.html('<span style="color:#1E9FFF;">媒体本地化中… 已处理 ' + done + ' 条，新转存 ' + files + ' 个' + (reused > 0 ? '，复用已有 ' + reused + ' 个' : '') + '，剩余 ' + remaining + ' 条</span>');
+                        setTimeout(step, 800);
+                    } else {
+                        var color = failed > 0 ? '#FFB800' : '#5FB878';
+                        var tail  = failed > 0 ? ('，失败 ' + failed + '（保留原URL，下次同步自动重试）') : '';
+                        $result.html('<span style="color:' + color + ';">媒体本地化完成：共处理 ' + done + ' 条，新转存 ' + files + ' 个' + (reused > 0 ? '，复用已有 ' + reused + ' 个' : '') + tail + '</span>');
+                        finish();
+                    }
+                } else {
+                    $result.html('<span style="color:#FF5722;">' + (res.msg || '本地化失败') + '</span>');
+                    finish();
+                }
+            }).fail(function() {
+                $result.html('<span style="color:#FF5722;">本地化请求失败</span>');
+                finish();
+            });
+        }
+        $result.html('<span style="color:#1E9FFF;">媒体本地化中…</span>');
+        step();
+    }
+
+    function doSync(url, btnId, resultId) {
+        var $btn = $('#' + btnId);
+        var $result = $('#' + resultId);
+
+        $btn.prop('disabled', true).addClass('layui-btn-disabled');
+        loading = layer.load(1, {shade: [0.1, '#fff']});
+
+        $.post(url, function(res) {
+            layer.close(loading);
+            $btn.prop('disabled', false).removeClass('layui-btn-disabled');
+
+            if (res.code === 1) {
+                $result.html('<span style="color:#5FB878;">' + res.msg + '</span>');
+                // 同步只写库；若存在待本地化媒体，自动启动分批本地化轮询
+                if (res.data && res.data.pending_localize > 0) {
+                    startLocalize(resultId);
+                }
+            } else {
+                $result.html('<span style="color:#FF5722;">' + (res.msg || '同步失败') + '</span>');
+            }
+        }).fail(function() {
+            layer.close(loading);
+            $btn.prop('disabled', false).removeClass('layui-btn-disabled');
+            $result.html('<span style="color:#FF5722;">网络请求失败</span>');
+        });
+    }
+
+    // 分类全量同步
+    $('#btn-sync-category').on('click', function() {
+        doSync("{:url('syncCategory')}", 'btn-sync-category', 'result-category');
+    });
+
+    // 字段分组选择弹窗
+    function showGroupPicker(title, callback) {
+        var html = '<div style="padding:20px 30px;">'
+            + '<p style="margin-bottom:12px;color:#666;font-size:13px;">选择要同步的字段分组（不选则同步全部）：</p>'
+            + '<div style="line-height:2.2;">'
+            + '<label style="margin-right:20px;"><input type="checkbox" name="sync_group" value="basic" checked> 基本信息</label>'
+            + '<label style="margin-right:20px;"><input type="checkbox" name="sync_group" value="seo" checked> SEO信息</label>'
+            + '<label style="margin-right:20px;"><input type="checkbox" name="sync_group" value="price"> 价格信息</label>'
+            + '<label><input type="checkbox" name="sync_group" value="other"> 其他信息</label>'
+            + '</div>'
+            + '<p style="margin-top:10px;color:#FF5722;font-size:12px;">⚠ 勾选"价格信息"将覆盖本地成本价和销售价</p>'
+            + (title.indexOf('全量') >= 0 ? '<p style="margin-top:4px;color:#FF5722;font-size:12px;">⚠ 全量同步：PhpCode 有但 PythonCode 无的接口将被删除！</p>' : '')
+            + '</div>';
+        layer.open({
+            type: 1,
+            title: title + ' — 字段分组',
+            area: ['480px', '280px'],
+            content: html,
+            btn: ['确认同步', '取消'],
+            yes: function(index) {
+                var groups = [];
+                $('input[name="sync_group"]:checked').each(function() { groups.push($(this).val()); });
+                layer.close(index);
+                callback(groups);
+            }
+        });
+    }
+
+    // 接口增量同步
+    $('#btn-sync-product-incr').on('click', function() {
+        showGroupPicker('接口增量同步', function(groups) {
+            var url = "{:url('syncProductIncremental')}";
+            if (groups.length > 0 && groups.length < 4) {
+                url += '?groups=' + groups.join(',');
+            }
+            doSync(url, 'btn-sync-product-incr', 'result-product-incr');
+        });
+    });
+
+    // 接口全量同步
+    $('#btn-sync-product-full').on('click', function() {
+        showGroupPicker('接口全量同步', function(groups) {
+            var url = "{:url('syncProductFull')}";
+            if (groups.length > 0 && groups.length < 4) {
+                url += '?groups=' + groups.join(',');
+            }
+            doSync(url, 'btn-sync-product-full', 'result-product-full');
+        });
+    });
+
+    // 关联组全量同步
+    $('#btn-sync-group').on('click', function() {
+        doSync("{:url('syncProductGroup')}", 'btn-sync-group', 'result-group');
+    });
+
+    // 手动本地化媒体（补做/重试失败项）
+    $('#btn-localize').on('click', function() {
+        startLocalize('result-localize');
+    });
+});
+</script>
+{/block}

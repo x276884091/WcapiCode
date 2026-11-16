@@ -1,0 +1,28 @@
+<script type="text/javascript">
+//全局变量
+var GV = {
+	'site':{$site|raw|json_encode},
+	'image_upload_url': '{$image_upload_url ? $image_upload_url : url("attachment/upload/upload", ["dir" => "images", "module" => request()->module()])}',
+	'file_upload_url': '{$file_upload_url ? $file_upload_url : url("attachment/upload/upload", ["dir" => "files", "module" => request()->module()])}',
+	'ueditor_upload_url': '{$ueditor_upload_url ? $ueditor_upload_url : url("attachment/upload/upload", ["dir" => "images","from"=>"ueditor", "module" => request()->module()])}',
+};
+</script>
+
+<script>
+layui.config({
+    version: '155714399890',
+    base: '__STATIC__/libs/layui_exts/'
+}).extend({
+    fly: '../../modules/member/mods/index',
+    yzn: 'yzn/yzn',
+    yznForm: 'yznForm/yznForm',
+    notice: 'notice/notice.min',
+    dragsort: 'dragsort/dragsort.min',
+    clipboard: 'clipboard/clipboard',
+    xmSelect: 'xmSelect/xm-select',
+    selectPage: 'selectPage/selectpage.min',
+    tagsinput: 'tagsinput/tagsinput',
+    webuploader: 'webuploader/webuploader',
+    ueditor: 'ueditor/ueditor.min',
+}).use('fly');
+</script>

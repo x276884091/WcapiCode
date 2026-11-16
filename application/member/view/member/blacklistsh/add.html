@@ -1,0 +1,58 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+	<div class="layui-form-item">
+        <label class="layui-form-label">姓名</label>
+        <div class="layui-input-block">
+            <input type="text" name="legal_name" autocomplete="off" placeholder="" class="layui-input" value="{$data.legal_name}">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">手机号</label>
+        <div class="layui-input-block">
+            <input type="text" name="legal_mobile_no" autocomplete="off" placeholder="" class="layui-input" value="{$data.legal_mobile_no}">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">身份证号码</label>
+        <div class="layui-input-block">
+            <input type="text" name="legal_cert_no" autocomplete="off" placeholder="" class="layui-input" value="{$data.legal_cert_no}">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">企业识别号</label>
+        <div class="layui-input-block">
+            <input type="text" name="license_code" autocomplete="off" placeholder="" class="layui-input" value="{$data.license_code}">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-label" style= "width: 80%">
+			<input type="radio" name="status" value="0" {if !$data.status}checked {/if} title="有效" lay-filter="status">
+			<input type="radio" name="status" value="1" {if $data.status =='7'}checked {/if} title="无效/解除黑名单" lay-filter="status">
+        </div>
+    </div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">备注</label>
+		<div class="layui-input-block">
+			<textarea name="beizhu" placeholder="选填" class="layui-textarea" >{$data.beizhu}</textarea>
+			<div class="layui-form-mid layui-word-aux">可留空。</div>
+		</div>
+	</div>
+    <div class="layui-form-item layer-footer">
+        <div>
+            <button class="layui-btn" lay-submit lay-filter="*">立即提交</button>
+        </div>
+    </div>
+		
+</form>
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

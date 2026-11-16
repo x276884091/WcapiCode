@@ -1,0 +1,32 @@
+{include file="../templates/overall/header_common.html" /}
+<div class="layui-card-body">
+<div class="layui-tab layui-tab-brief" lay-filter="user">
+    <div class="layui-tab-content" style="padding: 0px 0;">
+        <div class="layui-tab-item layui-show">
+            <form class="layui-form layui-form-pane" method="post">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">充值金额</label>
+                    <div class="layui-input-inline" style="width: 300px;">
+                        <input type="text" name="money" value="{$_GET['ysje']}" lay-verify="required" placeholder="请输入充值金额" autocomplete="off" class="layui-input">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">充值方式</label>
+                    <div class="layui-input-inline" style="width: 300px;">
+					<select name="pay_type" lay-verify="required">
+                        {foreach name="paytypeList" id="vo"}
+							<option value="{$vo.name}">{$vo.title}</option>
+                        {/foreach}
+					</select>
+                    </div>
+                </div>
+			
+                <div class="layui-form-item">
+                    <button class="layui-btn" lay-submit>马上充值</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+{include file="../templates/overall/footer_common.html" /}

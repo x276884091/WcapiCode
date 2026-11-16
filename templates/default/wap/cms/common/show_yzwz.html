@@ -1,0 +1,13 @@
+<div class="case_ny_right">
+	<h3>最新{:catpos(isset($catid) ? $catid : 0)}</h3>
+	{yzn module="cms" action="lists" catid="$catid" cache="3600" order="id DESC" limit="3" return="data"}
+	{volist name="data" id="vo"}
+	<div class="newsBox">
+		<div class="newsBody">
+			<a class="newsTitle" href="{$vo.url}" title="{$vo.title}">{$vo.title}</a>
+			<div class="newsIntro">{$vo.description|str_cut=###,50}</div>
+		</div>
+	</div>
+	{/volist}
+	{/yzn}
+</div>

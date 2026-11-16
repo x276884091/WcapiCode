@@ -1,0 +1,109 @@
+{template file="pc/member/header.html"/}
+
+<div class="layui-tab layui-tab-brief">
+	<ul class="layui-tab-title">
+		<li class="{if $_W['action'] == 'expenditure'}layui-this{/if}"><a href="{:url('expenditure')}?ymid=list">支出记录</a></li>
+		<li class="{if $_W['action'] == 'income'}layui-this{/if}"><a href="{:url('income')}?ymid=list">收入记录</a></li>
+	</ul>
+	<div class="layui-tab-content"></div>
+	<form class="layui-form" method="get">
+		<input type="hidden" name="ymid" value="list" />
+		<div class="layui-form-item">
+		<!-- 工单功能已随旧业务模块废弃 -->
+		<div style="float:right">
+				<div class="layui-input-inline">
+				<select name="cx_type">
+					<option value="">货币</option>
+					<option value="1" {if $_GET['cx_type']=='1'}  selected {/if}>保证金</option>
+					<option value="2" {if $_GET['cx_type']=='2'} selected {/if}>点数</option>
+					<option value="3" {if $_GET['cx_type']=='3'} selected {/if}>佣金</option>
+				</select>
+				</div>
+				<div class="layui-input-inline" style="width: 280px;" >
+				  <input type="text" placeholder="订单号" class="layui-input" name="cx_creat_at" value="{$_GET['cx_creat_at']}">
+				</div>
+			
+			<button type="submit" class="layui-btn">搜索</button>
+		</div>
+		</div>
+	</form> 
+	
+	<!-- 表格内容区 -->
+	<div class="layui-tab-content">
+		<div class="layui-tab-item layui-show">
+			<table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="barTool">
+	<a data-open="{:url('expenditure')}?ymid=add&id={{d.id}}" class="layui-btn layui-btn-xs" title="消费记录详情">详情</a>
+</script>
+
+<script type="text/html" id="status">
+{{# if(d.status =='succ'){ }}
+	<span class="layui-btn layui-btn-normal layui-btn-xs">已支付</span>
+{{# } else { }}
+	<span class="layui-btn layui-btn-disabled layui-btn-xs">未支付</span>
+{{# } }}
+</script>
+<script type="text/html" id="type">
+{{# if(d.type ==1){ }}
+	<span class="layui-btn layui-btn-normal layui-btn-xs">余额</span>
+{{# } }}
+{{# if(d.type ==2){ }}
+	<span class="layui-btn layui-btn-warm layui-btn-xs">点数</span>
+{{# } }}
+{{# if(d.type ==3){ }}
+	<span class="layui-btn layui-btn-xs">佣金</span>
+{{# } }}
+{{# if(d.type !=1 && d.type !=2 && d.type !=3){ }}
+	<span class="layui-btn layui-btn-primary layui-btn-xs">未知</span>
+{{# } }}
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+	
+	var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('expenditure')}?ymid=add",
+        delete_url: "{:url('expenditure')}?ymid=del",
+    };
+
+    table.render({
+		init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh'],
+		url: "{:url('expenditure')}?ymid=list&uid={$_GET['uid']}&cx_type={$_GET['cx_type']}&cx_creat_at={$_GET['cx_creat_at']}",
+        cols: [[
+			//{ type: 'checkbox'}, // 全选操作
+			{ field: 'creat_at', title: '流水号', width: 300},
+			{ field: 'orderid_id', title: '订单号',
+				templet: function(data){
+					return '<span style="color:#1e9fff;">' + data.orderid_id + '</span>';
+				}
+			},
+			{ field: 'type', width: 90, title: '货币', templet: '#type'},
+			{ field: 'money', title: '金额(元)' , width: 150,
+				templet:function(data){
+					return '<span style="color:#f86738;font-weight:bold;">' + data.money + '</span>';
+				}
+			},
+			{ field: 'addtime', width: 150, title: '创建时间', sort: true,
+				templet:function(data){
+					return layui.util.toDateString(data.addtime*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ fixed: 'right', width: 70, title: '操作', toolbar: '#barTool' }
+        ]],
+		page: {}
+    });
+});
+</script>
+<!-- 表格内容充填 -->
+
+{template file="pc/member/footer.html"/}

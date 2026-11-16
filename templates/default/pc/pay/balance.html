@@ -1,0 +1,49 @@
+{template file="pc/member/header.html"/}
+<div class="layui-tab layui-tab-brief">
+	<ul class="layui-tab-title">
+		<li class="{if $_W['action']=='index'} layui-this {/if}"><a href="index">手动提现</a></li>
+	</ul>
+</div>
+<div class="layui-tab-item layui-show">
+	<blockquote class="layui-elem-quote">
+		一般情况下，系统会自动打款，如果自动打款失败请在此手动提现。
+	</blockquote>
+	<form class="layui-form" method="post">
+		<div class="layui-form-item">
+			<label class="layui-form-label">提现金额</label>
+			<div class="layui-input-inline">
+				<input type="text" name="pointcard" value="{$mc_pointcard}" placeholder="请输入您要提现的金额" class="layui-input">
+			</div>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label"></div>
+			<button class="layui-btn" lay-submit >确认提交</button>
+		</div>
+		<br>
+		{if $dt['review_remarks']}
+			<div class="layui-form-item">
+			<blockquote class="layui-elem-quote" style="border-left: 5px;color: #e74c3c;">
+			审核备注：{$dt['review_remarks']}
+			</blockquote>
+			</div>
+		{/if}
+	</form>
+</div>
+<br/>
+<script type="text/javascript">
+layui.use('yznForm', function() {
+	var yznForm = layui.yznForm;
+	yznForm.listen();
+	yznForm.listen('', function (res) {
+		layer.msg(res.msg, {
+			offset: '35%',
+			icon: 1,
+			time: 2000
+		}, function() {
+			window.location.href = res.url;
+		});
+		return false;
+	});
+});
+</script>
+{template file="pc/member/footer.html"/}

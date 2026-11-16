@@ -1,0 +1,55 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form">
+	<div class="layui-form-item">
+		<label class="layui-form-label">充值卡号</label>
+		<div class="layui-input-block">
+			<input type="text" class="layui-input" value="{$dt['card_no']}" style="background-color: #f6f6f6" disabled="true">
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">卡号面值</label>
+		<div class="layui-input-block">
+			<input type="text" class="layui-input" value="{$dt['face_value']} 元" style="background-color: #f6f6f6" disabled="true">
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">使用UID</label>
+		<div class="layui-input-block">
+			<input type="text" class="layui-input" value="{if $dt['used_uid']}uid:{$dt['used_uid']}（账号:{$dt['username']}）{else}暂未使用{/if}" style="background-color: #f6f6f6" disabled="true">
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">创建时间</label>
+		<div class="layui-input-block">
+			<input type="text" class="layui-input" value="{:date('Y-m-d H:i:s',$dt['create_time'])}" style="background-color: #f6f6f6" disabled="true">
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">到期时间</label>
+		<div class="layui-input-block">
+			<input type="text" class="layui-input" value="{:date('Y-m-d H:i:s',$dt['expire_time'])}" style="background-color: #f6f6f6" disabled="true">
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">卡号状态</label>
+		<div class="layui-input-block">
+			<div class="layui-form-mid">
+				{if $card_status=='unused'}
+					待使用
+				{elseif $card_status=='used'}
+					已使用
+				{else}
+					已过期
+				{/if}
+			</div>
+		</div>
+	</div>
+	<div class="layui-form-item layui-form-text">
+		<label class="layui-form-label">批次备注</label>
+		<div class="layui-input-block">
+			<textarea class="layui-textarea" style="background-color: #f6f6f6" disabled="true">{$dt['remark']}</textarea>
+		</div>
+	</div>
+</form>
+{/block}
