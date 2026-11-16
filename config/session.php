@@ -18,14 +18,14 @@ return [
     // SESSION_ID的提交变量,解决flash上传跨域
     'var_session_id' => '',
     // SESSION 前缀
-    'prefix'         => 'think_',
+    'prefix'         => 'wcapicode_',
     // 驱动方式 支持redis memcache memcached
     'type'           => 'redis',
     // Redis 连接配置
     'host'           => '127.0.0.1',
     'port'           => 6379,
     'password'       => '',
-    'select'         => 3, // db3，与 cache(db2) 隔离，避免 Cache::clear() flushDB 清空 session
+    'select'         => 3, // Redis 库编号（与 cache 库分开，避免缓存清理误删会话）
     'expire'         => 259200, // 72小时
     'timeout'        => 0,
     'persistent'     => true,

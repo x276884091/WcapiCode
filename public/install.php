@@ -209,9 +209,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
                 insert_row($pdo, $prefix . 'getapi_setting', $row);
             }
 
-            // 站点域名写入系统配置（前台链接依赖）
-            $stmt = $pdo->prepare("UPDATE `{$prefix}config` SET value=? WHERE name='web_site_xtym'");
-            $stmt->execute([$host]);
+            // 站点域名（web_site_xtym/web_site_apiym）保持为空，由管理员安装后在后台自行配置；
+            // 未配置时 DomainRoute 行为不做任何域名跳转
 
             // 生成 config/env.php（本地文件，已 gitignore）
             if (!is_file(CONFIG_PATH . 'env.php')) {

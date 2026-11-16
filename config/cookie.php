@@ -15,7 +15,7 @@
 
 return [
     // cookie 名称前缀
-    'prefix'    => 'think_',
+    'prefix'    => 'wcapicode_',
     // cookie 保存时间
     'expire'    => 0,
     // cookie 保存路径

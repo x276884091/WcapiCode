@@ -24,6 +24,13 @@ define('IF_PUBLIC', true);
 define('ROOT_PATH', __DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR);
 define('APP_PATH', ROOT_PATH . 'application' . DIRECTORY_SEPARATOR);
 
+// 未安装时引导至在线安装器（安装完成后生成 config/install.lock）
+if (!is_file(ROOT_PATH . 'config' . DIRECTORY_SEPARATOR . 'install.lock')) {
+    $base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+    header('Location: ' . $base . '/install.php');
+    exit;
+}
+
 // 加载基础文件
 require ROOT_PATH . 'thinkphp' . DIRECTORY_SEPARATOR . 'base.php';
 // 执行应用并响应

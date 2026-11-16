@@ -4,14 +4,15 @@ namespace app\common\behavior;
 use think\facade\Request;
 
 /**
- * 智能域名路由行为（双域名模式）
+ * 智能域名路由行为（双域名模式，可选）
  *
- * 主域名（web_site_xtym）：www.phpwc.com — 页面访问（SEO、文档、会员中心等）
- * API域名（web_site_apiym）：你的API域名 — API 接口调用（/api/*、/mcp）
+ * 主域名（web_site_xtym）：页面访问（SEO、文档、会员中心等）
+ * API域名（web_site_apiym）：API 接口调用（/api/*、/mcp）
  *
  * 规则：
- * 1. API 端点请求（/api/*、/mcp）→ 必须在 API 域名，否则 301 到 API 域名
- * 2. 非 API 请求 → 必须在主域名，否则 301 到主域名
+ * 1. 域名未配置（为空）→ 不做任何跳转，站点按当前访问域名正常运行
+ * 2. API 端点请求（/api/*、/mcp）→ 应在 API 域名，否则 301 到 API 域名
+ * 3. 非 API 请求 → 应在主域名，否则 301 到主域名
  * 不会死循环：跳到目标域名后命中对应分支的 return 条件即停止
  */
 class DomainRoute
@@ -23,7 +24,7 @@ class DomainRoute
         $mainYm  = strtolower((string) config('web_site_xtym'));
         $apiYm   = strtolower((string) config('web_site_apiym'));
 
-        // 配置缺失则不处理
+        // 主域名未配置则不处理（安装后默认留空，由管理员在后台按需配置）
         if (empty($mainYm)) {
             return;
         }
@@ -78,7 +79,8 @@ class DomainRoute
         if ($request->isPost() || $request->isAjax()) {
             return;
         }
-        $target = 'https://' . $targetHost . $request->url();
+        // 协议跟随当前请求，避免站点未启用 HTTPS 时被强制跳到 https 导致无法访问
+        $target = $request->scheme() . '://' . $targetHost . $request->url();
         header('HTTP/1.1 301 Moved Permanently');
         header('Location: ' . $target);
         exit;

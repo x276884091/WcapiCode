@@ -20,9 +20,9 @@ return [
     'default'  => [
         'type'   => 'redis', // 驱动方式
         'path'   => '', // 缓存保存目录
-        'prefix' => '', // 缓存前缀
+        'prefix' => 'wcapicode_', // 缓存前缀（同一 Redis 部署多站点时务必改成各自唯一值）
         'expire' => 0, // 缓存有效期 0表示永久缓存
-        'select' => 2, // 使用 db2，与其他项目隔离
+        'select' => 2, // 使用的 Redis 库编号
     ],
     // 文件缓存
     'file'     => [
@@ -36,9 +36,9 @@ return [
         'host'     => '127.0.0.1',
         'port'     => 6379,
         'password' => '',
-        'select'   => 2, // 显式指定 db2，避免与 composite/PHP-code、web/Wccms 项目冲突
+        'select'   => 2, // Redis 库编号（与 session 库分开，避免缓存清理误删会话）
         'expire'   => 0,
-        'prefix'   => '',
+        'prefix'   => 'wcapicode_', // 缓存前缀（同一 Redis 部署多站点时务必改成各自唯一值）
     ],
     //memcache缓存，或memcached更高级
     'memcache' => [
