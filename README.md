@@ -1,145 +1,84 @@
-# 网程CMS（Wccms）
+# WcapiCode —— 开源聚合 API 售卖平台（代理站点系统）
 
-> 基于 **ThinkPHP 5.1** 的一体化内容管理与业务中台：CMS 内容管理 + 用户中心 + 聚合支付 + 对外 API 网关 + 微信公众号运营 + AI 业务模块，内置可视化后台与一键 Web 安装器。
+> 基于 **ThinkPHP 5.1** 的聚合 API 平台：接口产品管理 + 密钥鉴权 + 调用计费 + 用户中心 + 聚合支付 + CMS 内容管理，内置一键 Web 在线安装器，**下载即用，无需 Composer**。
 
-- 当前版本：**v1.1.25**
-- 运行环境：PHP 7.4+（不建议 8.0+）· MySQL 5.7/8.0 · Nginx/Apache
-- 表前缀：`yzn_`（安装器固定，暂不支持自定义）
+- 当前版本：**v1.0.0**
+- 运行环境：PHP 7.4+（不建议 8.0+）· MySQL 5.7/8.0（utf8mb4）· Nginx/Apache
+- 表前缀：`yzn_`（安装器固定）
+- 许可证：**Apache-2.0**（见 LICENSE；各文件保留原作者版权头）
 
----
+## 它能帮你做什么
 
-## 目录
+WcapiCode 是 [网程聚合数据（www.phpwc.cn）](https://www.phpwc.cn/) 的开源代理站点系统：
 
-- [为什么选择它](#为什么选择它)
-- [功能模块](#功能模块)
-- [插件（addons）](#插件addons)
-- [技术栈](#技术栈)
-- [环境要求](#环境要求)
-- [快速安装](#快速安装)
-- [目录结构](#目录结构)
-- [配置说明](#配置说明)
-- [安全须知](#安全须知)
-- [常见问题](#常见问题)
-- [版权与许可](#版权与许可)
-
----
-
-## 为什么选择它
-
-- **开箱即用的安装器**：`public/install.php` 自包含，无需命令行，浏览器填写数据库与管理员信息即可自动建表、导入初始数据、创建超级管理员。
-- **多业务融合**：内容、会员、支付、接口网关、公众号、AI 模块在同一后台统一管理，适合企业官网 / 门户 / 轻量中台 / 数字产品售卖等场景。
-- **模块化 + 插件化**：`application/` 下按业务划分模块，`addons/` 提供可插拔能力（短信、邮件、对象存储、验证码、队列等）。
-- **权限体系**：后台基于用户组 + 节点权限（RBAC），支持多管理员与细粒度授权。
+1. 你部署 WcapiCode，拥有自己的聚合 API 平台（独立域名、独立用户、独立定价）；
+2. 在网程聚合数据注册账号并少量付费购买 AppKey 额度；
+3. 安装时或后台「API平台设置」填入上游域名与 AppKey（`Authorization: Bearer` 鉴权，无需 PID）；
+4. 后台「接口同步」一键拉取上游接口分类 / 产品 / 产品组，建立自己的产品目录；
+5. 你的用户注册、充值、购买接口套餐，用你平台颁发的 PID+appkey 调用 `POST /api/{接口标识}`；
+6. 网关验签计费后转发上游，赚取差价。
 
 ## 功能模块
 
 | 模块 | 说明 |
 |---|---|
-| `admin` | 后台管理核心：管理员、用户组权限、菜单、系统配置、模块管理、日志 |
-| `cms` | 内容管理：模型、栏目、文章、单页、标签、附件、SEO 推送 |
-| `member` | 用户中心：注册登录、会员组、积分点数、资料、微信登录 |
-| `pay` | 聚合支付：支付宝 / 微信 / 易支付、订单、充值、提现、发票 |
-| `getapi` | 对外 API 网关：接口产品分类、调用计费、密钥鉴权 |
-| `api` / `apitest` | API 服务与在线测试面板 |
-| `wechatgzh` | 微信公众号：粉丝、模板消息、自动回复、自定义菜单 |
-| `aimodule` | AI 业务模块：模型、角色、员工、任务编排 |
-| `doc` | 文档中心 |
-| `links` `about` `message` `comments` `formguide` `biaodan` `seotool` `attachment` | 友情链接、单页、留言、评论、表单、SEO 工具、附件管理 |
+| `getapi` | API 网关核心：接口产品/分类、密钥鉴权、调用计费、接口同步、调用日志 |
+| `api` | 对外 API 入口（`POST /api/{接口标识}`） |
+| `member` | 用户中心：注册登录、会员组、积分点数、API 密钥管理 |
+| `pay` | 聚合支付：支付宝/微信/易支付、订单、充值 |
+| `transfer` | 转账代付：微信/支付宝商家转账（需自行配置商户凭证） |
+| `admin` | 后台：管理员、RBAC 权限、系统配置、模块管理 |
+| `cms` `doc` `links` `about` `message` `comments` `formguide` `biaodan` `seotool` `attachment` | 内容管理与站点配套（可做官网/文档中心/SEO） |
+| `wechatgzh` `aimodule` | 微信公众号运营、AI 业务模块（可选能力） |
 
-## 插件（addons）
-
-`ajcaptcha`（滑动验证码）、`aliapi`（阿里云）、`dataoutput`（数据导出）、`easysms`（短信）、`editormd`（Markdown 编辑器）、`favorite`（收藏）、`invite`（邀请）、`phpmailer`（邮件）、`qiniu`（七牛云存储）、`queue`（消息队列）、`sitemap`（站点地图）、`synclogin`（第三方同步登录）、`wcjuiheapi`（聚合接口）。
-
-## 技术栈
-
-- 框架：ThinkPHP 5.1（源码内嵌于 `thinkphp/`）
-- 依赖管理：Composer（`vendor/` 不入版本库，需自行 `composer install`）
-- 前端：Layui + Tabler UI
-- 第三方 SDK：支付宝、微信支付（`extend/` 下以源码形式维护）
+插件（addons）：滑动验证码（ajcaptcha）、短信（easysms）、邮件（phpmailer）、七牛云（qiniu）、Markdown 编辑器（editormd）、收藏（favorite）、邀请（invite）、第三方登录（synclogin）、消息队列（queue）、数据导出（dataoutput）、网程聚合接口（wcjuiheapi）。
 
 ## 环境要求
 
-- PHP ≥ 7.4，需扩展：`pdo_mysql` `mbstring` `curl` `gd` `fileinfo` `zip` `openssl`
-- MySQL 5.7+ / 8.0（字符集 `utf8mb4`）
-- Web 服务器并绑定站点根目录到 `public/`
-- Redis（可选，用于缓存 / 会话 / 队列）
+- PHP ≥ 7.4，扩展：`pdo_mysql` `mbstring` `curl` `gd` `fileinfo` `zip` `openssl`
+- MySQL 5.7+ / 8.0，字符集 `utf8mb4`
+- Web 服务器站点**运行目录指向 `public/`**
+- Redis 可选（缓存/会话/队列）
 
-## 快速安装
+## 快速安装（在线安装器）
 
-1. 拉取代码并安装依赖：
+1. 下载本仓库代码（Zip 或 git clone），上传到服务器站点目录；
+2. 在宝塔/数据库面板**先创建数据库**（utf8mb4）与数据库用户；
+3. 站点运行目录设为 `public/`，浏览器访问 `http(s)://你的域名/install.php`；
+4. 按向导填写：① 数据库信息 → ② 超级管理员账号密码 → ③ 上游对接（可选：网程聚合数据域名 + AppKey，可跳过）；
+5. 安装器自动建表、导入初始数据、生成随机加密密钥、创建超管与默认会员组/网关设置；
+6. **安装成功后立即删除 `public/install.php`**（重装需先删 `config/install.lock`）。
 
-   ```bash
-   git clone <your-repo-url> WcCmsCode
-   cd WcCmsCode
-   composer install
-   ```
-
-2. 在宝塔 / 数据库中**先创建好数据库**（字符集 `utf8mb4`），并授予该库全部权限。
-
-3. 站点根目录指向 `public/`，浏览器访问：
-
-   ```
-   https://你的域名/install.php
-   ```
-
-4. 填写数据库信息与超级管理员账号密码，点击「开始安装」。安装器会自动：
-   - 写入 `config/database.php`
-   - 导入全部数据表结构与初始种子数据
-   - 生成随机数据加密密钥并创建超级管理员
-
-5. **安装成功后请立即删除 `public/install.php`**（或删除 `config/install.lock` 才能重装）。
+安装后配置上游：后台「API平台设置」填写上游接口域名（如 `https://www.phpwc.cn`）与 `AppKey`，然后使用「接口同步」拉取产品目录。
 
 ## 目录结构
 
 ```
 application/        业务模块（admin/cms/member/pay/getapi/...）
-└── install/
-    └── data/
-        ├── install_schema.sql   全库表结构（脱敏）
-        └── install_seed.sql     初始种子数据（脱敏）
+└── install/data/   安装器数据（全库结构/脱敏种子/运行时基础数据）
 addons/             可插拔插件
-config/             全局配置（database/env 为本地文件，随 .example 模板分发）
+config/             全局配置（database/env 由安装器生成，仓库提供 .example 模板）
 extend/             第三方 SDK 与公共类库
-public/             Web 根目录（index.php 入口、install.php 安装器）
+public/             Web 根目录（index.php 入口、install.php 安装器、static 资源）
 route/              路由定义
 templates/          前台模板
-thinkphp/           框架核心（不入库，composer 管理）
+thinkphp/ vendor/   框架与依赖（随仓库分发，下载即用）
 ```
-
-## 配置说明
-
-以下配置随仓库以模板形式提供，安装/部署时按需填写：
-
-| 文件 | 说明 |
-|---|---|
-| `config/database.php.example` | 复制为 `config/database.php`，安装器会自动生成 |
-| `config/env.php.example` | 复制为 `config/env.php`，配置发布密钥等 |
-| `addons/easysms/config.php` | 阿里云短信 AccessKey |
-| `addons/qiniu/config.php` | 七牛云 AK/SK/bucket |
-| `addons/phpmailer/config.php` | SMTP 邮箱与授权码 |
-| `addons/synclogin/config.php` | QQ / 微信开放平台登录凭证 |
-| `application/wechatgzh/` | 公众号 appid/appsecret/token/aeskey |
-
-> 上述文件中所有真实密钥均已替换为 `CHANGE_ME_*` 占位符，请在后台「系统配置」或对应插件配置中填入**你自己的**凭证。
 
 ## 安全须知
 
-- 数据库连接信息（`config/database.php`）、环境信息（`config/env.php`）、支付证书、`runtime/` 运行时目录均已被 `.gitignore` 排除，不会进入公开仓库。
-- 安装器与种子数据中的第三方凭证已全部脱敏为 `CHANGE_ME_*`，**不会**泄露任何真实密钥。
-- 生产环境务必：① 删除 `public/install.php`；② 修改默认管理员密码；③ 配置你自己的支付/短信/存储凭证。
+- 仓库不含任何真实凭据：数据库/环境配置以 `.example` 模板分发，种子数据中的三方密钥均为 `CHANGE_ME` 占位；
+- 生产环境务必：① 删除 `public/install.php`；② 使用强管理员密码；③ 在后台/插件配置中填入**你自己的**支付、短信、存储等凭证；
+- 上游 AppKey 属于站长凭证，请勿泄露；终端用户使用的是你平台独立颁发的 PID+appkey。
 
 ## 常见问题
 
-- **访问后台白屏 / 500**：确认站点根目录绑定到 `public/`，并执行了 `composer install`。
-- **想重新安装**：删除 `config/install.lock` 后再次访问 `install.php`。
-- **域名变更后页面链接异常**：登录后台「系统配置」修改站点域名相关项即可。
+- **白屏/500**：确认运行目录指向 `public/`、PHP 7.4、扩展齐全、`runtime/` 与 `config/` 可写；
+- **重新安装**：删除 `config/install.lock` 后再访问 `install.php`；
+- **接口同步失败**：检查「API平台设置」的上游域名与 AppKey 是否有效、额度是否充足。
 
 ## 版权与许可
 
-- 本源码开源用于学习与研究。每份文件头部保留了原作者版权与授权声明。
-- **商业使用请联系作者（网程科技 / phpwc.com）获得授权，侵权必究。**
-- 框架 ThinkPHP 遵循其自带的 Apache-2.0 许可；第三方 SDK 遵循各自原始许可。
-
----
-
-如果本项目对你有帮助，欢迎 Star 关注，也欢迎提交 Issue 与 PR。
+- 本项目以 **Apache-2.0** 许可开源；基于 ThinkPHP 5.1（Apache-2.0）与 YznCMS 体系演进，各文件保留原作者版权声明。
+- 上游数据服务「网程聚合数据」由网程科技（[www.phpwc.cn](https://www.phpwc.cn/)）提供，接口调用按其平台规则计费。
+- 欢迎 Star / Issue / PR。
