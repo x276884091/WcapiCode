@@ -1,7 +1,7 @@
 <?php
 /**
  * +----------------------------------------------------------------------
- * | 网程CMS (Wccms) 独立安装程序
+ * | WcapiCode 独立安装程序
  * +----------------------------------------------------------------------
  * | 自包含安装器：不依赖框架模块/路由，直接用 PDO 建表 + 导入脱敏种子 + 创建超级管理员。
  * | 安装完成后请务必删除本文件（public/install.php）。
@@ -26,6 +26,17 @@ $base   = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 $adminUrl = $scheme . '://' . $host . $base . '/index.php/admin/index/index';
 
 $installed = file_exists(LOCK_FILE);
+
+// 环境检查
+$envChecks = [];
+$envChecks[] = ['PHP 版本 ≥ 7.4（当前 ' . PHP_VERSION . '）', version_compare(PHP_VERSION, '7.4.0', '>=')];
+foreach (['pdo_mysql','mbstring','curl','gd','fileinfo','zip','openssl'] as $ext) {
+    $envChecks[] = ['扩展 ' . $ext, extension_loaded($ext)];
+}
+foreach (['config' => CONFIG_PATH, 'runtime' => ROOT_PATH . 'runtime' . DIRECTORY_SEPARATOR, 'public/uploads' => ROOT_PATH . 'public' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR] as $label => $dir) {
+    $envChecks[] = ['目录可写 ' . $label, is_dir($dir) && is_writable($dir)];
+}
+$envOk = !in_array(false, array_column($envChecks, 1), true);
 
 /** 稳健的 SQL 语句分割：尊重单双引号、反引号、\\ 转义、-- # 行注释、/* *\/ 块注释（/*! 保留执行） */
 function split_sql_statements($sql)
@@ -128,8 +139,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
     $adPass2 = post('ad_pass2');
     $adNick  = trim(post('ad_nick')) ?: $adUser;
     $adEmail = trim(post('ad_email'));
+    $upHost = trim(post('up_host')) ?: 'https://www.phpwc.cn';
+    $upKey  = trim(post('up_appkey'));
 
-    if ($dbName === '' || $dbUser === '' || $adUser === '' || $adPass === '') {
+    if (!$envOk) {
+        $error = '环境检查未通过，请先修复上述红色项。';
+    } elseif ($dbName === '' || $dbUser === '' || $adUser === '' || $adPass === '') {
         $error = '数据库名、数据库用户名、管理员账号、管理员密码均为必填。';
     } elseif (strlen($adPass) < 6) {
         $error = '管理员密码至少 6 位。';
@@ -179,6 +194,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
                 }
             }
 
+            // 导入运行时基础数据（默认会员组 + 网关设置骨架）
+            $defaultsFile = DATA_PATH . 'install_runtime_defaults.php';
+            if (!is_file($defaultsFile)) {
+                throw new Exception('缺少 install_runtime_defaults.php，安装包不完整。');
+            }
+            $defaults = require $defaultsFile;
+            foreach ($defaults['member_group'] as $row) {
+                insert_row($pdo, $prefix . 'member_group', $row);
+            }
+            foreach ($defaults['getapi_setting'] as $row) {
+                if ($row['name'] === 'wcpython_url') { $row['value'] = rtrim($upHost, '/'); }
+                if ($row['name'] === 'wcpython_appkey' && $upKey !== '') { $row['value'] = $upKey; }
+                insert_row($pdo, $prefix . 'getapi_setting', $row);
+            }
+
+            // 站点域名写入系统配置（前台链接依赖）
+            $stmt = $pdo->prepare("UPDATE `{$prefix}config` SET value=? WHERE name='web_site_xtym'");
+            $stmt->execute([$host]);
+
             // 生成 config/env.php（本地文件，已 gitignore）
             if (!is_file(CONFIG_PATH . 'env.php')) {
                 $envConf = "<?php\nreturn [\n    'env' => 'prod',\n    'log_dir' => 'version_log',\n    'release_secret' => '" . bin2hex(random_bytes(32)) . "',\n    'release_token_ttl' => 86400,\n    'release_pull_whitelist' => [],\n    'update_source' => '',\n];\n";
@@ -193,6 +227,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
             $error = '安装失败：' . $e->getMessage();
         }
     }
+}
+
+function insert_row($pdo, $table, $row)
+{
+    $cs = array_keys($row);
+    $sql = "INSERT INTO `$table` (`" . implode('`,`', $cs) . "`) VALUES (" . implode(',', array_fill(0, count($cs), '?')) . ")";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(array_values($row));
 }
 
 function post($k)
@@ -213,7 +255,7 @@ function build_database_config($host, $port, $name, $user, $pass, $prefix)
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>网程CMS 安装向导</title>
+<title>WcapiCode 安装向导</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Microsoft YaHei",Arial,sans-serif;background:#f4f6f9;color:#333;line-height:1.6}
@@ -243,14 +285,21 @@ code{background:#f5f5f5;padding:2px 6px;border-radius:4px;font-size:13px}
 <body>
 <div class="wrap">
   <div class="card">
-    <h1>网程CMS · 安装向导</h1>
-    <div class="sub">ThinkPHP 5.1 全功能内容管理 / 支付 / API 网关系统</div>
+    <h1>WcapiCode · 安装向导</h1>
+    <div class="sub">开源聚合 API 售卖平台 · ThinkPHP 5.1 · 在线安装</div>
 
     <?php if ($installed): ?>
       <div class="msg locked"><b>系统已安装。</b> 如需重新安装，请先删除服务器上的 <code>config/install.lock</code> 文件。<br>
       后台地址：<a href="<?= htmlspecialchars($adminUrl) ?>"><?= htmlspecialchars($adminUrl) ?></a></div>
       <div class="msg err">出于安全考虑，请尽快删除 <code>public/install.php</code> 安装文件。</div>
     <?php else: ?>
+
+      <div class="grp">
+        <h2>⓪ 环境检查</h2>
+        <?php foreach ($envChecks as $c): ?>
+          <div class="hint" style="color:<?= $c[1] ? '#52a344' : '#e64242' ?>"><?= $c[1] ? '✓' : '✗' ?> <?= htmlspecialchars($c[0]) ?></div>
+        <?php endforeach; ?>
+      </div>
 
       <?php if ($error): ?><div class="msg err"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
       <?php if ($okMsg): ?>
@@ -269,8 +318,8 @@ code{background:#f5f5f5;padding:2px 6px;border-radius:4px;font-size:13px}
             <div class="field"><label>端口</label><input name="db_port" value="3306"></div>
           </div>
           <div class="row">
-            <div class="field"><label>数据库名 *</label><input name="db_name" placeholder="如 wccms"></div>
-            <div class="field"><label>数据库用户名 *</label><input name="db_user" placeholder="如 wccms"></div>
+            <div class="field"><label>数据库名 *</label><input name="db_name" placeholder="如 wcapicode"></div>
+            <div class="field"><label>数据库用户名 *</label><input name="db_user" placeholder="如 wcapicode"></div>
           </div>
           <div class="row">
             <div class="field"><label>数据库密码</label><input type="text" name="db_pass" autocomplete="new-password"></div>
@@ -293,13 +342,22 @@ code{background:#f5f5f5;padding:2px 6px;border-radius:4px;font-size:13px}
           </div>
         </div>
 
-        <button type="submit" class="btn">开始安装</button>
+        <div class="grp">
+          <h2>③ 上游对接（可选，可跳过）</h2>
+          <div class="hint" style="margin-bottom:10px">对接网程聚合数据（www.phpwc.cn）：注册并购买 AppKey 后填入，即可在后台「接口同步」拉取产品目录并对外售卖接口。鉴权方式为 Authorization: Bearer AppKey，无需 PID。也可安装完成后在后台「API平台设置」中填写。</div>
+          <div class="row">
+            <div class="field"><label>上游接口域名</label><input name="up_host" value="https://www.phpwc.cn"></div>
+            <div class="field"><label>AppKey（选填）</label><input type="text" name="up_appkey" autocomplete="new-password" placeholder="网程聚合数据用户中心-API设置获取"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn"<?= $envOk ? '' : ' disabled' ?>>开始安装</button>
       </form>
 
       <?php endif; ?>
     <?php endif; ?>
 
-    <div class="footer">网程CMS 安装向导 · PHP <?php echo phpversion(); ?> · MySQL</div>
+    <div class="footer">WcapiCode 安装向导 · PHP <?php echo phpversion(); ?> · MySQL</div>
   </div>
 </div>
 </body>
