@@ -28,7 +28,8 @@ class File extends Driver
             $this->options = array_merge($this->options, $options);
         }
         if (empty($this->options['path'])) {
-            $this->options['path'] = RUNTIME_PATH . 'token' . DIRECTORY_SEPARATOR;
+            // ThinkPHP 5.1 未定义 RUNTIME_PATH 常量，须通过 App 容器取运行时路径
+            $this->options['path'] = \think\facade\App::getRuntimePath() . 'token' . DIRECTORY_SEPARATOR;
         }
         if (!is_dir($this->options['path'])) {
             mkdir($this->options['path'], 0755, true);
