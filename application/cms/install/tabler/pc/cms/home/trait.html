@@ -1,0 +1,52 @@
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="row cat-page cat-page-list">
+
+	<!--S 左侧栏目 -->
+	<div class="col-md-3">
+		{include file="sider" /}
+	</div>
+	<!--E 左侧栏目 -->
+
+	<!--S 右侧内容 -->
+	<div class="col-md-9">
+		<div class="card cat-list-card">
+			<div class="card-header cat-list-hd">
+				<h1 class="cat-list-name">{$catname}</h1>
+			</div>
+			<div class="card-body cat-list-body">
+				{php}
+					$lbpxff_sql = getCategory($catid,'lbpxff');
+					if ($lbpxff_sql){
+						$lbpxff =$lbpxff_sql;
+					}else{
+						$lbpxff ="inputtime DESC, id DESC";
+					}
+				{/php}
+				{yzn module="cms" action="lists" where="$where" catid="$catid" cache="3600" order="$lbpxff" num="8" page="$page" return="data"}
+				{volist name="data" id="vo" mod="4"}
+				<div class="cat-item">
+					<h3 class="cat-title-sm"><a href="{$vo.url}" title="{$vo.title}">{$vo.title}</a></h3>
+					{if $vo.description}<p class="cat-desc">{$vo.description|clear_text=###,120}</p>{/if}
+					<div class="cat-meta">
+						<span><i class="ti ti-calendar"></i>{:date("Y-m-d", $vo['updatetime'] ? $vo['updatetime'] : $vo['inputtime'])}</span>
+						<span><i class="ti ti-eye"></i>{$vo.hits}</span>
+					</div>
+				</div>
+				{/volist}
+				{/yzn}
+				{php}
+					$traitEmpty = (empty($data) || count($data) < 1) ? 1 : 0;
+				{/php}
+				{if $traitEmpty}<div class="cat-none theme-empty"><i class="ti ti-mood-sad"></i> 本栏目暂无内容</div>{/if}
+				{$pages|raw}
+			</div>
+		</div>
+	</div>
+	<!--E 右侧内容 -->
+
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_menu" /}

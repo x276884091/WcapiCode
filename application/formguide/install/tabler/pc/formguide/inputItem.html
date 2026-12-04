@@ -1,0 +1,158 @@
+<link rel="stylesheet" href="__STATIC__/common/font/iconfont.css?v={$_theme_version}">
+{volist name="fieldList" id="vo"}
+
+{switch name="vo.type"}
+{case value="hidden"}
+{if $vo.value}<input type="hidden" class="form-control" name="{$vo.fieldArr}[{$vo.name}]"  value="{$vo.value}">{/if}
+{/case}
+{case value="text"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <input type="text" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" autocomplete="off" class="form-control" value="{$vo.value}">
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="number"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <input type="number" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" autocomplete="off" class="form-control" value="{$vo.value}">
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="switch"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="form-check-list">
+        <label class="form-check"><input class="form-check-input" type="checkbox" name="{$vo.fieldArr}[{$vo.name}]" value="{$vo['value']}" {if 1==$vo[ 'value' ]}checked{/if}><span class="form-check-label">开启</span></label>
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="array"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <textarea name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" class="form-control">{$vo.value}</textarea>
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="checkbox"}
+<div class="theme-form-row" pane="">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="form-check-list">
+        {volist name="vo.options" id="v"}
+        <label class="form-check"><input class="form-check-input" type="checkbox" name="{$vo.fieldArr}[{$vo.name}][]" value="{$key}" {if in_array($key,$vo[ 'value' ])}checked{/if}><span class="form-check-label">{$v}</span></label>
+        {/volist}
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="radio"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="form-check-list">
+        {volist name="vo.options" id="v"}
+        <label class="form-check"><input class="form-check-input" type="radio" name="{$vo.fieldArr}[{$vo.name}]" value="{$key}" {if $key==$vo[ 'value' ]}checked{/if}><span class="form-check-label">{$v}</span></label>
+        {/volist}
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="select"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <select name="{$vo.fieldArr}[{$vo.name}]">
+            <option value=""></option>
+            {volist name="vo.options" id="v"}
+            <option value="{$key}" {if $key==$vo[ 'value' ]}selected="" {/if}>{$v}</option>
+            {/volist}
+        </select>
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="color"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <div class="field-control field-narrow">
+            <input type="text" name="{$vo.fieldArr}[{$vo.name}]" value="{$vo.value}" placeholder="请选择颜色" class="form-control test-form-input" id="c-{$vo.name}">
+        </div>
+        <div class="d-inline-block">
+            <div class="theme-legacy" data-input-id="c-{$vo.name}"></div>
+        </div>
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="datetime"}
+<div class="theme-form">
+    <div class="theme-form-row">
+        <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+        <div class="field-control">
+            <input type="text" class="form-control datetime" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" value="{$vo.value}">
+        </div>
+        {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+    </div>
+</div>
+{/case}
+{case value="textarea"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <textarea placeholder="请输入{$vo.title}" class="form-control" name="{$vo.fieldArr}[{$vo.name}]">{$vo.value}</textarea>
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="image" break="0"}{/case}
+{case value="images"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <div class="col-4">
+            <input type="text" name="{$vo.fieldArr}[{$vo.name}]"  id="c-{$vo.name}" value="{$vo.value|default=''}" class="form-control">
+        </div>
+        <div class="webUpload" id="picker_{$vo.name}" data-multiple="{$vo.type=='image'?'false':'true'}" data-input-id="c-{$vo.name}" data-preview-id="p-{$vo.name}" data-type="image"><i class="ti-upload"></i> 上传</div>
+        <ul class="row list-inline plupload-preview" id="p-{$vo.name}"></ul>
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="file" break="0"}{/case}
+{case value="files"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <div class="col-4">
+            <input type="text" name="{$vo.fieldArr}[{$vo.name}]"  id="c-{$vo.name}" value="{$vo.value|default=''}" class="form-control">
+        </div>
+        <div class="webUpload" id="picker_{$vo.name}" data-multiple="{$vo.type=='file'?'false':'true'}" data-input-id="c-{$vo.name}" data-preview-id="p-{$vo.name}" data-type="file"><i class="ti-upload"></i> 上传</div>
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+</div>
+{/case}
+{case value="Ueditor"}
+<div class="theme-form-row">
+    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="field-control">
+        <script type="text/plain" class="js-ueditor" id="{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]">{$vo.value|raw}</script>
+    </div>
+    {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
+    <div class="mt-1">
+        <a class="btn btn-primary btn-sm" id="{$vo.name}grabimg">图片本地化</a>
+    </div>
+</div>
+{/case}
+{/switch}
+
+{/volist}
+
+<script>
+</script>

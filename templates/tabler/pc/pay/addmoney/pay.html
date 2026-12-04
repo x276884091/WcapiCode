@@ -1,0 +1,119 @@
+{include file="../../overall/header_common" /}
+<link rel="stylesheet" href="__STATIC__/cssjs/pay_recharge.css?v={$_theme_version}">
+{if isMobile_overall()}
+	{include file="../../overall/wap/header" /}
+	<div class="card">
+{/if}
+{php}
+// pay模块参数设置：支持的支付方式（未配置时不限制，全部显示）
+$_payStr = \app\pay\library\PayConfig::get('support_paytypes', '');
+$_supPay = $_payStr ? array_flip(array_map('trim', explode(',', $_payStr))) : [];
+$_supWx      = empty($_supPay) || isset($_supPay['wxpay']);
+$_supAli     = empty($_supPay) || isset($_supPay['alipay']);
+// 默认勾选：微信可用即默认微信（满足“默认勾选微信支付”）；仅当无微信时才默认支付宝
+$_defWx  = $_supWx;
+$_defAli = !$_defWx && $_supAli;
+{/php}
+<div class="rp-wrap">
+{if isset($uid_invalid) && $uid_invalid}
+	<!-- UID 不存在 / 未登录：弹层提示后跳转登录 -->
+	<div class="rp-checking">正在校验充值账号……</div>
+	<script type="text/javascript">
+	
+
+
+		var layer = Theme.dialog;
+		Theme.dialog.alert('该UID：{$uid_input} 不存在，请登录后再操作！', {
+			title: 'UID不存在',
+			icon: 2,
+			btn: ['确定'],
+			closeBtn: 0,
+			yes: function(index){ Theme.dialog.close(index); top.location.href = '/member/index/login'; }
+		});
+	
+
+	</script>
+{else}
+	<div class="rp-title">
+		<h1>确认充值</h1>
+		<p>请核对账号与金额，确认无误后完成支付</p>
+	</div>
+
+	<form class="rp-form" method="post" target="_top">
+		<input type="hidden" name="money" value="{$money}">
+
+		<!-- 充值信息（只读核对） -->
+		<div class="rp-card">
+			<div class="rp-rows">
+				<div class="rp-row"><span class="rp-k">UID</span><span class="rp-v">{$member['id']}</span></div>
+				<div class="rp-row"><span class="rp-k">账号</span><span class="rp-v">{$member['username']}</span></div>
+				<div class="rp-row"><span class="rp-k">剩余点数</span><span class="rp-v">￥<?php echo number_format($member['point'], 2, '.', '');?></span></div>
+				<div class="rp-row"><span class="rp-k">本次充值</span><span class="rp-v rp-money">￥{$money}</span></div>
+			</div>
+		</div>
+
+		<!-- 付款方式 -->
+		<div class="rp-card">
+			<div class="rp-card-hd">
+				<span class="rp-card-title"><i class="ti-currency-yuan"></i>付款方式</span>
+				<span class="rp-card-sub">建议使用本人账户，便于退款原路返回</span>
+			</div>
+			<div class="rp-pay-list">
+				{if $_supWx}
+				<label class="rp-pay{if $_defWx} is-active{/if}" data-pay="wxpay">
+					<input type="radio" name="pay_type" value="wxpay" {if $_defWx}checked{/if} class="sr-only-radio">
+					<span class="rp-pay-icon rp-pay-wx">
+						<svg viewBox="0 0 1024 1024" width="22" height="22"><path fill="#fff" d="M664.250054 368.541681c10.015098 0 19.892049 0.732687 29.67081 1.795902-26.647917-122.810038-159.358451-214.077703-310.826188-214.077703-169.353083 0-308.085774 114.232694-308.085774 259.274068 0 83.708494 46.165436 152.460344 123.281791 205.78483l-30.80868 91.730191 107.688651-53.455469c38.558178 7.53665 69.459242 15.308109 107.924012 15.308109 9.66308 0 19.230993-0.470721 28.752858-1.225921-6.025227-20.36584-9.521864-41.723264-9.521864-63.862493C402.328693 476.632491 517.908058 368.541681 664.250054 368.541681zM498.62897 285.87389c23.200398 0 38.557154 15.120372 38.557154 38.061874 0 22.846334-15.356756 38.156256-38.557154 38.156256-23.107039 0-46.260841-15.309922-46.260841-38.156256C452.368129 300.994262 475.522954 285.87389 498.62897 285.87389zM283.016307 362.090997c-23.107039 0-46.402292-15.309922-46.402292-38.156256 0-22.941502 15.295253-38.061874 46.402292-38.061874 23.107039 0 38.46296 15.120372 38.46296 38.061874C321.479267 346.782889 306.123346 362.090997 283.016307 362.090997zM945.448458 698.535956c0-121.892723-122.0859-221.198857-259.213921-221.198857-145.124446 0-259.475087 99.306134-259.475087 221.198857 0 122.07857 114.350641 221.198857 259.475087 221.198857 30.366137 0 61.015142-7.660555 91.475363-15.262325l83.557779 45.910996-22.906108-76.323218C899.379725 828.598614 945.448458 767.310688 945.448458 698.535956zM601.927753 660.380229c-15.332879 0-30.807587-15.096496-30.807587-30.561656 0-15.213582 15.474708-30.434995 30.807587-30.434995 23.295803 0 38.558178 15.221413 38.558178 30.434995C640.485931 645.282921 625.223556 660.380229 601.927753 660.380229zM770.317906 660.380229c-15.213582 0-30.6788-15.096496-30.6788-30.561656 0-15.213582 15.465218-30.434995 30.6788-30.434995 23.107039 0 38.558178 15.221413 38.558178 30.434995C808.876084 645.282921 793.424945 660.380229 770.317906 660.380229z"/></svg>
+					</span>
+					<span class="rp-pay-info">
+						<span class="rp-pay-name">微信支付</span>
+						<span class="rp-pay-desc">推荐使用 · 扫码安全便捷</span>
+					</span>
+					<span class="rp-pay-check"></span>
+				</label>
+				{/if}
+				{if $_supAli}
+				<label class="rp-pay{if $_defAli} is-active{/if}" data-pay="alipay">
+					<input type="radio" name="pay_type" value="alipay" {if $_defAli}checked{/if} class="sr-only-radio">
+					<span class="rp-pay-icon rp-pay-zfb">
+						<svg viewBox="0 0 1024 1024" width="22" height="22"><path fill="#fff" d="M902.997333 638.165333c-37.973333-12.586667-88.448-31.36-144.554666-50.730666 33.450667-58.026667 60.16-122.624 76.842666-191.402667h-191.317333v-69.717333h234.069333v-38.997334H677.973333V172.842667h-95.957333c-16.853333 0-16.853333 16.682667-16.853333 16.682666v97.792H342.997333v38.997334h222.165334v69.674666H382.165333v38.997334h366.122667c-13.013333 53.034667-30.378667 102.741333-50.901333 147.882666-114.602667-37.930667-236.928-68.821333-313.984-49.92-49.408 12.16-81.194667 33.834667-99.797334 56.490667-85.461333 104.106667-24.106667 262.314667 156.586667 262.314667 106.794667 0 209.621333-59.733333 289.024-158.293334 118.485333 57.301333 354.090667 155.434667 354.090667 155.434667V725.034667s-32.426667-2.346667-82.346667-19.114667zM326.272 749.226667c-141.482667 0-183.082667-112.213333-115.456-174.378667 22.613333-21.034667 63.872-31.36 85.802667-33.493333 81.450667-7.978667 156.928 23.296 245.802666 67.114666-62.464 81.493333-145.792 140.757333-216.149333 140.757334z"/></svg>
+					</span>
+					<span class="rp-pay-info">
+						<span class="rp-pay-name">支付宝</span>
+						<span class="rp-pay-desc">支持花呗 · 余额宝 · 银行卡</span>
+					</span>
+					<span class="rp-pay-check"></span>
+				</label>
+				{/if}
+			</div>
+		</div>
+		<button type="submit" class="rp-btn">立即支付</button>
+		<!-- 防骗提醒 -->
+		<div class="rp-alert theme-gap-sm">
+			<i class="ti-info-circle"></i>
+			<div>您正在{:config('web_site_jc')} 网站进行点数充值操作，如果要充值的账号不是您自己的账号或者是有人诱导您在此充值付款的 100%是诈骗，请<b>关闭网页</b>不要操作，如需帮助您联系：{:config('web_site_qq')}。</div>
+		</div>
+	</form>
+{/if}
+</div>
+{include file="../../overall/footer_common" /}
+<script>
+(function(){
+	// 支付方式卡片切换
+	var pays=document.querySelectorAll('.rp-pay');
+	for(var k=0;k<pays.length;k++){
+		pays[k].addEventListener('click',function(e){
+			e.preventDefault();
+			var self=this;
+			for(var m=0;m<pays.length;m++)pays[m].classList.remove('is-active');
+			self.classList.add('is-active');
+			var radio=self.querySelector('input[type=radio]');
+			if(radio)radio.checked=true;
+		});
+	}
+})();
+</script>
+{if isMobile_overall()}
+	</div>
+	{include file="../../overall/wap/footer" /}
+{/if}

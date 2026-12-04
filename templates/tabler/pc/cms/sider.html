@@ -1,0 +1,10 @@
+<div class="cms-side-card">
+	<h2 class="cms-side-title">{:getCategory($top_parentid,'catname')}</h2>
+	<div class="cat-side">
+		{yzn module="cms" action="category" catid="$top_parentid" cache="3600" order="listorder ASC" num="12" return="data"}
+		{foreach $data as $key=>$vo }
+		<a href="{$vo.url}"{if strstr($vo['url'],'http')} target="_blank"{/if} class="cat-side-item{if $vo['id']==$catid} active{/if}">{$vo.catname}</a>
+		{/foreach}
+		{/yzn}
+	</div>
+</div>

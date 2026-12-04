@@ -1,0 +1,78 @@
+<header class="header" id="cmsHeader">
+    <div class="w1200 page-shell">
+        <div class="logo fl">
+            <a href="/" class="site-logo-link" aria-label="{$htm_qset['web_site_jc']}首页">
+                {if $htm_qset['web_site_logo']}
+                <img src="{$htm_qset['web_site_logo']}" alt="{$htm_qset['web_site_jc']}">
+                {else/}
+                <span class="site-brand-mark"><i class="ti ti-api"></i></span>
+                {/if}
+                <div class="brand-text">
+                    <span class="brand-name">{$htm_qset['web_site_jc']}</span>
+                </div>
+            </a>
+        </div>
+        <div class="mobile-nav-toggle" data-nav-toggle aria-controls="siteNavDrawer" aria-expanded="false" role="button" tabindex="0" aria-label="打开导航">
+            <i class="ti ti-menu-2"></i>
+        </div>
+        <div class="topright fr" id="siteNavDrawer">
+            <div class="nav-search">
+                <form action="/search" method="get" role="search">
+                    <input type="search" name="keyword" placeholder="搜索文章与接口" aria-label="搜索">
+                </form>
+            </div>
+            <div class="nav fl">
+                <ul class="navlist">
+                    <li class="{if !isset($catid) && !isset($is_search) && $Request.module != 'getapi' && $Request.module != 'doc' && $Request.module != 'skill'}hover{/if}">
+                        <a href="/" title="首页">首页</a>
+                    </li>
+                    <li class="{if $Request.module == 'getapi'}hover{/if}">
+                        <a href="/docs" title="API市场">API市场</a>
+                    </li>
+                    <li class="{if $Request.module == 'skill'}hover{/if}">
+                        <a href="/skill/" title="Skill大厅">Skill大厅</a>
+                    </li>
+                    {yzn module="cms" action="category" catid="0" cache="3600" order="listorder" num="8" where="dhdisplay=1" return="navTop"}
+                    {volist name="navTop" id="vo"}
+                    {yzn module="cms" action="category" catid="$vo['id']" where="dhdisplay=1" cache="3600" order="listorder" num="10" return="navChild"}
+                    <li class="{if isset($catid) && in_array($catid,explode(',',$vo['arrchildid']))}hover{/if}">
+                        <a href="{$vo.url}" title="{$vo.catname}"{if isset($vo['target']) && $vo['target']==1} target="_blank"{/if}>{$vo.catname}{if !empty($navChild) && count($navChild) > 0}<i class="ti ti-chevron-down"></i>{/if}</a>
+                        {if !empty($navChild) && count($navChild) > 0}
+                        <ul class="subnav">
+                            {foreach $navChild as $key=>$child}
+                            <li><a href="{$child.url}" title="{$child.catname}">{$child.catname}</a></li>
+                            {/foreach}
+                        </ul>
+                        {/if}
+                    </li>
+                    {/yzn}
+                    {/volist}
+                    {/yzn}
+                    <li class="{if $Request.module == 'about'}hover{/if}">
+                        <a href="/about" title="关于我们">关于我们</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="user fr">
+                <ul>
+                    <li class="log">
+                        {if $userinfo}
+                        <div class="dropdown">
+                            <!-- 固定显示「用户中心」：昵称可能为空或超长，撑破金色按钮；真实身份在用户中心内呈现 -->
+                            <a class="btn-login dropdown-toggle" href="/member/index/index" data-bs-toggle="dropdown" aria-expanded="false" aria-label="用户中心">用户中心</a>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <a class="dropdown-item" href="/member/index/index"><i class="ti ti-user"></i>用户中心</a>
+                                <a class="dropdown-item" href="/member/index/profile"><i class="ti ti-settings"></i>资料设置</a>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item" href="/member/index/logout"><i class="ti ti-logout"></i>退出登录</a>
+                            </div>
+                        </div>
+                        {else}
+                        <a class="btn-login" href="{:url('member/index/login')}">登录账号</a>
+                        {/if}
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</header>

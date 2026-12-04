@@ -12,6 +12,7 @@
 namespace app\formguide\controller;
 
 use app\common\controller\Adminbase;
+use app\common\library\ThemeResolver;
 use app\formguide\model\Models as Models_Model;
 
 class Formguide extends Adminbase
@@ -21,8 +22,7 @@ class Formguide extends Adminbase
     protected function initialize()
     {
         parent::initialize();
-        //模块安装后，模板安装在Default主题下！
-        $this->filepath = TEMPLATE_PATH . (empty(config('theme')) ? "default" : config('theme')) . DIRECTORY_SEPARATOR . "/pc/formguide" . DIRECTORY_SEPARATOR;
+        $this->filepath = ThemeResolver::viewPath('formguide', 'pc');
         $this->Models   = new Models_Model;
     }
 

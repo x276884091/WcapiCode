@@ -21,7 +21,10 @@
 						<thead>
 							<tr>
 								<th>字段名</th>
+								<th width="110">中文名称</th>
 								<th width="80">类型</th>
+								<th width="110">枚举取值</th>
+								<th width="110">示例值</th>
 								<th width="100">默认值</th>
 								<th>描述</th>
 								<th width="80">必填性</th>
@@ -32,9 +35,16 @@
 							{volist name="reqFields" id="field"}
 							<tr>
 								<td><code>{$field.name}</code></td>
+								<td>{$field.title|default=''}</td>
 								<td>{$field.type|default='string'}</td>
+								<td>{$field.enum|default=''}</td>
+								<td>{$field.example|default=''}</td>
 								<td>{$field.default|default='-'}</td>
-								<td>{$field.desc|default=''}</td>
+								<td>{$field.desc|default=''}
+									{if isset($field.pattern) && $field.pattern !== ''}<div style="color:#999;font-size:12px;">正则：<code>{$field.pattern}</code></div>{/if}
+									{if isset($field.range) && $field.range !== ''}<div style="color:#999;font-size:12px;">范围：{$field.range}</div>{/if}
+									{if isset($field.notes) && $field.notes !== ''}<div style="color:#999;font-size:12px;">备注：{$field.notes}</div>{/if}
+								</td>
 								<td>
 									{if $field.required == 1}<span class="layui-badge layui-bg-green">必填</span>
 									{elseif $field.required == 2}<span class="layui-badge layui-bg-blue">条件</span>
@@ -45,6 +55,32 @@
 									{else}<span style="color:#ccc;">-</span>{/if}
 								</td>
 							</tr>
+							{if !empty($field.children)}
+							{volist name="field.children" id="child"}
+							<tr style="background:#f8f8f8;">
+								<td style="padding-left:30px;"><code style="color:#999;">└ {$child.name}</code></td>
+								<td style="color:#999;">{$child.title|default=''}</td>
+								<td style="color:#999;">{$child.type|default='string'}</td>
+								<td style="color:#999;">{$child.enum|default=''}</td>
+								<td style="color:#999;">{$child.example|default=''}</td>
+								<td style="color:#999;">{$child.default|default='-'}</td>
+								<td style="color:#999;">{$child.desc|default=''}
+									{if isset($child.pattern) && $child.pattern !== ''}<div style="font-size:12px;">正则：<code>{$child.pattern}</code></div>{/if}
+									{if isset($child.range) && $child.range !== ''}<div style="font-size:12px;">范围：{$child.range}</div>{/if}
+									{if isset($child.notes) && $child.notes !== ''}<div style="font-size:12px;">备注：{$child.notes}</div>{/if}
+								</td>
+								<td>
+									{if isset($child.required) && $child.required == 1}<span class="layui-badge layui-bg-green">必填</span>
+									{elseif isset($child.required) && $child.required == 2}<span class="layui-badge layui-bg-blue">条件</span>
+									{else}<span class="layui-badge layui-bg-gray">选填</span>{/if}
+								</td>
+								<td style="text-align:center;">
+									{if !empty($child.hidden)}<i class="layui-icon layui-icon-ok" style="color:#5FB878;"></i>
+									{else}<span style="color:#ccc;">-</span>{/if}
+								</td>
+							</tr>
+							{/volist}
+							{/if}
 							{/volist}
 						</tbody>
 					</table>
@@ -59,7 +95,10 @@
 						<thead>
 							<tr>
 								<th>字段名</th>
+								<th width="110">中文名称</th>
 								<th width="80">类型</th>
+								<th width="110">枚举取值</th>
+								<th width="110">示例值</th>
 								<th>描述</th>
 							</tr>
 						</thead>
@@ -67,15 +106,29 @@
 							{volist name="respFields" id="field"}
 							<tr>
 								<td><code>{$field.name}</code></td>
+								<td>{$field.title|default=''}</td>
 								<td>{$field.type|default='string'}</td>
-								<td>{$field.desc|default=''}</td>
+								<td>{$field.enum|default=''}</td>
+								<td>{$field.example|default=''}</td>
+								<td>{$field.desc|default=''}
+									{if isset($field.pattern) && $field.pattern !== ''}<div style="color:#999;font-size:12px;">正则：<code>{$field.pattern}</code></div>{/if}
+									{if isset($field.range) && $field.range !== ''}<div style="color:#999;font-size:12px;">范围：{$field.range}</div>{/if}
+									{if isset($field.notes) && $field.notes !== ''}<div style="color:#999;font-size:12px;">备注：{$field.notes}</div>{/if}
+								</td>
 							</tr>
 							{if !empty($field.children)}
 							{volist name="field.children" id="child"}
 							<tr style="background:#f8f8f8;">
 								<td style="padding-left:30px;"><code style="color:#999;">└ {$child.name}</code></td>
+								<td style="color:#999;">{$child.title|default=''}</td>
 								<td style="color:#999;">{$child.type|default='string'}</td>
-								<td style="color:#999;">{$child.desc|default=''}</td>
+								<td style="color:#999;">{$child.enum|default=''}</td>
+								<td style="color:#999;">{$child.example|default=''}</td>
+								<td style="color:#999;">{$child.desc|default=''}
+									{if isset($child.pattern) && $child.pattern !== ''}<div style="font-size:12px;">正则：<code>{$child.pattern}</code></div>{/if}
+									{if isset($child.range) && $child.range !== ''}<div style="font-size:12px;">范围：{$child.range}</div>{/if}
+									{if isset($child.notes) && $child.notes !== ''}<div style="font-size:12px;">备注：{$child.notes}</div>{/if}
+								</td>
 							</tr>
 							{/volist}
 							{/if}

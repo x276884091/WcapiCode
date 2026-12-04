@@ -1,0 +1,82 @@
+{include file="../member/header" /}
+<!-- 余额提现功能待重新开发 -->
+<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+<script type="text/html" id="barTool">
+	<a data-open="{:url('add')}?id={{ d.id }}" class="btn btn-sm btn-outline-primary" title="提现记录详情">详情</a>
+</script>
+
+<script type="text/html" id="shenhe">
+{literal}{{if d.shenhe =='1'}}{/literal}
+<a class="btn btn-primary btn-sm btn-outline-primary">审核通过</a>
+{literal}{{/if}}{/literal}
+{literal}{{if d.shenhe =='2'}}{/literal}
+<a class="btn btn-primary btn-sm btn-outline-warning">审核失败</a>
+{literal}{{/if}}{/literal}
+{literal}{{if d.shenhe =='0'}}{/literal}
+<a class="btn btn-primary btn-sm">等待审核</a>
+{literal}{{/if}}{/literal}
+</script>
+<script type="text/html" id="status">
+{literal}{{if d.status =='1'}}{/literal}
+<a class="btn btn-primary btn-sm btn-outline-primary">打款成功</a>
+{literal}{{/if}}{/literal}
+{literal}{{if d.status =='2' && d.shenhe =='1'}}{/literal}
+<a href="{:url('balance')}?id={{ d.id }}" class="btn btn-primary btn-sm btn-outline-warning">手动打款</a>
+{literal}{{/if}}{/literal}
+{literal}{{if d.status =='0'}}{/literal}
+<a class="btn btn-primary btn-sm">等待打款</a>
+{literal}{{/if}}{/literal}
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+
+var table = Theme.table;
+var util = Theme.util;
+
+    var table = Theme.table;
+	
+	var init = {
+        table_elem: '#currentTable',
+        delete_url: "{:url('index')}",
+    };
+
+    table.render({
+		init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        title: '提现记录',
+		toolbar: [
+			'refresh',
+			[{
+				text: '手动申请提现',
+				title: '手动申请提现',
+				url: "{:url('amount_add')}",
+				method: 'open',
+				icon: 'iconfont icon-add',
+				class: 'btn btn-primary btn-outline-primary btn-sm',
+				extend: 'data-width="960" data-height="650"'
+			}]
+		],
+		url: "{:url('index')}",
+        cols: [[
+			//{ type: 'checkbox'}, // 全选操作
+			{ field: 'id', title: 'id', width: 100},
+			{ field: 'title', title: '申请事由' },
+			{ field: 'out_trade_no', title: '请求单号' },
+			{ field: 'amount', width: 100, title: '申请金额' },
+			{ field: 'shouxufei', width: 100, title: '手续费' },
+			{ field: 'inputtime', width: 150, title: '申请时间', sort: true,
+				templet:function(data){
+					return Theme.util.toDateString(data.inputtime*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'shenhe', width: 95, title: '审核状态', templet: '#shenhe'},
+			{ field: 'status', width: 95, title: '打款状态', templet: '#status'},
+			{ fixed: 'right', width: 125, title: '操作', toolbar: '#barTool' }
+        ]],
+		page: {}
+    });
+
+</script>
+{include file="../member/footer" /}

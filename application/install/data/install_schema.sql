@@ -516,6 +516,7 @@ CREATE TABLE `yzn_getapi_log` (
   `params` text COMMENT '入参摘要',
   `code` int(10) NOT NULL DEFAULT '0' COMMENT '返回码:0成功',
   `point_cost` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '消耗金额(元)',
+  `prepay_point` decimal(11,4) NOT NULL DEFAULT '0.0000' COMMENT '按量付费本次预扣点数(元)，冲正算差额用',
   `upstream_cost` decimal(10,6) NOT NULL DEFAULT '0.000000' COMMENT '上游成本(元)',
   `count_cost` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '消耗次数(0=扣余额,1=扣次数)',
   `latency_ms` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '耗时(ms)',
@@ -559,12 +560,95 @@ CREATE TABLE `yzn_getapi_postpaid_bill` (
   `spend_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT 'pay_spend 流水号',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `settled_at` datetime DEFAULT NULL,
+  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT 'PythonCode 平台 UID',
+  `intent_no` varchar(32) NOT NULL DEFAULT '' COMMENT '调用前 intent 编号',
+  `deduct_amount` decimal(14,4) DEFAULT NULL COMMENT '4位实扣点数',
+  `payload_hash` char(64) NOT NULL DEFAULT '' COMMENT 'v2报文哈希',
+  `protocol_version` tinyint(3) unsigned NOT NULL DEFAULT '2' COMMENT '1=历史v1,2=v2',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_bill_no` (`bill_no`),
   KEY `idx_uid_status` (`uid`,`settle_status`),
   KEY `idx_jk_created` (`jk_mark`,`created_at`),
-  KEY `idx_cx` (`cx_code`)
+  KEY `idx_cx` (`cx_code`),
+  KEY `idx_platform_bill` (`platform_uid`,`bill_no`),
+  KEY `idx_intent` (`intent_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（PhpCode 侧）';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_getapi_postpaid_intent`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_getapi_postpaid_intent` (
+  `intent_no` varchar(32) NOT NULL,
+  `request_id` varchar(64) NOT NULL,
+  `uid` int(10) unsigned NOT NULL,
+  `product_id` int(10) unsigned NOT NULL,
+  `jk_mark` varchar(64) NOT NULL,
+  `price_mode` varchar(20) NOT NULL,
+  `status` varchar(24) NOT NULL DEFAULT 'created',
+  `upstream_task_id` varchar(64) NOT NULL DEFAULT '',
+  `bill_no` varchar(32) NOT NULL DEFAULT '',
+  `call_log_id` bigint(20) unsigned NOT NULL DEFAULT '0',
+  `prepay_point` decimal(11,4) NOT NULL DEFAULT '0.0000' COMMENT '本次调用预扣点数(元)，冲正算差额用',
+  `prepay_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT 'prepay PP order no for reconcile',
+  `last_error` varchar(255) NOT NULL DEFAULT '',
+  `created_at` int(10) unsigned NOT NULL,
+  `updated_at` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`intent_no`),
+  UNIQUE KEY `uk_request` (`request_id`),
+  KEY `idx_tracking` (`jk_mark`,`request_id`),
+  KEY `idx_status` (`status`,`updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费调用前意图';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_getapi_postpaid_migration_state`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_getapi_postpaid_migration_state` (
+  `id` tinyint(3) unsigned NOT NULL,
+  `history_max_id` bigint(20) unsigned NOT NULL,
+  `audited_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费历史协议审计水位';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_getapi_postpaid_nonce`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_getapi_postpaid_nonce` (
+  `nonce` char(64) NOT NULL,
+  `purpose` varchar(24) NOT NULL,
+  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0',
+  `created_at` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`nonce`),
+  KEY `idx_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费 v2 nonce 防重放';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_getapi_postpaid_retry`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_getapi_postpaid_retry` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `bill_no` varchar(32) NOT NULL,
+  `platform_uid` int(10) unsigned NOT NULL,
+  `payload_hash` char(64) NOT NULL,
+  `payload_json` json DEFAULT NULL COMMENT '失败时原始账单快照，供游标越过后的重试使用',
+  `attempts` int(10) unsigned NOT NULL DEFAULT '0',
+  `next_retry_at` int(10) unsigned NOT NULL DEFAULT '0',
+  `last_error` varchar(255) NOT NULL DEFAULT '',
+  `created_at` int(10) unsigned NOT NULL,
+  `updated_at` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_bill` (`bill_no`),
+  KEY `idx_due` (`next_retry_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费查账失败重试';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_getapi_postpaid_sync_state`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_getapi_postpaid_sync_state` (
+  `id` tinyint(3) unsigned NOT NULL,
+  `last_bill_id` bigint(20) unsigned NOT NULL DEFAULT '0',
+  `updated_at` int(10) unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费单实例查账游标';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_getapi_product`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -579,6 +663,7 @@ CREATE TABLE `yzn_getapi_product` (
   `sync_media_hash` varchar(32) NOT NULL DEFAULT '' COMMENT 'Python侧正文+封面指纹:未变且已本地化则跳过重复下载',
   `description` varchar(500) NOT NULL DEFAULT '' COMMENT '????',
   `content` mediumtext COMMENT '接口介绍(markdown)',
+  `doc_describe` mediumtext COMMENT '文档补充说明(markdown,由PythonCode后台配置并同步)',
   `seo_title` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO标题',
   `seo_keywords` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO关键字',
   `seo_description` varchar(500) NOT NULL DEFAULT '' COMMENT 'SEO摘要',
@@ -588,6 +673,7 @@ CREATE TABLE `yzn_getapi_product` (
   `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT 'API接口标识(唯一,网关调用路由标识;须与apibackend/json同名文件逐字符一致,wcpython通道须全小写)',
   `price` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '售价(元，单位由price_mode决定)',
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数(per_upstream_cost专用,实际扣费=上游成本×倍数)',
+  `prepay_point` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '按量付费预扣点数金额(元)，0=未配置禁调',
   `price_des` varchar(255) NOT NULL DEFAULT '' COMMENT '后付费价格描述(per_upstream_cost专用,前台展示,如1.00元/每秒)',
   `price_rules` text COMMENT '后付费档位展示 JSON，源自 PythonCode billing.py 派生',
   `api_doc_url` varchar(500) NOT NULL DEFAULT '' COMMENT 'API??URL',
@@ -1039,7 +1125,7 @@ CREATE TABLE `yzn_pay_account` (
   `trade_sn` varchar(255) NOT NULL COMMENT '订单ID',
   `uid` int(11) unsigned NOT NULL COMMENT '用户ID',
   `username` char(16) DEFAULT NULL COMMENT '用户名',
-  `money` int(11) NOT NULL COMMENT '数量',
+  `money` decimal(11,4) NOT NULL COMMENT '金额(元/点数，支持小数)',
   `addtime` int(10) DEFAULT '0' COMMENT '添加时间',
   `paytime` int(10) DEFAULT '0' COMMENT '支付时间',
   `usernote` char(255) DEFAULT '' COMMENT '备注',
@@ -1181,6 +1267,36 @@ CREATE TABLE `yzn_pay_transfer` (
   PRIMARY KEY (`id`,`out_biz_no`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci COMMENT='提现打款列表模型表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_search_keyword`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_search_keyword` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `keyword` varchar(50) NOT NULL DEFAULT '' COMMENT '展示用搜索词，保留首次收录时的原始写法',
+  `keyword_key` varchar(50) NOT NULL DEFAULT '' COMMENT '归一化键（转小写+折叠空白），去重依据',
+  `hit_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '被搜索次数',
+  `result_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '最近一次搜索的结果数',
+  `last_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '最近一次搜索时间戳',
+  `create_time` int(10) unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_keyword_key` (`keyword_key`),
+  KEY `idx_hot` (`hit_count`,`last_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='搜索词统计（热门搜索）';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_search_keyword_daily`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_search_keyword_daily` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `keyword_key` varchar(50) NOT NULL DEFAULT '' COMMENT '归一化键，关联 search_keyword.keyword_key',
+  `stat_day` date NOT NULL DEFAULT '1970-01-01' COMMENT '搜索发生自然日',
+  `hits` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '当天被搜索次数',
+  `update_time` int(10) unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_key_day` (`keyword_key`,`stat_day`),
+  KEY `idx_day` (`stat_day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='搜索词按天统计（热门搜索近30天窗口）';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_seo_push_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -1211,6 +1327,54 @@ CREATE TABLE `yzn_seotool_friend` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_email` (`author_email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='虚拟网友管理';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_skill_classify`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_skill_classify` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `mark` varchar(100) NOT NULL DEFAULT '' COMMENT '分类标识(唯一,小写字母下划线)',
+  `name` varchar(100) NOT NULL DEFAULT '' COMMENT '分类名称',
+  `icon` varchar(100) NOT NULL DEFAULT '' COMMENT 'Font Awesome 4.7 图标类名',
+  `listorder` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '排序权重',
+  `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '状态:1启用0禁用',
+  `create_time` int(10) unsigned NOT NULL DEFAULT '0',
+  `update_time` int(10) unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mark` (`mark`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Skill分类';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_skill_list`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_skill_list` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL DEFAULT '' COMMENT 'Skill名称',
+  `mark` varchar(100) NOT NULL DEFAULT '' COMMENT 'Skill标识(唯一,仅小写字母与下划线,小写字母开头)',
+  `description` varchar(500) NOT NULL DEFAULT '' COMMENT '简介(≤200字,后端校验)',
+  `icon` varchar(100) NOT NULL DEFAULT '' COMMENT 'Font Awesome 4.7 图标类名(如 fa-file-pdf-o)',
+  `need_key` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否需配置KEY:1是0否',
+  `tags` varchar(500) NOT NULL DEFAULT '' COMMENT '标签,逗号分隔,最多6个',
+  `classify` varchar(100) NOT NULL DEFAULT '' COMMENT '分类标识(yzn_skill_classify.mark)',
+  `cover_image` varchar(255) NOT NULL DEFAULT '' COMMENT '[已废弃]封面图,前台不再展示,仅留列兼容',
+  `skill_md` mediumtext COMMENT 'SKILL.md内容(给AI,进包)',
+  `script_content` mediumtext COMMENT '执行脚本内容(给AI,进包,可空;包内路径固定scripts/main.py)',
+  `content` mediumtext COMMENT 'Skill详情(给人,前台介绍页Markdown)',
+  `related_apis` varchar(500) NOT NULL DEFAULT '' COMMENT '关联接口标识,逗号分隔(jk_mark)',
+  `seo_title` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO标题',
+  `seo_keywords` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO关键字',
+  `seo_description` varchar(500) NOT NULL DEFAULT '' COMMENT 'SEO摘要',
+  `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '状态:1上线0下线',
+  `listorder` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '排序权重',
+  `download_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '下载次数',
+  `view_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '详情页浏览次数',
+  `copy_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '安装指令复制次数',
+  `create_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `update_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mark` (`mark`),
+  KEY `status_listorder` (`status`,`listorder`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Skill技能包列表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_sms`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1247,39 +1411,6 @@ CREATE TABLE `yzn_sync_login` (
   KEY `uid` (`uid`,`type`) USING BTREE,
   KEY `unionid` (`type`,`unionid`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='第三方登录表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `yzn_tags`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `yzn_tags` (
-  `id` smallint(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'tagID',
-  `tag` char(20) NOT NULL DEFAULT '' COMMENT 'tag名称',
-  `seo_title` varchar(255) NOT NULL DEFAULT '' COMMENT 'seo标题',
-  `seo_keyword` varchar(255) NOT NULL DEFAULT '' COMMENT 'seo关键字',
-  `seo_description` varchar(255) NOT NULL DEFAULT '' COMMENT 'seo简介',
-  `usetimes` smallint(5) unsigned NOT NULL DEFAULT '0' COMMENT '信息总数',
-  `hits` mediumint(8) unsigned NOT NULL DEFAULT '0' COMMENT '点击数',
-  `create_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '添加时间',
-  `update_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
-  `listorder` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '排序',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `tag` (`tag`),
-  KEY `usetimes` (`usetimes`,`listorder`),
-  KEY `hits` (`hits`,`listorder`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT='tags主表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `yzn_tags_content`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `yzn_tags_content` (
-  `tag` char(20) NOT NULL COMMENT 'tag名称',
-  `modelid` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '模型ID',
-  `contentid` mediumint(8) unsigned NOT NULL DEFAULT '0' COMMENT '信息ID',
-  `catid` smallint(5) unsigned NOT NULL DEFAULT '0' COMMENT '栏目ID',
-  `updatetime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
-  KEY `modelid` (`modelid`,`contentid`),
-  KEY `tag` (`tag`(10))
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT='tags数据表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_terms`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

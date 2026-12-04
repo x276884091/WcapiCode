@@ -1,0 +1,67 @@
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="row cat-page cat-page-list">
+
+	<!--S 左侧栏目树 -->
+	<div class="col-md-3">
+		<div class="card">
+			<div class="card-header"><i class="ti ti-list"></i> 文章栏目</div>
+			<div class="card-body cat-side">
+				{volist name="catTree" id="c"}
+				<a href="{$c.url}" class="cat-side-item{if $c.id == $catid} active{/if}" title="{$c.catname}">
+					<span class="cat-side-name text-truncate">{$c.catname}</span>
+					{if $c.count}<span class="badge bg-primary bg-secondary-lt">{$c.count}</span>{/if}
+				</a>
+				{/volist}
+				{if !$catTree}<div class="cat-none">暂无栏目</div>{/if}
+			</div>
+		</div>
+	</div>
+	<!--E 左侧栏目树 -->
+
+	<!--S 右侧文章列表 -->
+	<div class="col-md-9">
+		<div class="card cat-list-card">
+			<div class="card-header cat-list-hd">
+				<h1 class="cat-list-name">{$catname}</h1><span class="cat-list-total">共 {$artTotal} 篇</span>
+			</div>
+			<div class="card-body cat-list-body">
+				{php}
+					$lbpxff_sql = getCategory($catid,'lbpxff');
+					if ($lbpxff_sql){
+						$lbpxff =$lbpxff_sql;
+					}else{
+						$lbpxff ="inputtime DESC, id DESC";
+					}
+				{/php}
+				{yzn module="cms" action="lists" where="$where" catid="$catid" cache="3600" order="$lbpxff" num="6" page="$page" return="data"}
+				{volist name="data" id="vo"}
+				<div class="cat-item clearfix">
+					<div class="cat-body">
+						<h3 class="cat-title"><a href="{$vo.url}" title="{$vo.title}">{$vo.title}</a></h3>
+						{if $vo.description}<p class="cat-desc">{$vo.description|clear_text=###,120}</p>{/if}
+						<div class="cat-meta">
+							<span><i class="ti ti-world"></i><a href="{:getCategory($vo.catid,'url')}">{:getCategory($vo.catid,'catname')}</a></span>
+							{if $vo.author}<span><i class="ti ti-user"></i>{$vo.author}</span>{/if}
+							<span><i class="ti ti-calendar"></i>{:date("Y-m-d", $vo['updatetime'] ? $vo['updatetime'] : $vo['inputtime'])}</span>
+							<span><i class="ti ti-book"></i>{$vo.hits}</span>
+						</div>
+					</div>
+				</div>
+				{/volist}
+				{/yzn}
+				{php}
+					// 页码越界时 Paginator 的 currentPage 会被夹回最后一页，只能以当前页实际条数判空
+					$catEmpty = (empty($data) || count($data) < 1) ? 1 : 0;
+				{/php}
+				{if $catEmpty}<div class="cat-none theme-empty"><i class="ti ti-mood-sad"></i> 本栏目暂无文章</div>{/if}
+				{$pages|raw}
+			</div>
+		</div>
+	</div>
+	<!--E 右侧文章列表 -->
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_menu" /}

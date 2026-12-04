@@ -351,7 +351,6 @@ class Cms extends Adminbase
         } else {
             $info['category'] = Db::name('Category')->count();
             $info['model']    = Db::name('Model')->where(['module' => 'cms'])->count();
-            $info['tags']     = Db::name('Tags')->count();
             $info['doc']      = 0;
             $modellist        = cache('Model');
             $latestArticles = [];

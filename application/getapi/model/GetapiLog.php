@@ -18,6 +18,18 @@ class GetapiLog extends Model
     protected $autoWriteTimestamp = true;
     protected $updateTime = false;
 
+    /**
+     * create_time 在表里是 int(10) unsigned，但 autoWriteTimestamp 会按
+     * config('database.datetime_format') 把读出的时间戳格式化成 'Y-m-d H:i:s' 字符串：
+     * Tabler 账单页按 Unix 秒做 Number(create_time) * 1000，字符串转出来是 NaN，
+     * 调用时间整列渲染空白；详情页 date('Y-m-d H:i:s', $log['create_time']) 又会把
+     * '2026-12-03 16:13:34' 截成前导数字 2026，显示成 1970-01-01 08:33:46。
+     * 显式声明为整数，读出即库里那个秒级时间戳，两个页面按 int 处理才一致。
+     */
+    protected $type = [
+        'create_time' => 'integer',
+    ];
+
     public function product()
     {
         return $this->belongsTo('GetapiProduct', 'product_id', 'id');
@@ -43,18 +55,9 @@ class GetapiLog extends Model
             }
 
             $cutoff = time() - $days * 86400;
-            // 排除「按上游成本计费（per_upstream_cost）且成功但尚未结算」的流水：
-            // 这类记录调用时不扣费，要等 PythonCode 回传账单通知（acceptnotice/cost）才结算，
-            // 删了就等于永久漏账。同 Calllog::truncate 的保护规则。
-            // 例外：调用失败（code<>0）的行本就零成本、PythonCode 不会回传通知，point_status
-            // 永远停在 0，若继续无条件保护会无限累积，故一并清理。
-            $deleted = self::where('create_time', '<', $cutoff)
-                ->where(function ($q) {
-                    $q->where('price_mode', '<>', 'per_upstream_cost')
-                        ->whereOr('point_status', 1)
-                        ->whereOr('code', '<>', 0);
-                })
-                ->delete();
+            // 失败调用也可能已产生真实上游成本；只要尚未结算，流水与 intent 都禁止删除。
+            $query = self::where('create_time', '<', $cutoff);
+            $deleted = \app\getapi\service\PostpaidRetention::protectCallLogQuery($query)->delete();
 
             cache($lockKey, '1', 86400);
 

@@ -1,0 +1,52 @@
+{if empty($_GET['ajax'])}
+	{include file="../../overall/wap/header" /}
+	{include file="../../overall/wap/header_ty" /}
+<link rel="stylesheet" href="__STATIC__/addons/editormd/editormd.replenish.css?v={$_theme_version}">
+
+<div class="md-wrap">
+	<article class="md-art">
+		<h1 class="md-title">{$title}</h1>
+		<div class="md-meta">
+			{if $username}<span><i class="ti ti-user"></i>{$username}</span>{/if}
+			<span><i class="ti-clock"></i>{$updatetime|date='Y-m-d H:i'}</span>
+			<span><i class="ti-eye"></i>阅读 <span id="readnum">{$hits}</span></span>
+		</div>
+		<div class="md-body neirong">
+			{$content|raw}
+		</div>
+		{include file="../../pc/cms/common/faq" /}
+		<!--S 标签 -->
+		{notempty name="tags"}
+		<div class="md-tags">
+			{volist name=":explode(',',$tags)" id="vo"}
+			<a href="/search?type=article&keyword={$vo|trim|urlencode}">{$vo}</a>
+			{/volist}
+		</div>
+		{/notempty}
+		<!--E 标签 -->
+		{include file="../../pc/cms/common/comments" /}
+	</article>
+	<!--S 相关文章 -->
+	<div class="md-related">
+		<h4><i class="ti-file-text"></i> 相关文章</h4>
+		{yzn module="cms" action="lists" catid="$catid" cache="3600" order="updatetime DESC" num="3" return="data"}
+		{volist name="data" id="vo"}
+		<a href="{$vo.url}">{$vo.title}</a>
+		{/volist}
+		{/yzn}
+	</div>
+	<!--E 相关文章 -->
+	<div class="md-nav">
+		{yzn module="cms" action="pre" catid="$catid" id="$id" cache="3600" return="data"}
+		<a href="{$data.url}" {$data.target}><i class="ti-chevron-left"></i> 上一篇</a>
+		{/yzn}
+		{yzn module="cms" action="next" catid="$catid" id="$id" cache="3600" return="data"}
+		<a href="{$data.url}" {$data.target}>下一篇 <i class="ti-chevron-right"></i></a>
+		{/yzn}
+	</div>
+</div>
+	{include file="../../overall/wap/footer" /}
+	{include file="common/viewer_init" /}
+{else/}
+	{include file="common/show_ajax" /}
+{/if}

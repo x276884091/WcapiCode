@@ -1,0 +1,14 @@
+{if !isMobile_overall()}
+<div class="top-bar">
+    <div class="w1200 page-shell">
+        <div class="top-bar-left">{if config('web_site_topzcnr')}{:config('web_site_topzcnr')}{else}欢迎您！{/if}</div>
+        <div class="top-bar-right">
+            <a href="/search" class="search-link"><i class="fa fa-search"></i> 全站搜索</a>
+            <span class="sep">|</span>
+            <a href="/doc">开发者文档</a>
+            <span class="sep">|</span>
+            <a href="/about/contact">联系我们</a>
+        </div>
+    </div>
+</div>
+{/if}

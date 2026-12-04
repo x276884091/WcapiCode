@@ -12,8 +12,8 @@
 namespace app\common\controller;
 
 use app\common\controller\Base;
+use app\common\library\ThemeResolver;
 use app\member\service\User;
-use think\facade\Config;
 
 class Homebase extends Base
 {
@@ -49,6 +49,10 @@ class Homebase extends Base
             $this->auth->init($token);
         }
         $this->initW();
+        $this->assign([
+            '_theme' => ThemeResolver::current(),
+            '_theme_version' => ThemeResolver::VERSION,
+        ]);
     }
 
     protected function fetch($template = '', $vars = [], $config = [], $renderContent = false) {
@@ -58,19 +62,9 @@ class Homebase extends Base
         if ($this->auth) {
             $this->assign('userinfo', $this->auth->getUser());
         }
-        $Theme = empty(Config::get('theme')) ? 'default' : Config::get('theme');
         $module = $this->request->module();
-		// PC/手机分离
-		if ($this->request->isMobile()) {
-			if ($module == 'cms') {
-				$this->view->config('view_path', TEMPLATE_PATH . $Theme . DIRECTORY_SEPARATOR . 'wap/' .$module. DIRECTORY_SEPARATOR);
-			} else {
-				$this->view->config('view_path', TEMPLATE_PATH . $Theme . DIRECTORY_SEPARATOR . 'pc/' .$module. DIRECTORY_SEPARATOR);
-			}
-		}else{
-			$this->view->config('view_path', TEMPLATE_PATH . $Theme . DIRECTORY_SEPARATOR . 'pc/' .$module. DIRECTORY_SEPARATOR);
-		}
-		//$this->view->config('view_path', TEMPLATE_PATH . $Theme . DIRECTORY_SEPARATOR . 'pc/' .$module. DIRECTORY_SEPARATOR);
+        $device = $this->request->isMobile() && $module === 'cms' ? 'wap' : 'pc';
+        $this->view->config('view_path', ThemeResolver::viewPath($module, $device));
         return $this->view->fetch($template, $vars, $config, $renderContent);
     }
 }

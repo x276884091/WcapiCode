@@ -1,0 +1,18 @@
+{if isMobile_overall()}
+{include file="../../overall/wap/footer" /}
+{else/}
+<footer class="copy">
+    <div class="w1200 clearfix page-shell">
+        <p>
+            版权所有 © {:config('web_site_xtname')}{if config('web_site_gsname')}（{:config('web_site_gsname')}）{/if}
+            {if config('web_site_icp')}<span class="sep">|</span>{:config('web_site_icp')}{/if}
+            {if config('web_site_gaba')}<span class="sep">|</span>{:config('web_site_gaba')}{/if}
+            <span class="sep">|</span><a href="/doc">开发者文档</a>
+            <span class="sep">|</span><a href="/about/index/contact.html">联系我们</a>
+            <span class="sep">|</span><a href="http://www.phpwc.com/" target="_blank" rel="noopener">网程建站</a>
+        </p>
+    </div>
+</footer>
+{include file="../../overall/kf" /}
+{include file="../../overall/footer_common" /}
+{/if}

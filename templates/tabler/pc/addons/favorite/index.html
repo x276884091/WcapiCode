@@ -1,0 +1,82 @@
+{include file="../member/header" /}
+
+<div class="theme-tabs theme-tabs-brief">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item active"><a class="nav-link active" aria-current="page" href="#favorites">我的收藏</a></li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane show active" id="favorites">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">收藏内容</h2>
+                    <p class="card-subtitle">查看已收藏的文章与 API 接口，取消后将不再显示在这里。</p>
+                </div>
+                <div class="card-body">
+                    <table class="d-none" id="favoriteTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+Theme.ready(function () {
+    var util = Theme.util;
+
+    Theme.table.render({
+        id: 'favoriteTable',
+        elem: '#favoriteTable',
+        url: '{:url("addons/favorite/index")}',
+        toolbar: ['refresh'],
+        cols: [[
+            {
+                field: 'title',
+                title: '标题',
+                templet: function (row) {
+                    return util.escape(row.title || '未命名内容');
+                }
+            },
+            {field: 'create_time', width: 180, title: '收藏时间'},
+            {
+                field: 'url',
+                width: 90,
+                title: '查看',
+                templet: function (row) {
+                    return '<a class="btn btn-sm btn-outline-primary" href="' + util.escape(row.url || '#') + '" target="_blank" rel="noopener">查看</a>';
+                }
+            },
+            {
+                fixed: 'right',
+                width: 110,
+                title: '操作',
+                toolbar: function () {
+                    return '<button type="button" class="btn btn-sm btn-outline-danger" data-table-event="cancelFavorite">取消收藏</button>';
+                }
+            }
+        ]],
+        page: {}
+    });
+
+    Theme.table.on('favoriteTable', 'cancelFavorite', function (data) {
+        var button = $(this).prop('disabled', true);
+        $.post('{:url("addons/favorite/post")}', {
+            catid: data.row.catid,
+            id: data.row.cid
+        }, function (response) {
+            response = response || {};
+            if (Number(response.code) !== 1) {
+                button.prop('disabled', false);
+                Theme.dialog.msg(response.msg || '取消收藏失败', 'error');
+                return;
+            }
+            Theme.dialog.msg(response.msg || '已取消收藏', 'success');
+            data.table.reload();
+        }, 'json').fail(function () {
+            button.prop('disabled', false);
+            Theme.dialog.msg('网络异常，请稍后重试', 'error');
+        });
+    });
+});
+</script>
+
+{include file="../member/footer" /}

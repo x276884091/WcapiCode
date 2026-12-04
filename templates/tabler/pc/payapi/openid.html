@@ -1,0 +1,19 @@
+{include file="../../overall/wap/header_common" /}
+
+<div class="kv-page">
+	<section class="kv-card">
+		<div class="kv-card-hd"><i class="ti ti-brand-wechat"></i>微信授权信息</div>
+		<div class="kv-row">
+			<span class="kv-key">openid</span>
+			<span class="kv-val">{$wx_openid}</span>
+		</div>
+		<div class="kv-row">
+			<span class="kv-key">授权公众号</span>
+			<span class="kv-val">{$apay_wxgzh['title']}</span>
+		</div>
+		<div class="kv-row">
+			<span class="kv-key">授权 appid</span>
+			<span class="kv-val">{$apay_wxgzh['appid']}</span>
+		</div>
+	</section>
+</div>

@@ -350,18 +350,6 @@ return array (
     ),
     13 => 
     array (
-      'id' => '48',
-      'name' => 'postpaid_min_point',
-      'title' => '后付费接口最低点数要求',
-      'value' => '60',
-      'type' => 'number',
-      'group' => 'general',
-      'listorder' => '7',
-      'create_time' => '1791416792',
-      'update_time' => '1791443447',
-    ),
-    14 => 
-    array (
       'id' => '49',
       'name' => 'postpaid_pull_hours',
       'title' => '后付费补扣窗口(小时)',
@@ -372,7 +360,7 @@ return array (
       'create_time' => '1793788371',
       'update_time' => '1793828114',
     ),
-    15 => 
+    14 => 
     array (
       'id' => '50',
       'name' => 'postpaid_pull_batch',
@@ -384,7 +372,7 @@ return array (
       'create_time' => '1793788371',
       'update_time' => '1793788371',
     ),
-    16 => 
+    15 => 
     array (
       'id' => '51',
       'name' => 'sync_cron_open',
@@ -396,7 +384,7 @@ return array (
       'create_time' => '1793886923',
       'update_time' => '1793888591',
     ),
-    17 => 
+    16 => 
     array (
       'id' => '52',
       'name' => 'sync_mode',
@@ -408,7 +396,7 @@ return array (
       'create_time' => '1793886923',
       'update_time' => '1793888591',
     ),
-    18 => 
+    17 => 
     array (
       'id' => '53',
       'name' => 'sync_category',
@@ -420,7 +408,7 @@ return array (
       'create_time' => '1793886923',
       'update_time' => '1793888591',
     ),
-    19 => 
+    18 => 
     array (
       'id' => '54',
       'name' => 'sync_product_group',
@@ -432,7 +420,7 @@ return array (
       'create_time' => '1793886923',
       'update_time' => '1793888591',
     ),
-    20 => 
+    19 => 
     array (
       'id' => '55',
       'name' => 'sync_basic',
@@ -444,7 +432,7 @@ return array (
       'create_time' => '1793886923',
       'update_time' => '1793888591',
     ),
-    21 => 
+    20 => 
     array (
       'id' => '56',
       'name' => 'sync_seo',
@@ -456,7 +444,7 @@ return array (
       'create_time' => '1793886923',
       'update_time' => '1793888591',
     ),
-    22 => 
+    21 => 
     array (
       'id' => '57',
       'name' => 'sync_price',
@@ -468,7 +456,7 @@ return array (
       'create_time' => '1793886923',
       'update_time' => '1793888591',
     ),
-    23 => 
+    22 => 
     array (
       'id' => '58',
       'name' => 'sync_other',
@@ -480,7 +468,7 @@ return array (
       'create_time' => '1793886923',
       'update_time' => '1793888591',
     ),
-    24 => 
+    23 => 
     array (
       'id' => '59',
       'name' => 'sync_localize_batch_size',
@@ -491,6 +479,78 @@ return array (
       'listorder' => '9',
       'create_time' => '1794080958',
       'update_time' => '1794080958',
+    ),
+    24 => 
+    array (
+      'id' => '60',
+      'name' => 'rewrite_open',
+      'title' => '开启同步后改写',
+      'value' => '1',
+      'type' => 'switch',
+      'group' => 'sync',
+      'listorder' => '60',
+      'create_time' => '1795260027',
+      'update_time' => '1795260027',
+    ),
+    25 => 
+    array (
+      'id' => '61',
+      'name' => 'rewrite_up_site_name',
+      'title' => '上游网站名称',
+      'value' => '网程聚合数据',
+      'type' => 'string',
+      'group' => 'rewrite',
+      'listorder' => '61',
+      'create_time' => '1795260027',
+      'update_time' => '1795260027',
+    ),
+    26 => 
+    array (
+      'id' => '62',
+      'name' => 'rewrite_local_site_name',
+      'title' => '本站网站名称',
+      'value' => 'WcapiCode聚合API',
+      'type' => 'string',
+      'group' => 'rewrite',
+      'listorder' => '62',
+      'create_time' => '1795260027',
+      'update_time' => '1795267894',
+    ),
+    27 => 
+    array (
+      'id' => '63',
+      'name' => 'rewrite_up_domain',
+      'title' => '上游接口域名',
+      'value' => 'www.phpwc.cn',
+      'type' => 'string',
+      'group' => 'rewrite',
+      'listorder' => '63',
+      'create_time' => '1795260027',
+      'update_time' => '1795260027',
+    ),
+    28 => 
+    array (
+      'id' => '64',
+      'name' => 'rewrite_local_domain',
+      'title' => '本站接口域名',
+      'value' => '',
+      'type' => 'string',
+      'group' => 'rewrite',
+      'listorder' => '64',
+      'create_time' => '1795260027',
+      'update_time' => '1795267894',
+    ),
+    29 => 
+    array (
+      'id' => '65',
+      'name' => 'sync_skill',
+      'title' => 'Skill技能自动同步',
+      'value' => '1',
+      'type' => 'switch',
+      'group' => 'sync',
+      'listorder' => '59',
+      'create_time' => '1795260374',
+      'update_time' => '1796021302',
     ),
   ),
   'cache' => 
@@ -2760,111 +2820,6 @@ return array (
     ),
     142 => 
     array (
-      'id' => '300',
-      'title' => 'Tags管理',
-      'icon' => NULL,
-      'parentid' => '282',
-      'app' => 'cms',
-      'controller' => 'tags',
-      'action' => 'index',
-      'parameter' => '',
-      'status' => '1',
-      'tip' => '',
-      'is_dev' => '0',
-      'listorder' => '0',
-    ),
-    143 => 
-    array (
-      'id' => '301',
-      'title' => '列表',
-      'icon' => NULL,
-      'parentid' => '300',
-      'app' => 'cms',
-      'controller' => 'tags',
-      'action' => 'index',
-      'parameter' => '',
-      'status' => '0',
-      'tip' => '',
-      'is_dev' => '0',
-      'listorder' => '0',
-    ),
-    144 => 
-    array (
-      'id' => '302',
-      'title' => '添加',
-      'icon' => NULL,
-      'parentid' => '300',
-      'app' => 'cms',
-      'controller' => 'tags',
-      'action' => 'add',
-      'parameter' => '',
-      'status' => '0',
-      'tip' => '',
-      'is_dev' => '0',
-      'listorder' => '0',
-    ),
-    145 => 
-    array (
-      'id' => '303',
-      'title' => '编辑',
-      'icon' => NULL,
-      'parentid' => '300',
-      'app' => 'cms',
-      'controller' => 'tags',
-      'action' => 'edit',
-      'parameter' => '',
-      'status' => '0',
-      'tip' => '',
-      'is_dev' => '0',
-      'listorder' => '0',
-    ),
-    146 => 
-    array (
-      'id' => '304',
-      'title' => '删除',
-      'icon' => NULL,
-      'parentid' => '300',
-      'app' => 'cms',
-      'controller' => 'tags',
-      'action' => 'del',
-      'parameter' => '',
-      'status' => '0',
-      'tip' => '',
-      'is_dev' => '0',
-      'listorder' => '0',
-    ),
-    147 => 
-    array (
-      'id' => '305',
-      'title' => '数据重建',
-      'icon' => NULL,
-      'parentid' => '300',
-      'app' => 'cms',
-      'controller' => 'tags',
-      'action' => 'create',
-      'parameter' => '',
-      'status' => '0',
-      'tip' => '',
-      'is_dev' => '0',
-      'listorder' => '0',
-    ),
-    148 => 
-    array (
-      'id' => '306',
-      'title' => '批量更新',
-      'icon' => NULL,
-      'parentid' => '300',
-      'app' => 'cms',
-      'controller' => 'tags',
-      'action' => 'multi',
-      'parameter' => '',
-      'status' => '0',
-      'tip' => '',
-      'is_dev' => '0',
-      'listorder' => '0',
-    ),
-    149 => 
-    array (
       'id' => '307',
       'title' => '相关设置',
       'icon' => NULL,
@@ -2878,7 +2833,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '9',
     ),
-    150 => 
+    143 => 
     array (
       'id' => '308',
       'title' => 'CMS配置',
@@ -2893,7 +2848,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    151 => 
+    144 => 
     array (
       'id' => '309',
       'title' => '栏目列表',
@@ -2908,7 +2863,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    152 => 
+    145 => 
     array (
       'id' => '310',
       'title' => '添加栏目',
@@ -2923,7 +2878,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    153 => 
+    146 => 
     array (
       'id' => '311',
       'title' => '添加单页',
@@ -2938,7 +2893,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    154 => 
+    147 => 
     array (
       'id' => '312',
       'title' => '栏目授权',
@@ -2953,7 +2908,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    155 => 
+    148 => 
     array (
       'id' => '313',
       'title' => '编辑栏目',
@@ -2968,7 +2923,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    156 => 
+    149 => 
     array (
       'id' => '314',
       'title' => '删除栏目',
@@ -2983,7 +2938,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    157 => 
+    150 => 
     array (
       'id' => '315',
       'title' => '批量更新',
@@ -2998,7 +2953,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    158 => 
+    151 => 
     array (
       'id' => '316',
       'title' => '栏目模板',
@@ -3013,7 +2968,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    159 => 
+    152 => 
     array (
       'id' => '317',
       'title' => '模型管理',
@@ -3028,7 +2983,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    160 => 
+    153 => 
     array (
       'id' => '318',
       'title' => '字段管理',
@@ -3043,7 +2998,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    161 => 
+    154 => 
     array (
       'id' => '319',
       'title' => '字段添加',
@@ -3058,7 +3013,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    162 => 
+    155 => 
     array (
       'id' => '320',
       'title' => '字段编辑',
@@ -3073,7 +3028,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    163 => 
+    156 => 
     array (
       'id' => '321',
       'title' => '字段删除',
@@ -3088,7 +3043,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    164 => 
+    157 => 
     array (
       'id' => '322',
       'title' => '字段排序',
@@ -3103,7 +3058,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    165 => 
+    158 => 
     array (
       'id' => '323',
       'title' => '字段状态',
@@ -3118,7 +3073,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    166 => 
+    159 => 
     array (
       'id' => '324',
       'title' => '字段搜索',
@@ -3133,7 +3088,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    167 => 
+    160 => 
     array (
       'id' => '325',
       'title' => '字段隐藏',
@@ -3148,7 +3103,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    168 => 
+    161 => 
     array (
       'id' => '326',
       'title' => '字段必须',
@@ -3163,7 +3118,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    169 => 
+    162 => 
     array (
       'id' => '327',
       'title' => '添加模型',
@@ -3178,7 +3133,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    170 => 
+    163 => 
     array (
       'id' => '328',
       'title' => '修改模型',
@@ -3193,7 +3148,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    171 => 
+    164 => 
     array (
       'id' => '329',
       'title' => '删除模型',
@@ -3208,7 +3163,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    172 => 
+    165 => 
     array (
       'id' => '330',
       'title' => '批量更新',
@@ -3223,7 +3178,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    173 => 
+    166 => 
     array (
       'id' => '386',
       'title' => '关于我们',
@@ -3238,7 +3193,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '60',
     ),
-    174 => 
+    167 => 
     array (
       'id' => '387',
       'title' => '内容配置',
@@ -3253,7 +3208,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    175 => 
+    168 => 
     array (
       'id' => '388',
       'title' => '参数设置',
@@ -3268,7 +3223,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    176 => 
+    169 => 
     array (
       'id' => '397',
       'title' => 'API接口',
@@ -3283,7 +3238,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '1',
     ),
-    177 => 
+    170 => 
     array (
       'id' => '398',
       'title' => '产品接口管理',
@@ -3298,7 +3253,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '1',
     ),
-    178 => 
+    171 => 
     array (
       'id' => '399',
       'title' => '接口分类管理',
@@ -3313,7 +3268,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '3',
     ),
-    179 => 
+    172 => 
     array (
       'id' => '403',
       'title' => '用户调用日志',
@@ -3328,7 +3283,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '20',
     ),
-    180 => 
+    173 => 
     array (
       'id' => '406',
       'title' => '模块参数配置',
@@ -3343,7 +3298,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '99',
     ),
-    181 => 
+    174 => 
     array (
       'id' => '408',
       'title' => '接口关联组',
@@ -3358,7 +3313,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '7',
     ),
-    182 => 
+    175 => 
     array (
       'id' => '409',
       'title' => '参数设置',
@@ -3373,7 +3328,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '99',
     ),
-    183 => 
+    176 => 
     array (
       'id' => '410',
       'title' => '参数设置',
@@ -3388,7 +3343,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    184 => 
+    177 => 
     array (
       'id' => '411',
       'title' => '用户接口管理',
@@ -3403,7 +3358,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '10',
     ),
-    185 => 
+    178 => 
     array (
       'id' => '412',
       'title' => 'SEO文件',
@@ -3418,7 +3373,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    186 => 
+    179 => 
     array (
       'id' => '427',
       'title' => 'AI自动化平台',
@@ -3433,7 +3388,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '3',
     ),
-    187 => 
+    180 => 
     array (
       'id' => '428',
       'title' => 'AI仪表盘',
@@ -3448,7 +3403,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '1',
     ),
-    188 => 
+    181 => 
     array (
       'id' => '429',
       'title' => 'AI模型管理',
@@ -3463,7 +3418,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '2',
     ),
-    189 => 
+    182 => 
     array (
       'id' => '430',
       'title' => 'AI角色管理',
@@ -3478,7 +3433,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '3',
     ),
-    190 => 
+    183 => 
     array (
       'id' => '432',
       'title' => 'AI任务管理',
@@ -3493,7 +3448,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '5',
     ),
-    191 => 
+    184 => 
     array (
       'id' => '433',
       'title' => '任务记录',
@@ -3508,7 +3463,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '6',
     ),
-    192 => 
+    185 => 
     array (
       'id' => '435',
       'title' => '模块设置',
@@ -3523,7 +3478,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '8',
     ),
-    193 => 
+    186 => 
     array (
       'id' => '436',
       'title' => '编辑模型',
@@ -3538,7 +3493,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '10',
     ),
-    194 => 
+    187 => 
     array (
       'id' => '437',
       'title' => '编辑角色',
@@ -3553,7 +3508,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '11',
     ),
-    195 => 
+    188 => 
     array (
       'id' => '439',
       'title' => '编辑任务',
@@ -3568,7 +3523,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '13',
     ),
-    196 => 
+    189 => 
     array (
       'id' => '440',
       'title' => '任务脚本',
@@ -3583,7 +3538,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '14',
     ),
-    197 => 
+    190 => 
     array (
       'id' => '442',
       'title' => '任务记录详情',
@@ -3598,7 +3553,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '16',
     ),
-    198 => 
+    191 => 
     array (
       'id' => '446',
       'title' => '提交反馈',
@@ -3613,7 +3568,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    199 => 
+    192 => 
     array (
       'id' => '447',
       'title' => '应用反馈',
@@ -3628,7 +3583,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    200 => 
+    193 => 
     array (
       'id' => '449',
       'title' => '充值卡',
@@ -3643,7 +3598,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    201 => 
+    194 => 
     array (
       'id' => '450',
       'title' => '返佣订单',
@@ -3658,7 +3613,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '0',
     ),
-    202 => 
+    195 => 
     array (
       'id' => '451',
       'title' => '接口手动同步',
@@ -3673,7 +3628,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '8',
     ),
-    203 => 
+    196 => 
     array (
       'id' => '452',
       'title' => '实名管理',
@@ -3688,7 +3643,7 @@ return array (
       'is_dev' => '0',
       'listorder' => '4',
     ),
-    204 => 
+    197 => 
     array (
       'id' => '453',
       'title' => '主要业务',
@@ -3702,6 +3657,81 @@ return array (
       'tip' => '',
       'is_dev' => '0',
       'listorder' => '5',
+    ),
+    198 => 
+    array (
+      'id' => '454',
+      'title' => 'Skill',
+      'icon' => 'icon-apps-line',
+      'parentid' => '453',
+      'app' => 'skill',
+      'controller' => 'skill',
+      'action' => 'index',
+      'parameter' => '',
+      'status' => '1',
+      'tip' => '',
+      'is_dev' => '0',
+      'listorder' => '2',
+    ),
+    199 => 
+    array (
+      'id' => '455',
+      'title' => 'Skill列表',
+      'icon' => 'icon-apps-line',
+      'parentid' => '454',
+      'app' => 'skill',
+      'controller' => 'skill',
+      'action' => 'index',
+      'parameter' => '',
+      'status' => '1',
+      'tip' => '',
+      'is_dev' => '0',
+      'listorder' => '1',
+    ),
+    200 => 
+    array (
+      'id' => '456',
+      'title' => 'Skill配置',
+      'icon' => 'icon-settings-3-line',
+      'parentid' => '454',
+      'app' => 'skill',
+      'controller' => 'setting',
+      'action' => 'index',
+      'parameter' => '',
+      'status' => '1',
+      'tip' => '',
+      'is_dev' => '0',
+      'listorder' => '3',
+    ),
+    201 => 
+    array (
+      'id' => '457',
+      'title' => 'Skill分类',
+      'icon' => 'icon-tags-line',
+      'parentid' => '454',
+      'app' => 'skill',
+      'controller' => 'classify',
+      'action' => 'index',
+      'parameter' => '',
+      'status' => '1',
+      'tip' => '',
+      'is_dev' => '0',
+      'listorder' => '2',
+    ),
+    202 => 
+    array (
+      'id' => '458',
+      'title' => '后付费账单',
+      'icon' => '',
+      'parentid' => '397',
+      'app' => 'getapi',
+      'controller' => 'postpaidbill',
+      'action' => 'index',
+      'parameter' => '',
+      'status' => '1',
+      'tip' => '',
+      'is_dev' => '0',
+      'listorder' => '21',
     ),
   ),
 );

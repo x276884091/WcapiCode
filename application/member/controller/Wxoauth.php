@@ -339,11 +339,7 @@ class Wxoauth extends MemberBase
             $this->error('微信openid获取失败');
         }
         $module = $this->request->module();
-        if ($this->request->isMobile()) {
-            $this->view->config('view_path', TEMPLATE_PATH . 'default/wap/' . $module . DIRECTORY_SEPARATOR);
-        } else {
-            $this->view->config('view_path', TEMPLATE_PATH . 'default/wap/' . $module . DIRECTORY_SEPARATOR);
-        }
+        $this->view->config('view_path', \app\common\library\ThemeResolver::viewPath($module, 'wap'));
         return $this->fetch('/wx_mctz');
     }
 }

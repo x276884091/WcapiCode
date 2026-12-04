@@ -1,0 +1,52 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief">
+	<div class="tab-content">
+		<div class="tab-pane show active">
+		<div class="card table-card">
+			<div class="card-header">
+				<h3 class="card-title">调用统计</h3>
+				<div class="card-actions table-toolbar">
+					<div class="table-toolbar-actions">
+						<a href="/getapi/console/stats?days=7" class="btn btn-primary btn-sm {if $days == 7}btn-outline-primary{else/}btn-primary{/if}">近7天</a>
+						<a href="/getapi/console/stats?days=30" class="btn btn-primary btn-sm {if $days == 30}btn-outline-primary{else/}btn-primary{/if}">近30天</a>
+						<a href="/getapi/console/stats?days=90" class="btn btn-primary btn-sm {if $days == 90}btn-outline-primary{else/}btn-primary{/if}">近90天</a>
+						<a href="/getapi/console/stats?days={$days}" class="btn btn-outline-secondary btn-sm"><i class="ti ti-refresh"></i> 刷新</a>
+					</div>
+				</div>
+			</div>
+			<div class="card-body p-0">
+				<div class="table-responsive">
+				<table class="table table-vcenter card-table">
+					<thead>
+						<tr>
+							<th>日期</th>
+							<th>总调用</th>
+							<th>成功</th>
+							<th>成功率</th>
+							<th>消耗(元)</th>
+							<th>平均耗时(ms)</th>
+						</tr>
+					</thead>
+					<tbody>
+						{volist name="logs" id="vo"}
+						<tr>
+							<td>{$vo.dt}</td>
+							<td>{$vo.total}</td>
+							<td>{$vo.success}</td>
+							<td>{:round($vo['total'] > 0 ? ($vo['success'] / $vo['total'] * 100) : 0, 1)}%</td>
+							<td>{$vo.cost}</td>
+							<td>{:round($vo.avg_latency, 0)}</td>
+						</tr>
+						{/volist}
+						{if empty($logs)}
+						<tr><td colspan="6" class="table-empty">暂无调用数据</td></tr>
+						{/if}
+					</tbody>
+				</table>
+				</div>
+			</div>
+		</div>
+		</div>
+	</div>
+</div>
+{include file="../member/footer" /}

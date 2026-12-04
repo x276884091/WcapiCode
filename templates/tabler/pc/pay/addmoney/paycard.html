@@ -1,0 +1,77 @@
+{include file="../../overall/header_common" /}
+<link rel="stylesheet" href="__STATIC__/cssjs/pay_recharge.css?v={$_theme_version}">
+{if isMobile_overall()}
+	{include file="../../overall/wap/header" /}
+	<div class="card">
+{/if}
+<div class="rp-wrap">
+	<div class="rp-title">
+		<h1>卡密充值</h1>
+		<p>输入 25 位充值卡号，兑换后立即到账</p>
+	</div>
+
+	<form class="theme-form rp-form" method="post" target="_top" data-theme-form data-theme-skin="rp">
+		<!-- 当前账号点数 -->
+		<div class="rp-card">
+			<div class="rp-rows">
+				<div class="rp-row"><span class="rp-k">账号</span><span class="rp-v">{$member['username']}</span></div>
+				<div class="rp-row"><span class="rp-k">当前点数余额</span><span class="rp-v">￥<?php echo number_format($member['point'], 2, '.', '');?></span></div>
+			</div>
+		</div>
+
+		<!-- 充值卡号输入 -->
+		<div class="rp-card">
+			<div class="rp-field">
+				<label class="rp-label">充值卡号<span class="rp-label-hint">一经兑换立即生效，不可重复使用</span></label>
+				<input type="text" name="card_no" value="" required placeholder="请输入 25 位充值卡号" autocomplete="off" maxlength="25" class="rp-input">
+			</div>
+		</div>
+
+		<button type="submit" class="rp-btn"  data-form-filter="paycard">立即兑换</button>
+
+		<!-- 安全提示 -->
+		<div class="rp-alert theme-gap-sm">
+			<i class="ti-info-circle"></i>
+			<div>安全保障：充值卡号一经兑换立即生效且不可重复使用，请妥善保管卡号，遗失不补。</div>
+		</div>
+	</form>
+</div>
+
+{include file="../../overall/footer_common" /}
+<script>
+
+
+	var form = Theme.form, layer = Theme.dialog, $ = window.jQuery;
+	// 卡密兑换：ajax 提交
+	$(document).on('submit', '[data-form-filter="paycard"]', function (event) { var data = {field: $(this).serializeArray()};
+		var loadIndex = Theme.dialog.load(2);
+		$.post(location.href, data.field, function(res){
+			Theme.dialog.close(loadIndex);
+			if(res.code == 1){
+				Theme.dialog.msg(res.msg, {icon:1, time:1500}, function(){
+					location.reload();
+				});
+			}else{
+				Theme.dialog.msg(res.msg || '兑换失败', {icon:2});
+			}
+		}, 'json').fail(function(){
+			Theme.dialog.close(loadIndex);
+			Theme.dialog.msg('网络异常，请稍后重试', {icon:2});
+		});
+		return false;
+	});
+	// 卡号输入过滤：仅允许大小写字母和数字
+	var cardInput = document.querySelector('input[name="card_no"]');
+	if(cardInput){
+		cardInput.addEventListener('input', function(){
+			var clean = this.value.replace(/[^0-9A-Za-z]/g, '');
+			if(this.value !== clean) this.value = clean;
+		});
+	}
+
+
+</script>
+{if isMobile_overall()}
+	</div>
+	{include file="../../overall/wap/footer" /}
+{/if}

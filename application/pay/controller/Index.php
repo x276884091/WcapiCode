@@ -48,7 +48,7 @@ class Index extends MemberBase
             }
             try {
                 $this->Account_Model->submitOrder($money, $pay_type ? $pay_type : 'wechat');
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
                 $this->error($e->getMessage());
             }
 
@@ -79,13 +79,24 @@ class Index extends MemberBase
                 echo '签名错误';
                 return;
             }
+            // 结算结果必须显式回给上游：Account::settle() 返回 false 时输出 fail，
+            // 微信/支付宝收到非 success 会按策略重推回调。
+            // 旧写法无论结算成没成功都 return $pay->success()，等于告诉上游「别重推了」，
+            // 一次入账异常就永久丢单（用户已付款但余额没加）。
+            $settled = false;
             try {
                 $data      = $pay->verify();
                 $payamount = $pay_type == 'alipay' ? $data['total_amount'] : $data['total_fee'] / 100;
-                $this->Account_Model->settle($data['out_trade_no'], $payamount);
-            } catch (Exception $e) {
-                //写入日志
-                // $e->getMessage();
+                $settled   = $this->Account_Model->settle($data['out_trade_no'], $payamount);
+            } catch (\Throwable $e) {
+                // 这里必须接 \Throwable：本命名空间下并不存在 app\pay\controller\Exception，
+                // 旧的 catch (Exception $e) 永远匹配不到，异常会直接冒泡成 500
+                \think\facade\Log::error("pay/Index::epay 回调处理异常 pay_type={$pay_type} msg=" . $e->getMessage());
+                $settled = false;
+            }
+            if (!$settled) {
+                echo 'fail';
+                return;
             }
             return $pay->success()->send();
         } else {

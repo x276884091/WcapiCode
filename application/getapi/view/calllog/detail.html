@@ -12,7 +12,7 @@
                 <tr><td style="color:#666;">接口标识</td><td style="font-family:monospace;">{$data.jk_mark}</td></tr>
                 <tr><td style="color:#666;">用户ID</td><td>{$data.uid}</td></tr>
                 <tr><td style="color:#666;">调用IP</td><td>{$data.ip}</td></tr>
-                <tr><td style="color:#666;">入参摘要</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:500px;">{$data.params}</pre></td></tr>
+                <tr><td style="color:#666;">入参摘要</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:500px;">{$data.params|htmlspecialchars}</pre></td></tr>
                 <tr><td style="color:#666;">返回码</td><td>
                     {if $data.code == 0}<span class="layui-badge layui-bg-green">成功(0)</span>
                     {else/}<span class="layui-badge">失败({$data.code})</span>{/if}

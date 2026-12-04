@@ -1,0 +1,55 @@
+{include file="../../overall/header_common" /}
+<div class="auth-standalone">
+    <div class="auth-shell">
+        <a class="auth-site" href="/">{:config('web_site_xtname')}</a>
+        <div class="auth-card">
+            <h1 class="auth-title">找回密码</h1>
+            <form class="theme-form" action="{:url('forget')}" method="post" autocomplete="off" data-theme-form>
+                <!-- 防 Chrome 自动填充的隐藏诱饵字段 -->
+                <input type="text" name="_fake_user" hidden autocomplete="username">
+                <input type="password" name="_fake_pwd" hidden autocomplete="current-password">
+                <input type="hidden" name="type" value="email">
+                <div class="form-row">
+                    <label class="form-label" for="forget-email">电子邮箱</label>
+                    <input id="forget-email" class="form-control" type="email" name="email" required autocomplete="email" placeholder="请输入您账号的安全邮箱">
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="forget-captcha">邮箱验证码</label>
+                    <div class="input-action">
+                        <input id="forget-captcha" class="form-control" type="text" name="captcha" required inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="请输入 4 位数字验证码">
+                        <button class="btn btn-outline-primary" type="button" data-email-captcha data-event="resetpwd" data-type="email" data-url="{:url('api/ems/send')}">获取验证码</button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="newpassword">新密码</label>
+                    <div class="password-field">
+                        <input id="newpassword" class="form-control" type="password" name="newpassword" required minlength="6" maxlength="30" autocomplete="new-password" placeholder="请输入新密码（6~30 位）">
+                        <button type="button" class="password-toggle toggle-pwd" data-target="#newpassword" aria-label="显示或隐藏密码"><i class="ti ti-eye"></i></button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="newpassword_confirm">确认密码</label>
+                    <div class="password-field">
+                        <input id="newpassword_confirm" class="form-control" type="password" name="newpassword_confirm" required minlength="6" maxlength="30" data-password-confirm="#newpassword" autocomplete="new-password" placeholder="请再次输入新密码">
+                        <button type="button" class="password-toggle toggle-pwd" data-target="#newpassword_confirm" aria-label="显示或隐藏密码"><i class="ti ti-eye"></i></button>
+                    </div>
+                </div>
+                <button class="btn btn-primary w-100" type="submit">确定设置新密码</button>
+            </form>
+        </div>
+        <p class="auth-links">想起密码了？<a href="{:url('login')}">返回登录</a></p>
+    </div>
+</div>
+<script>
+Theme.ready(function () {
+    Theme.form.listen(function (response) {
+        Theme.dialog.msg(response.msg || '密码设置成功', 'success', function () {
+            window.location.href = response.url;
+        });
+        return false;
+    }, function (response) {
+        Theme.dialog.msg(response && response.msg || '密码设置失败', 'error');
+    });
+});
+</script>
+{include file="../../overall/footer_common" /}

@@ -159,7 +159,7 @@ class CmsPublishHandler extends BaseCallbackHandler
             }
         }
 
-        // 7.6 标签规范化：AI 输出的 `#标签`、「标签, 标签」等格式清洗为英文逗号串，保证 /tag/{标签} 能精确命中
+        // 7.6 标签规范化：AI 输出的 `#标签`、「标签, 标签」等格式清洗为英文逗号串，保证 /search 与标签云能精确切词
         $article['tags'] = $this->cleaner->normalizeTags($article['tags']);
 
         // 8. 封面图生成
@@ -212,10 +212,8 @@ class CmsPublishHandler extends BaseCallbackHandler
             Db::name('article_data')->insert($articleDataExt);
             Db::name('category')->where('id', $catid)->setInc('items');
 
-            // 文章入库后登记标签关联（yzn_tags_content），否则 /tag/{标签} 页查不到本文
-            if ($status) {
-                $this->registerTags($articleData['tags'], $articleId, $catid);
-            }
+            // 标签直接从内容表 tags 字段聚合，文章入库后清掉标签云缓存
+            \app\common\library\TagCloud::flush();
 
             $articleUrl = function_exists('buildContentUrl') ? buildContentUrl($catid, $articleId) : '';
 
@@ -241,29 +239,6 @@ class CmsPublishHandler extends BaseCallbackHandler
             ];
         } catch (\Exception $e) {
             return ['status' => 'error', 'message' => '文章发布失败: ' . $e->getMessage()];
-        }
-    }
-
-    /**
-     * 登记标签关联（yzn_tags + yzn_tags_content）
-     * 后台发文经过 Cms::add() 自动登记，AI 发布是直写文章表，不补这一步标签页会是空列表
-     * 失败只记日志，不能影响文章发布结果
-     */
-    protected function registerTags($tags, $articleId, $catid)
-    {
-        $keyword = array_values(array_filter(array_map('trim', explode(',', (string) $tags))));
-        if (!$keyword || !$articleId || !$catid) {
-            return;
-        }
-        try {
-            $modelid = (int) Db::name('category')->where('id', $catid)->value('modelid');
-            if ($modelid <= 0) {
-                $this->log('tags_debug.log', "栏目 {$catid} 未配置 modelid，跳过标签登记");
-                return;
-            }
-            model('cms/Tags')->addTag($keyword, $articleId, $catid, $modelid);
-        } catch (\Throwable $e) {
-            $this->log('tags_debug.log', '标签登记失败: ' . $e->getMessage());
         }
     }
 

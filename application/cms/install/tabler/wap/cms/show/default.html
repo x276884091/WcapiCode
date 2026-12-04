@@ -1,0 +1,78 @@
+{if empty($_GET['ajax'])}
+	{php}
+		// 公告栏目（站点配置 web_site_gglmid，线上为 31 平台公告）下的文章是正式公告，
+		// 只保留标题、发布时间与正文，问答对/相关文章/评论/标签一律不显示，页面更简洁正规。
+		$is_notice_article = (string) config('web_site_gglmid') !== '' && (string) config('web_site_gglmid') === (string) (isset($catid) ? $catid : '');
+		{/php}
+		{include file="../../overall/wap/header" /}
+	{include file="../../overall/wap/header_ty" /}
+	<link rel="stylesheet" href="__STATIC__/addons/editormd/editormd.replenish.css?v={$_theme_version}">
+	
+	<div class="md-wrap">
+		<article class="md-art">
+			<h1 class="md-title">{$title}</h1>
+			<div class="md-meta">
+				<span><i class="ti-clock"></i>创建于 {$inputtime|date='Y-m-d H:i'}</span>
+				{if condition="!empty($article['author'])"}<span><i class="ti-user"></i>作者：{$article.author}</span>{/if}
+			</div>
+			<div class="md-body neirong">
+				{$content|raw}
+			</div>
+			{if !$is_notice_article}
+			{include file="../../pc/cms/common/faq" /}
+			<!--S 标签 -->
+			{notempty name="tags"}
+			<div class="md-tags">
+				{volist name=":explode(',',$tags)" id="vo"}
+				<a href="/search?type=article&keyword={$vo|trim|urlencode}">{$vo}</a>
+				{/volist}
+			</div>
+			{/notempty}
+			<!--E 标签 -->
+			{include file="../../pc/cms/common/comments" /}
+			{/if}
+		</article>
+		{if !$is_notice_article}
+		<!--S 相关文章 -->
+		<div class="md-related">
+			<h4><i class="ti-file-text"></i> 相关文章</h4>
+			{yzn module="cms" action="lists" catid="$catid" cache="3600" order="updatetime DESC" num="3" return="data"}
+			{volist name="data" id="vo"}
+			<a href="{$vo.url}">{$vo.title}</a>
+			{/volist}
+			{/yzn}
+		</div>
+		<!--E 相关文章 -->
+		{/if}
+		{if !$is_notice_article}
+		<div class="md-foot">更新于：<span id="readnum">{$updatetime|date='Y-m-d H:i'}</span></div>
+		{/if}
+	</div>
+	{include file="../../overall/wap/footer" /}
+	{include file="common/viewer_init" /}
+<script>
+$(document).on('click', 'a#download', function(e) {
+    e.preventDefault();
+    var url = $(this).attr('href');
+    var filename = $(this).attr('download') || url.split('/').pop() || 'download';
+    fetch(url)
+        .then(function(response) { return response.blob(); })
+        .then(function(blob) {
+            var blobUrl = window.URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(blobUrl);
+        })
+        .catch(function(err) {
+            console.error('下载失败:', err);
+            window.location.href = url;
+        });
+});
+</script>
+{else/}
+	{include file="common/show_ajax" /}
+{/if}

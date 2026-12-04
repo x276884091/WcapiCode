@@ -22,8 +22,14 @@ class Gateway extends ApiController
      */
     protected function initialize()
     {
-        // 仅保留参数过滤，跳过 check_cors_request()
-        $this->request->filter('trim,strip_tags,htmlspecialchars');
+        // 仅保留 trim，并跳过 check_cors_request()
+        // 2026-11-26 去掉 strip_tags,htmlspecialchars：网关是透传型 API，业务参数应原样交上游。
+        // 旧过滤器经 Request::input() 的 array_walk_recursive 作用于每个参数值，导致
+        // `&` 变 `&amp;`、`<x>` 被整段吞掉（getapi 侧无任何 htmlspecialchars_decode 还原），
+        // 带 URL 或正文的入参被静默改写且按字符计费口径失真。
+        // 输出侧安全由展示点各自转义：getapi/view/calllog/{index,detail}.html、
+        // templates/tabler/pc/getapi/console/bill_detail.html。
+        $this->request->filter('trim');
     }
 
     /**
@@ -32,7 +38,7 @@ class Gateway extends ApiController
     public function call()
     {
         // 【D4 修复】体积闸必须在 param()/post() 之前：param() 会触发 body 解析
-        // （php://input 常驻 + json_decode + trim/strip_tags/htmlspecialchars 过滤链，
+        // （php://input 常驻 + json_decode + trim 过滤链，
         // 约 4 份 body 拷贝），大 body 在解析阶段就会打穿 memory_limit，后置闸门没机会执行
         $cap = self::uploadCapBytes();
         $postMax = self::iniBytes('post_max_size');

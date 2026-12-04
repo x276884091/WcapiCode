@@ -1,0 +1,123 @@
+{include file="../../overall/header_common" /}
+{/* 提现详情弹层（iframe 型）：结构口径与 pc/pay/income/add.html 一致——
+   内页自带 .card-body 内边距、不套 .card、不写内联宽度、不用无提交动作的 <form>。
+   转账方式/审核状态/打款状态在详情页是不可编辑的事实，改用文字与 .badge 呈现；
+   原来它们是一组能点但提交不了的单选框，看起来像表单，实际点了什么都不会发生。 */}
+<div class="card-body">
+	<div class="theme-form-row">
+		<label class="form-label">账号类型</label>
+		<div class="field-control">
+			<div class="form-control-plaintext">{if $tixian_set['type'] == 1}微信{elseif $tixian_set['type'] == 2}银行卡{else}支付宝{/if}</div>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">请求单号</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{$dt['out_trade_no']}" readonly>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">收款人姓名</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{$tixian_set['name']}" readonly>
+			<div class="form-text">如需更改收款人姓名，请联系平台管理员。</div>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">收款人账号</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{$tixian_set['account']}" readonly>
+			<div class="form-text">如需更改收款人账号，请联系平台管理员。</div>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">转账金额</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{$dt['amount']}" readonly>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">创建时间</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{:date('Y-m-d H:i:s', $dt['inputtime'])}" readonly>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">执行转账时间</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{:date('Y-m-d H:i:s', $dt['transfer_time'])}" readonly>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">转账方式</label>
+		<div class="field-control">
+			<div class="form-control-plaintext">{if !$dt['type']}API转账{else}手工转账{/if}</div>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">审核状态</label>
+		<div class="field-control">
+			{if $dt['shenhe'] == '1'}
+			<span class="badge bg-success-lt">审核通过</span>
+			{elseif $dt['shenhe'] == '2'}
+			<span class="badge bg-danger-lt">审核失败</span>
+			{else}
+			<span class="badge bg-secondary-lt">等待审核</span>
+			{/if}
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">打款状态</label>
+		<div class="field-control">
+			{if $dt['status'] == '1'}
+			<span class="badge bg-success-lt">打款成功</span>
+			{elseif $dt['status'] == '2'}
+			<span class="badge bg-danger-lt">打款失败</span>
+			{else}
+			<span class="badge bg-secondary-lt">等待打款</span>
+			{/if}
+		</div>
+	</div>
+	{if $dt['mc_remarks']}
+	<div class="theme-form-row">
+		<label class="form-label">商户备注</label>
+		<div class="field-control">
+			<textarea class="form-control" rows="3" readonly>{$dt['mc_remarks']}</textarea>
+		</div>
+	</div>
+	{/if}
+	{if $dt['api_orderid']}
+	<div class="theme-form-row">
+		<label class="form-label">API单号</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{$dt['api_orderid']}" readonly>
+		</div>
+	</div>
+	{/if}
+	{if $dt['api_status']}
+	<div class="theme-form-row">
+		<label class="form-label">API返回状态</label>
+		<div class="field-control">
+			<textarea class="form-control" rows="3" readonly>{$dt['api_status']}</textarea>
+		</div>
+	</div>
+	{/if}
+	{if $dt['api_msg']}
+	<div class="theme-form-row">
+		<label class="form-label">打款失败原因</label>
+		<div class="field-control">
+			<textarea class="form-control" rows="3" readonly>{$dt['api_msg']}</textarea>
+		</div>
+	</div>
+	{/if}
+	{if $dt['admin_remarks']}
+	<div class="theme-form-row">
+		<label class="form-label">管理员备注</label>
+		<div class="field-control">
+			<textarea class="form-control" rows="3" readonly>{$dt['admin_remarks']}</textarea>
+		</div>
+	</div>
+	{/if}
+</div>
+
+{include file="../../overall/footer_common" /}

@@ -191,6 +191,32 @@ function str_cut($sourcestr, $length, $dot = '...')
 }
 
 /**
+ * 纯文本摘要：先剥离 Markdown / HTML 标记再截断
+ * 用于列表页摘要（编辑录入 Markdown 时，避免摘要里出现 ##、![](...)、裸链接）
+ * @param string $str    原文
+ * @param int    $length 截取长度（同 str_cut）
+ * @param string $dot    省略号
+ * @return string
+ */
+function clear_text($str, $length = 120, $dot = '...')
+{
+    $str = (string) $str;
+    $str = preg_replace('/```[\s\S]*?```/', ' ', $str);          // 代码块
+    $str = preg_replace('/!\[[^\]]*\]\([^)]*\)/', ' ', $str);     // 图片
+    $str = preg_replace('/\[([^\]]*)\]\([^)]*\)/', '$1', $str);   // 链接（保留文字）
+    $str = preg_replace('/<[^>]+>/', ' ', $str);                    // HTML 标签
+    $str = preg_replace('/^\s{0,3}#{1,6}\s*/m', '', $str);        // 标题符号（行首）
+    $str = preg_replace('/(^|[\s>\]])#{1,6}(?=[\s\x{4e00}-\x{9fff}])/u', '$1', $str); // 标题符号（行内，如 ![](...)## 二：）
+    $str = preg_replace('/^\s{0,3}>\s?/m', '', $str);             // 引用符号
+    $str = preg_replace('/^\s{0,3}([-+*]|\d+\.)\s+/m', '', $str); // 列表符号
+    $str = preg_replace('/(\*\*|__|`)/', '', $str);               // 强调/行内代码
+    $str = preg_replace('/(?<![\w\/])_([^_]+)_(?![\w\/])/', '$1', $str); // 下划线强调
+    $str = preg_replace('/https?:\/\/\S+/i', '', $str);           // 裸链接
+    $str = preg_replace('/\s+/u', ' ', $str);
+    return str_cut(trim($str), $length, $dot);
+}
+
+/**
  * 时间转换
  * @param array $arr        传入数组
  * @param string $field     字段名

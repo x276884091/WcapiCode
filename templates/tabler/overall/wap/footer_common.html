@@ -1,0 +1,12 @@
+{:config('web_site_statistics')}
+{:config('web_site_aifanfan')}
+<script>
+function onBridgeReady() { if (window.WeixinJSBridge) WeixinJSBridge.call('hideToolbar'); }
+if (typeof WeixinJSBridge === 'undefined') document.addEventListener('WeixinJSBridgeReady', onBridgeReady, false);
+else onBridgeReady();
+$(function () {
+    $('#aifanfanzdy').on('click', function () { if ($('#nb_invite_ok').length) $('#nb_invite_ok').trigger('click'); });
+});
+</script>
+</body>
+</html>

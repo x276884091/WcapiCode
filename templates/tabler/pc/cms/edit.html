@@ -1,0 +1,84 @@
+{extend name="edit_layout"/}
+{block name="main"}
+<script type="text/javascript">GV.editormd_watch = true;</script>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="ti ti-edit"></i> 编辑文章</h3>
+    </div>
+    <div class="card-body">
+        <form class="theme-form" method="post" data-theme-form>
+            <input type="hidden" name="modelField[catid]" value="{$catid}">
+            <input type="hidden" name="modelField[id]" value="{$id}">
+            {include file="inputItem" /}
+            {if count($fieldList)}
+            <div class="theme-form-row cms-form-footer">
+                <div class="field-control">
+                    <button class="btn btn-primary" type="submit">立即提交</button>
+                    <button type="reset" class="btn btn-secondary">重置</button>
+                </div>
+            </div>
+            {/if}
+        </form>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+(function () {
+    var groups = {
+        basic: {title: '<span class="group-bar"></span><i class="ti ti-settings group-icon"></i>基本设置', fields: ['flag', 'thumb', 'status']},
+        seo: {title: '<span class="group-bar"></span><i class="ti ti-search group-icon"></i>SEO设置', fields: ['meta_title', 'keywords', 'description', 'tags', 'seo_summary', 'faq_json']},
+        other: {title: '<span class="group-bar"></span><i class="ti ti-dots group-icon"></i>其他设置', fields: ['author', 'listorder', 'author_url', 'is_original', 'inputtime', 'hits', 'url', 'slug']}
+    };
+    var $form = $('form.theme-form');
+    var grouped = {};
+
+    Object.keys(groups).forEach(function (key) { grouped[key] = []; });
+    $form.children('.theme-form-row').each(function () {
+        var $item = $(this);
+        var $input = $item.find('[name^="modelField["], [name^="modelFieldExt["]').first();
+        if (!$input.length) return;
+        var match = ($input.attr('name') || '').match(/modelField(?:Ext)?\[(\w+)\]/);
+        if (!match) return;
+        Object.keys(groups).forEach(function (key) {
+            if (groups[key].fields.indexOf(match[1]) >= 0) grouped[key].push($item);
+        });
+    });
+
+    var $groups = $('<div class="accordion field-groups-wrap" id="fieldGroups"></div>');
+    Object.keys(groups).forEach(function (key, index) {
+        if (!grouped[key].length) return;
+        var target = 'fieldGroup-' + key;
+        var expanded = index === 0 ? 'true' : 'false';
+        var shown = index === 0 ? ' show' : '';
+        var $item = $('<div class="accordion-item"></div>');
+        $item.append('<h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#' + target + '" aria-expanded="' + expanded + '" aria-controls="' + target + '">' + groups[key].title + '</button></h2>');
+        var $collapse = $('<div class="accordion-collapse collapse' + shown + '" id="' + target + '"></div>');
+        var $body = $('<div class="accordion-body"></div>');
+        grouped[key].forEach(function ($row) { $body.append($row); });
+        $collapse.append($body);
+        $item.append($collapse);
+        $groups.append($item);
+    });
+    if ($groups.children().length) $form.find('.cms-form-footer').before($groups);
+
+    function appendContentTools() {
+        var $editor = $form.find('.js-ueditor').first();
+        var $row = $editor.closest('.theme-form-row');
+        if (!$row.length || $row.find('.cms-content-tools').length) return;
+        $('<div class="cms-content-tools"></div>').append(
+            '<label class="form-check"><input class="form-check-input" type="checkbox" name="modelField[get_introduce]" checked><span>截取到内容摘要</span></label>' +
+            '<label class="form-check"><input class="form-check-input" type="checkbox" name="modelField[auto_thumb]" checked><span>提取到缩略图</span></label>'
+        ).appendTo($row);
+    }
+
+    {notempty name='cmsConfig.web_site_getwords'}
+    GV.ueditor_getwords_url = "{:url('addons/getwords/getkeywords', ['isadmin' => 1])}";
+    {/notempty}
+    appendContentTools();
+    Theme.CmsFields.init();
+    Theme.form.listen();
+})();
+</script>
+{/block}

@@ -1,0 +1,104 @@
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="row cat-page cat-page-list">
+
+	<!--S 主栏：文章列表 -->
+	<div class="col-md-8">
+		<div class="card cat-list-card">
+			<div class="card-header cat-list-hd">
+				<h1 class="cat-list-name">{$catname}</h1>
+			</div>
+			{if $child || $parentid}
+			<div class="cat-chips-wrap">
+				<ul class="cat-chips">
+					{yzn module="cms" action="category" catid="$parentid" cache="3600" order="listorder ASC" num="10" return="data"}
+					{foreach $data as $key=>$vo }
+					<li><a class="cat-chip{if $vo['id']==$catid} active{/if}" href="{$vo.url}">{$vo.catname}</a></li>
+					{/foreach}
+					{/yzn}
+				</ul>
+			</div>
+			{/if}
+			<div class="card-body cat-list-body">
+				{php}
+					$lbpxff_sql = getCategory($catid,'lbpxff');
+					if ($lbpxff_sql){
+						$lbpxff =$lbpxff_sql;
+					}else{
+						$lbpxff ="inputtime DESC, id DESC";
+					}
+				{/php}
+				{yzn module="cms" action="lists" where="$where" catid="$catid" cache="3600" order="$lbpxff" num="6" page="$page" return="data"}
+				{volist name="data" id="vo" mod="4"}
+				<div class="cat-item">
+					<div class="cat-item-media">
+						<a class="cat-thumb" href="{$vo.url}" title="{$vo.title}">
+							<img loading="lazy" src="{if $vo.thumb}{$vo.thumb}{else}/static/modules/cms/images/nopic.png{/if}" alt="{$vo.title}">
+						</a>
+						<div class="cat-body">
+							<h3 class="cat-title-sm"><a href="{$vo.url}" title="{$vo.title}">{$vo.title}</a></h3>
+							{if $vo.description}<p class="cat-desc">{$vo.description|clear_text=###,90}</p>{/if}
+							<div class="cat-meta">
+								<span><i class="ti ti-calendar"></i>{:date("Y-m-d", $vo['updatetime'] ? $vo['updatetime'] : $vo['inputtime'])}</span>
+								<span><i class="ti ti-eye"></i>{$vo.hits}</span>
+							</div>
+						</div>
+					</div>
+				</div>
+				{/volist}
+				{/yzn}
+				{php}
+					// 页码越界时 Paginator 的 currentPage 会被夹回最后一页，只能以当前页实际条数判空
+					$newsEmpty = (empty($data) || count($data) < 1) ? 1 : 0;
+				{/php}
+				{if $newsEmpty}<div class="cat-none theme-empty"><i class="ti ti-mood-sad"></i> 本栏目暂无文章</div>{/if}
+				{$pages|raw}
+			</div>
+		</div>
+	</div>
+	<!--E 主栏 -->
+
+	<!--S 侧栏：热门 / 最新 -->
+	<div class="col-md-4">
+		<div class="card card-stack">
+			<div class="card-header"><i class="ti ti-flame"></i> 热门</div>
+			<div class="card-body">
+				{yzn module="cms" action="lists" catid="$catid" cache="3600" order="hits DESC" num="5" return="hot"}
+				<ul class="cat-rank">
+					{volist name="hot" id="vo"}
+					<li>
+						<a href="{$vo.url}" title="{$vo.title}">
+							<span class="cat-rank-title">{$vo.title}</span>
+							<span class="cat-rank-desc">{$vo.description|clear_text=###,50}</span>
+						</a>
+					</li>
+					{/volist}
+				</ul>
+				{/yzn}
+			</div>
+		</div>
+		<div class="card">
+			<div class="card-header"><i class="ti ti-clock"></i> 最新</div>
+			<div class="card-body">
+				{yzn module="cms" action="lists" catid="$catid" cache="3600" order="inputtime DESC" num="5" return="latest"}
+				<ul class="cat-rank">
+					{volist name="latest" id="vo"}
+					<li>
+						<a href="{$vo.url}" title="{$vo.title}">
+							<span class="cat-rank-title">{$vo.title}</span>
+							<span class="cat-rank-desc">{$vo.description|clear_text=###,50}</span>
+						</a>
+					</li>
+					{/volist}
+				</ul>
+				{/yzn}
+			</div>
+		</div>
+	</div>
+	<!--E 侧栏 -->
+
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_menu" /}

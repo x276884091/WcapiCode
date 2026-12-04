@@ -1,0 +1,24 @@
+{include file="header" /}
+
+{if $bdset['description']}
+<div class="fg-hint">{$bdset['description']}</div>
+{/if}
+
+<div class="fg-amount">
+	<span>保证金余额</span>
+	<strong>{$member['amount']}</strong>
+	<span>元</span>
+</div>
+
+<form class="theme-form fg-form" method="post" action="{:url('formguide/index/post')}">
+	{:token()}
+	<input type="hidden" name="id" value="{$id}" />
+	{include file="inputItem" /}
+	{if count($fieldList)}
+	<div class="fg-actions">
+		<button class="btn btn-primary w-100">立即提交</button>
+	</div>
+	{/if}
+</form>
+
+{include file="footer" /}

@@ -33,8 +33,16 @@ Route::post('docs/api/test', 'getapi/Api/test');
 // API详情页收藏/取消收藏（登录用户）
 Route::post('docs/api/favorite', 'getapi/Api/favorite');
 
-// 搜索 /search/天气
-Route::get('search/:kw', 'getapi/Index/search');
+// 旧搜索地址 /search/天气：301 到统一入口 /search?type=whole&keyword=天气（保住旧书签/外链）
+Route::get('search/:kw', 'cms/Index/searchLegacy');
+
+// 免鉴权公共 GET 元查询（/tool 命名空间，不进 api/:api 网关分发、不扣点不转发）
+// 接口元信息查询，与 PythonCode /tool/apiquery 同构（原 tool/api_field 已废弃 2026-11-19）
+Route::get('tool/apiquery', 'getapi/Tool/apiQuery');
+
+// 需鉴权的非接口类 GET（/authtool 命名空间，携带主/副key，不扣点不转发）
+// 账户基本信息查询，与 PythonCode /authtool/account 同构（供技能包点数不足时引导充值）
+Route::get('authtool/account', 'getapi/Authtool/account');
 
 // 对外API调用入口（GET/POST；凭证只有两种：Authorization: Bearer 头 或 query ?appkey=）
 Route::post('api/:api', 'getapi/Gateway/call');

@@ -1,0 +1,49 @@
+{include file="../../overall/wap/header" /}
+{include file="../../overall/wap/header_ty" /}
+
+<div class="md-wrap">
+	<article class="md-art">
+		<h1 class="md-title">{$title}</h1>
+
+		{if condition="!empty($weburl) || !empty($xcxm)"}
+		<div class="md-facts">
+			<div class="md-fact">
+				<span class="md-fact-label">网站名称</span>
+				<div class="md-fact-value">{$title}</div>
+			</div>
+			{if $weburl}
+			<div class="md-fact">
+				<span class="md-fact-label">网站地址</span>
+				<div class="md-fact-value"><a href="{$weburl}" target="_blank" rel="noopener noreferrer">{$weburl}</a></div>
+				<img class="md-fact-qr" src="{:getQrcode($weburl)}" alt="{$title} 网站二维码" loading="lazy">
+			</div>
+			{/if}
+			{if $xcxm}
+			<div class="md-fact">
+				<span class="md-fact-label">小程序码</span>
+				<div class="md-fact-value">微信扫码查看</div>
+				<img class="md-fact-qr" src="{$xcxm}" alt="{$title} 小程序码" loading="lazy">
+			</div>
+			{/if}
+		</div>
+		{/if}
+
+		<div class="md-body neirong">
+			{$content|raw}
+		</div>
+
+		<div class="md-foot">阅读 <span id="readnum">{$hits}</span> 次</div>
+	</article>
+
+	<div class="md-nav">
+		{yzn module="cms" action="pre" catid="$catid" id="$id" cache="3600" return="data"}
+		<a href="{$data.url}" {$data.target}><i class="ti ti-chevron-left"></i> 上一篇</a>
+		{/yzn}
+		{yzn module="cms" action="next" catid="$catid" id="$id" cache="3600" return="data"}
+		<a href="{$data.url}" {$data.target}>下一篇 <i class="ti ti-chevron-right"></i></a>
+		{/yzn}
+	</div>
+</div>
+
+{include file="../../overall/wap/footer" /}
+{include file="common/viewer_init" /}

@@ -11,6 +11,7 @@
 // +----------------------------------------------------------------------
 namespace app\cms\model;
 
+use app\common\library\TagCloud;
 use app\common\model\Modelbase;
 use think\Db;
 use think\facade\Validate;
@@ -81,10 +82,8 @@ class Cms extends Modelbase
         try {
             //主表
             $id = Db::name($tablename)->insertGetId($data);
-            //TAG标签处理
-            if (!empty($data['tags'])) {
-                $this->tagDispose($data['tags'], $id, $catid, $modelid);
-            }
+            //标签云缓存失效（标签直接取内容表 tags 字段聚合，不再维护字典表）
+            TagCloud::flush();
             //附表
             if (!empty($dataExt)) {
                 $dataExt['did'] = $id;
@@ -117,12 +116,6 @@ class Cms extends Modelbase
             throw new \Exception('数据表不存在！');
         }
         $this->getAfterText($data, $dataExt);
-        //TAG标签处理
-        if (!empty($data['tags'])) {
-            $this->tagDispose($data['tags'], $id, $catid, $modelid);
-        } else {
-            $this->tagDispose([], $id, $catid, $modelid);
-        }
         $dataAll              = $this->dealModelPostData($modelid, $data, $dataExt);
         list($data, $dataExt) = $dataAll;
 
@@ -141,6 +134,8 @@ class Cms extends Modelbase
                 Db::name($tablename . $this->ext_table)->insert($dataExt);
             };
         }
+        //标签云缓存失效（标签可能已变更）
+        TagCloud::flush();
         //标签
         hook('content_edit_end', $data);
     }
@@ -155,11 +150,6 @@ class Cms extends Modelbase
         if (empty($data)) {
             throw new \Exception("该信息不存在！");
         }
-        //处理tags
-        if (!empty($data['tags'])) {
-            $this->tagDispose([], $data['id'], $data['catid'], $modeId);
-        }
-
         if ($no_delete) {
             Db::name($modelInfo['tablename'])->where('id', $id)->setField('status', -1);
         } else {
@@ -170,6 +160,8 @@ class Cms extends Modelbase
             //更新栏目统计
             $this->updateCategoryItems($data['catid'], 'delete');
         }
+        //标签云缓存失效（内容已删/下线）
+        TagCloud::flush();
         //标签
         hook('content_delete_end', $data);
     }
@@ -463,31 +455,6 @@ class Cms extends Modelbase
             }
         }
         return $newdata;
-    }
-
-    /**
-     * TAG标签处理
-     */
-    private function tagDispose($tags, $id, $catid, $modelid)
-    {
-        $tags_mode = model('cms/Tags');
-        if (!empty($tags)) {
-            if (strpos($tags, ',') === false) {
-                $keyword = explode(' ', $tags);
-            } else {
-                $keyword = explode(',', $tags);
-            }
-            $keyword = array_unique($keyword);
-            if ('add' == request()->action()) {
-                $tags_mode->addTag($keyword, $id, $catid, $modelid);
-            } else {
-                $tags_mode->updata($keyword, $id, $catid, $modelid);
-            }
-
-        } else {
-            //直接清除已有的tags
-            $tags_mode->deleteAll($id, $catid, $modelid);
-        }
     }
 
     /**

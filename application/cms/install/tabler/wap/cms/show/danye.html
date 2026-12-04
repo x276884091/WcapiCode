@@ -1,0 +1,17 @@
+{if empty($_GET['ajax'])}
+	{include file="../../overall/wap/header" /}
+	{include file="../../overall/wap/header_ty" /}
+
+<div class="md-wrap">
+	<article class="md-art">
+		<h1 class="md-title">{$title}</h1>
+		<div class="md-body neirong">
+			{$content|raw}
+		</div>
+	</article>
+</div>
+	{include file="../../overall/wap/footer" /}
+	{include file="common/viewer_init" /}
+{else/}
+	{include file="common/page_ajax" /}
+{/if}

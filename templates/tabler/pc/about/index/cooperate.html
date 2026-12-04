@@ -1,0 +1,13 @@
+{extend name="index/layout" /}
+{block name="page_content"}
+    {if $aboutData['cooperate']}
+    <div class="cooperate-text neirong">
+        {$aboutData['cooperate']|raw}
+    </div>
+    {else}
+    <div class="empty-state">
+        <i class="ti ti-users"></i>
+        <p>暂无内容，请在后台编辑</p>
+    </div>
+    {/if}
+{/block}

@@ -1,0 +1,477 @@
+{include file="../../overall/header_menu" /}
+<link rel="stylesheet" href="__STATIC__/cssjs/skill_detail_detail.css?v={$_theme_version}">
+<link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/skill-detail.css?v={$_theme_version}">
+<link rel="stylesheet" href="__STATIC__/addons/editormd/css/editormd.preview.min.css?v={$_theme_version}">
+<link rel="stylesheet" href="__STATIC__/addons/editormd/editormd.replenish.css?v={$_theme_version}">
+<div class="skill-wrap skill-page page-shell">
+    <nav class="catalog-breadcrumb" aria-label="面包屑导航"><a href="/">首页</a><i class="ti ti-chevron-right"></i><a href="/skill">Skill 大厅</a><i class="ti ti-chevron-right"></i><span>{$skill.name}</span></nav>
+    <!-- Skill 头部（图标色块 + 名称 + 分类/KEY 徽标） -->
+    <div class="skill-header-card">
+    <div class="skill-header">
+        <div class="skill-cover" style="--skill-cover-bg:{$skill.icon_bg};">
+            <i class="fa {$skill.icon|default='fa-cube'}"></i>
+        </div>
+        <div class="skill-info">
+            <h1 class="skill-name">{$skill.name}</h1>
+            <div class="skill-meta">
+                <span>@{$skill.mark}{if $currentVersion} · 当前版本 {$currentVersion}{/if} <a href="javascript:;" class="skill-copy-mark" id="copyMarkBtn" title="复制标识"><i class="ti ti-copy"></i> 复制</a></span>
+                {if $classifyRow}<span class="skill-pill classify"><i class="fa {$classifyRow.icon|default='fa-tag'}"></i> {$classifyRow.name}</span>{/if}
+                {if $skill.need_key == 1}<span class="skill-pill key">需配置KEY</span>{else/}<span class="skill-pill free">无需配置KEY</span>{/if}
+            </div>
+            <!-- 统计行（标识/徽标下方：浏览 / 下载含复制 / 发布 / 更新；2026-11-21 由页面底部数据条上移并重构为chip样式） -->
+            <div class="skill-stats-row">
+                <span class="skill-stats-item" title="浏览次数"><i class="ti ti-eye"></i><b>{$skill.view_count}</b><em>浏览</em></span>
+                <span class="skill-stats-item" title="下载（含安装指令复制）"><i class="ti ti-download"></i><b>{$skill.download_count+$skill.copy_count}</b><em>下载</em></span>
+                <span class="skill-stats-item pub" title="发布时间"><i class="ti ti-calendar"></i><b>{$skill.create_time|date='Y-m-d'}</b><em>发布</em></span>
+                <span class="skill-stats-item upd" title="更新时间"><i class="ti ti-refresh"></i><b>{$skill.update_time|date='Y-m-d'}</b><em>更新</em></span>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- 简介横幅（选项卡上方：简介 + 标签，渐变背景） -->
+    {if condition="$skill['description'] || count($skill['tags_arr']) > 0"}
+    <div class="skill-intro-band">
+        {if $skill.description}<div class="skill-intro-desc">{$skill.description}</div>{/if}
+        {if condition="count($skill['tags_arr']) > 0"}
+        <div class="skill-intro-tags">
+            {volist name="skill.tags_arr" id="t"}
+            <a class="skill-pill" href="/search?type=skill&keyword={$t|urlencode}"><i class="ti ti-tag"></i> {$t}</a>
+            {/volist}
+        </div>
+        {/if}
+    </div>
+    {/if}
+
+    <!-- 左右分栏：左主内容选项卡 / 右安装与推荐侧栏（H5 折到下方） -->
+    <div class="skill-layout">
+        <div class="skill-main">
+            <!-- 主选项卡（hash 定位：#intro / #files / #versions；面板 id 加 pane- 前缀，避免与 hash 同名触发浏览器原生锚点滚动） -->
+            <div class="theme-tabs theme-tabs-underline skill-tabs-card" data-tabs="skillTabBrief">
+                <ul class="nav nav-tabs" role="tablist" >
+                    <li class="active nav-item"><a class="nav-link skill-tab-link" data-target="#pane-intro">概述</a></li>
+                    <li class="nav-item"><a class="nav-link skill-tab-link" data-target="#pane-files">文件</a></li>
+                    <li class="nav-item"><a class="nav-link skill-tab-link" data-target="#pane-versions">版本历史</a></li>
+                </ul>
+                <div class="tab-content">
+
+                    <!-- ========== Tab1: 概述 #intro ========== -->
+                    <div class="tab-pane show active" id="pane-intro">
+                        {if $skill.content}
+                        <div class="skill-section">
+                            <div class="skill-section-head">Skill 详情</div>
+                            <div class="skill-section-body">
+                                <div id="content-view" class="md-view md-view-tight"><textarea class="md-src">{$skill.content|raw}</textarea></div>
+                            </div>
+                        </div>
+                        {/if}
+                        {if !empty($relatedApis)}
+                        <div class="skill-section">
+                            <div class="skill-section-head"><i class="ti ti-link"></i>关联接口</div>
+                            <div class="skill-section-body">
+                                <div class="skill-api-grid" style="--skill-api-cols:{:min(count($relatedApis),3)};">
+                                    {volist name="relatedApis" id="api"}
+                                    <a href="/docs/api/{$api.jk_mark}#intro" class="skill-api-card">
+                                        <div class="skill-api-name">{$api.name}</div>
+                                        <div class="skill-api-mark"><code>{$api.jk_mark}</code></div>
+                                        {if $api.description}<div class="skill-api-desc">{$api.description|str_cut=###,60}</div>{/if}
+                                    </a>
+                                    {/volist}
+                                </div>
+                                <div class="skill-api-tip">以上接口由本平台网关提供，AI 调用时按接口计费规则扣费，可在接口详情页查看说明。</div>
+                            </div>
+                        </div>
+                        {/if}
+                        {if condition="!$skill.content && empty($relatedApis) && empty($related)"}
+                        <div class="skill-section"><div class="skill-section-body skill-empty-text">暂无概述内容，维护人补充后展示。</div></div>
+                        {/if}
+                        <!-- 相关推荐（2026-11-21 由右栏移入概述尾部；2026-11-22 改为与关联接口同款卡片网格：名称+标识+描述，复用 skill-api-* 样式） -->
+                        {if condition="count($related) > 0"}
+                        <div class="skill-section">
+                            <div class="skill-section-head"><i class="ti ti-stars"></i>相关推荐</div>
+                            <div class="skill-section-body">
+                                <div class="skill-api-grid" style="--skill-api-cols:{:min(count($related),3)};">
+                                    {volist name="related" id="r"}
+                                    <a href="/skill/{$r.mark}#intro" class="skill-api-card">
+                                        <div class="skill-api-name">{$r.name}</div>
+                                        <div class="skill-api-mark"><code>{$r.mark}</code></div>
+                                        {if $r.description}<div class="skill-api-desc">{$r.description|str_cut=###,60}</div>{/if}
+                                    </a>
+                                    {/volist}
+                                </div>
+                            </div>
+                        </div>
+                        {/if}
+                    </div>
+
+                    <!-- ========== Tab2: 文件 #files（主从式浏览器：左清单右预览，内容 GET /skill/{mark}/file 懒加载，与 网程聚合数据 侧同契约） ========== -->
+                    <div class="tab-pane" id="pane-files">
+                        <div class="skill-section">
+                            <div class="skill-section-head"><i class="ti ti-folder-open"></i>包文件清单（{:count($files)} 个文件）</div>
+                            <div class="skill-section-body is-flush">
+                                {if condition="count($files) > 0"}
+                                <div class="skill-fb">
+                                    <div class="skill-fb-list">
+                                        <div class="skill-fb-fl-title">共 {:count($files)} 个文件</div>
+                                        {volist name="files" id="f"}
+                                        <div class="skill-fb-item" data-file="{$f.rel}" data-size="{$f.size}" title="{$f.rel}">
+                                            <i class="fa {:preg_match('/\.py$/i', $f['rel']) ? 'fa-file-code-o' : (preg_match('/\.md$/i', $f['rel']) ? 'fa-file-text-o' : 'fa-file-o')}"></i>
+                                            <span class="skill-fb-name">{$f.rel}</span>
+                                            <span class="skill-fb-size">{$f.size|format_bytes}</span>
+                                        </div>
+                                        {/volist}
+                                    </div>
+                                    <div class="skill-fb-preview">
+                                        <div class="skill-fb-head">
+                                            <span class="skill-fb-path">选择文件预览</span>
+                                            <span class="skill-fb-psize"></span>
+                                            <button type="button" class="btn btn-primary btn-sm skill-fb-copy"><i class="ti ti-copy"></i> 复制</button>
+                                        </div>
+                                        <div class="skill-fb-body"><div class="skill-fb-empty">点击左侧文件名查看内容</div></div>
+                                    </div>
+                                </div>
+                                {else/}
+                                <div class="skill-empty-text is-padded">包目录为空，SKILL.md 待维护人上传。</div>
+                                {/if}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========== Tab3: 版本历史 #versions（自动扫描包目录，最多保留 6 个） ========== -->
+                    <div class="tab-pane" id="pane-versions">
+                        <div class="skill-section">
+                            <div class="skill-section-head is-flex"><i class="ti ti-history"></i>版本历史（最多保留 6 个）{if $currentVersion}<span class="skill-ver-cur">当前版本：<code>{$currentVersion}</code></span>{/if}</div>
+                            <div class="skill-section-body">
+                                {if condition="count($versions) > 0"}
+                                <div class="skill-ver-list">
+                                    {volist name="versions" id="v"}
+                                    <div class="skill-ver-item">
+                                        <div class="skill-ver-head">
+                                            <span class="skill-ver-badge">{$v.version}</span>
+                                            {if $v.current}<span class="skill-pill free">当前版本</span>{/if}
+                                            <span class="skill-ver-time"><i class="ti ti-clock"></i> {$v.mtime|date='Y-m-d H:i'}</span>
+                                            <span class="skill-ver-size">{$v.size|format_bytes}</span>
+                                            <a href="/skill/{$skill.mark}/download?version={$v.version}" class="btn btn-primary btn-sm skill-ver-dl"><i class="ti ti-download"></i> 下载此版本</a>
+                                        </div>
+                                    </div>
+                                    {/volist}
+                                </div>
+                                {else/}
+                                <div class="skill-empty-text">包目录内暂无版本子目录，维护人放入版本包后此处自动列出。</div>
+                                {/if}
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 右侧栏：AI对话安装指令 + 一键安装技能 + 下载技能包（2026-11-22 原「手动下载 / 安装」拆为两栏，与 网程聚合数据 侧一致；相关推荐 2026-11-21 已移入概述 Tab；2026-12-02 去掉「兼容工具」墙，并把「下载技能包」下移到最末） ========== -->
+        <aside class="skill-side">
+            <div class="skill-section skill-side-card skill-card-install">
+                <div class="skill-section-head"><i class="ti ti-terminal"></i>AI对话安装指令</div>
+                <div class="skill-section-body">
+                    <pre class="skill-cmd" id="skillCmdView">{$cmdMasked}</pre>
+                    <button type="button" class="btn btn-primary btn-outline-primary skill-side-btn" id="copyCmdBtn" data-cmd="{$cmdFull|htmlspecialchars}"><i class="ti ti-copy"></i> 一键复制安装指令</button>
+                    {if $skill.need_key == 1}
+                    {if $keyState == 'guest'}
+                    <div class="skill-key-tip"><i class="ti ti-info-circle"></i> 登录后自动填充您的副KEY：<a href="/member/index/login">去登录</a></div>
+                    {elseif $keyState == 'nodep'/}
+                    <div class="skill-key-tip"><i class="ti ti-alert-circle"></i> 尚未生成副KEY：<a href="/member/settings/appkey#dep">去生成</a>（生成后刷新本页自动填充）</div>
+                    {else/}
+                    <div class="skill-key-tip"><i class="ti ti-circle-check"></i> 已自动填充您的副KEY（页面脱敏展示，复制为完整值）</div>
+                    {/if}
+                    {/if}
+                    <div class="skill-cmd-tip">把指令发给任意 AI Agent（workbuddy、Qoder、OpenClaw、Codex、Claude等），即可自动完成安装。</div>
+                </div>
+            </div>
+
+            <div class="skill-section skill-side-card skill-card-install">
+                <div class="skill-section-head"><i class="ti ti-bolt"></i>一键安装技能</div>
+                <div class="skill-section-body">
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="workbuddy" data-skill-name="{$skill.name|htmlspecialchars}" data-desc="{$skill.description|htmlspecialchars}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 WorkBuddy</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork-cn" data-skill-name="{$skill.name|htmlspecialchars}" data-desc="{$skill.description|htmlspecialchars}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork CN</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork" data-skill-name="{$skill.name|htmlspecialchars}" data-desc="{$skill.description|htmlspecialchars}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork</button>
+                    <div class="skill-download-tip">点击后自动拉起对应客户端确认安装（未安装会提示下载）。上方「安装指令」也可复制到 Qoder CN 等任意 AI Agent 对话框发送，自动完成安装。</div>
+                </div>
+            </div>
+
+            <div class="skill-section skill-side-card skill-card-download">
+                <div class="skill-section-head"><i class="ti ti-download"></i>下载技能包</div>
+                <div class="skill-section-body">
+                    {if $currentVersion}
+                    <a href="/skill/{$skill.mark}/download" class="btn btn-primary btn-outline-primary skill-side-btn"><i class="ti ti-download"></i> 下载 zip（{$currentVersion}）</a>
+                    <div class="skill-download-tip">下载技能包自行安装到 Agent 的skills目录中作为您的Agent技能。</div>
+                    {else/}
+                    <div class="skill-download-tip"><span class="skill-danger">技能包尚未就绪，暂不可下载</span></div>
+                    {/if}
+                </div>
+            </div>
+
+        </aside>
+    </div>
+</div>
+{include file="../../overall/footer_menu" /}
+<script src="__STATIC__/addons/editormd/lib/marked.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/prettify.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/raphael.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/underscore.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/sequence-diagram.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/flowchart.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/jquery.flowchart.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/editormd.min.js?v={$_theme_version}"></script>
+<script>
+$(function(){
+    // Markdown 渲染：概述正文（文件区 SKILL.md 预览已改主从浏览器懒加载，见下方 fbPaint）
+    if (document.getElementById('content-view')) {
+        editormd.markdownToHTML('content-view', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true, flowChart: true, sequenceDiagram: true});
+    }
+    // 脚本代码高亮（只读预览）
+    if (typeof prettyPrint === 'function') { prettyPrint(); }
+});
+</script>
+{block name="script"}
+<script>
+
+
+    var $ = window.jQuery, layer = Theme.dialog;
+
+    // 根据 URL hash 自动切换选项卡（#autom 旧锚点兼容→概述并定位右栏）
+    // 必须等到 DOM Ready：Theme.tabs 在 Theme.ready 里绑定，解析期直接 trigger('click') 会丢事件
+    var hash = location.hash;
+    var tabMap = {'#intro': 0, '#files': 1, '#versions': 2, '#autom': 0};
+    var hashList = ['#intro', '#files', '#versions'];
+    Theme.ready(function () {
+        if (tabMap[hash] === undefined) return;
+        var $titles = $('[data-tabs="skillTabBrief"] .nav-link');
+        if ($titles.length > tabMap[hash]) {
+            $titles.eq(tabMap[hash]).trigger('click');
+        }
+        if (hash === '#autom') {
+            setTimeout(function(){ var el = document.getElementById('copyCmdBtn'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 100);
+        }
+    });
+
+    // 包文件主从式浏览器：内容 GET /skill/{$skill.mark}/file 懒加载（与 网程聚合数据 侧同契约）；默认不预览，点击清单行才加载
+    var fbCache = {}, fbCurrent = {path: '', content: ''};
+    var $fbList = $('.skill-fb-list'), $fbBody = $('.skill-fb-body'),
+        $fbPath = $('.skill-fb-path'), $fbSize = $('.skill-fb-psize'), $fbCopy = $('.skill-fb-copy');
+    function fbFmtSize(b) { b = parseInt(b, 10) || 0; return b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B'; }
+    // 包文件目录树：三侧（Php PC / Py PC / Py WAP）同源函数，逐字节一致，由
+    // _linshi/skill_tree_dom_check.py 用真源码跑 DOM 桩验证 + 同源比对
+    function buildFileTree(list, itemSel, nameSel) {
+        if (!list) return;
+        var items = Array.prototype.slice.call(list.querySelectorAll(itemSel));
+        if (!items.length) return;
+        var root = { dirs: {}, files: [] };
+        var cmp = function (a, b) { a = a.toLowerCase(); b = b.toLowerCase(); return a < b ? -1 : a > b ? 1 : 0; };
+        items.forEach(function (el) {
+            var segs = (el.getAttribute('data-file') || '').split('/');
+            var node = root;
+            for (var i = 0; i < segs.length - 1; i++) {
+                if (!node.dirs[segs[i]]) node.dirs[segs[i]] = { dirs: {}, files: [] };
+                node = node.dirs[segs[i]];
+            }
+            node.files.push({ el: el, name: segs[segs.length - 1] });
+        });
+        var frag = document.createDocumentFragment();
+        (function paint(node, parent) {
+            Object.keys(node.dirs).sort(cmp).forEach(function (d) {
+                var wrap = document.createElement('div');
+                wrap.className = 'tv-node open';
+                var row = document.createElement('div');
+                row.className = 'tv-dir';
+                var caret = document.createElement('i'); caret.className = 'fa fa-angle-right tv-caret';
+                var ic = document.createElement('i'); ic.className = 'fa fa-folder-open-o tv-ic';
+                var nm = document.createElement('span'); nm.className = 'fname'; nm.textContent = d;
+                row.appendChild(caret); row.appendChild(ic); row.appendChild(nm);
+                var kids = document.createElement('div'); kids.className = 'tv-kids';
+                wrap.appendChild(row); wrap.appendChild(kids);
+                parent.appendChild(wrap);
+                paint(node.dirs[d], kids);
+            });
+            node.files.sort(function (a, b) { return cmp(a.name, b.name); }).forEach(function (f) {
+                f.el.querySelector(nameSel).textContent = f.name;
+                parent.appendChild(f.el);
+            });
+        })(root, frag);
+        list.appendChild(frag);
+        list.addEventListener('click', function (e) {
+            var dir = e.target.closest('.tv-dir');
+            if (!dir) return;
+            var node = dir.parentNode, open = node.classList.toggle('open');
+            var ic = dir.querySelector('.tv-ic');
+            if (ic) ic.className = 'fa tv-ic ' + (open ? 'fa-folder-open-o' : 'fa-folder-o');
+        });
+    }
+    buildFileTree($fbList[0], '.skill-fb-item', '.skill-fb-name');
+    function fbExt(name) { var m = /\.([A-Za-z0-9]+)$/.exec(name); return m ? m[1].toLowerCase() : ''; }
+    function fbPaint(data) {
+        var p = fbCurrent.path, e = fbExt(p);
+        fbCurrent.content = data.content;
+        var html = data.truncated ? '<div class="skill-fb-note">文件较大，仅预览前 512KB，完整内容请下载 zip 包。</div>' : '';
+        $fbBody.html(html);
+        if (e === 'md') {
+            // textarea 写入原文不经 HTML 解析，无注入面；面板已可见，editormd 能测宽
+            var $md = $('<div id="fbMdView" class="md-view md-view-tight"><textarea class="md-src"></textarea></div>');
+            $md.find('textarea').val(data.content);
+            $fbBody.append($md);
+            if (typeof editormd !== 'undefined') {
+                editormd.markdownToHTML('fbMdView', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true});
+            } else {
+                $md.empty().append($('<pre class="skill-script"></pre>').text(data.content));
+            }
+        } else {
+            var $pre = $('<pre class="skill-script"></pre>').text(data.content);
+            if (e === 'py') { $pre.addClass('prettyprint lang-python'); }
+            $fbBody.append($pre);
+            if (e === 'py' && typeof prettyPrint === 'function') { prettyPrint($pre[0]); }
+        }
+        $fbCopy.show();
+    }
+    function fbError(desc) {
+        fbCurrent = {path: '', content: ''};
+        $fbCopy.hide();
+        $('<div class="skill-fb-empty"></div>').text(desc).appendTo($fbBody.empty());
+    }
+    $fbList.on('click', '.skill-fb-item', function(){
+        var $item = $(this), p = $item.attr('data-file');
+        $fbList.find('.skill-fb-item').removeClass('on');
+        $item.addClass('on');
+        $fbSize.text(fbFmtSize($item.attr('data-size')));
+        fbCurrent = {path: p, content: ''};
+        if (fbCache[p]) { fbPaint(fbCache[p]); return; }
+        $fbPath.text(p + '（加载中…）');
+        $fbCopy.hide();
+        $.get('/skill/{$skill.mark}/file', {path: p}, function(j){
+            if (j && j.code === 0) { fbCache[p] = j.data; fbPaint(j.data); }
+            else { fbError((j && j.desc) || '预览失败'); }
+        }, 'json').fail(function(){ fbError('加载失败，请点击文件名重试'); });
+    });
+    $fbCopy.on('click', function(){
+        copyTextToClipboard(fbCurrent.content || '', function(ok){
+            Theme.dialog.msg(ok ? '已复制 ' + fbCurrent.path : '复制失败，请手动选择文本复制', {icon: ok ? 1 : 2});
+        });
+    });
+
+    // 切换选项卡时同步更新 URL hash
+    Theme.tabs.on('skillTabBrief', function(data){
+        var h = hashList[data.index];
+        if (h && location.hash !== h) {
+            history.replaceState(null, '', h);
+        }
+    });
+
+    // 页内跨选项卡锚点链接点击后同步切换选项卡
+    $(window).on('hashchange', function(){
+        var h = location.hash;
+        if (tabMap[h] !== undefined) {
+            $('[data-tabs="skillTabBrief"] .nav-link').eq(tabMap[h]).trigger('click');
+        }
+    });
+
+    // 剪贴板写入（优先 Clipboard API，降级 execCommand）
+    function fallbackCopy(text, cb) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        cb(ok);
+    }
+    function copyTextToClipboard(text, cb) {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ fallbackCopy(text, cb); });
+        } else {
+            fallbackCopy(text, cb);
+        }
+    }
+
+    // 复制安装指令（剪贴板含完整 key；成功后 fire-and-forget 上报计数）
+    $('#copyCmdBtn').on('click', function(){
+        var cmd = $(this).attr('data-cmd');
+        copyTextToClipboard(cmd, function(ok){
+            if (ok) {
+                Theme.dialog.msg('指令已复制，请发送给你的 AI 工具完成安装', {icon: 1});
+                $.post('/skill/{$skill.mark}/copy').fail(function(){});
+            } else {
+                Theme.dialog.msg('复制失败，请手动选择指令文本复制', {icon: 2});
+            }
+        });
+    });
+
+    // 复制 Skill 标识
+    $('#copyMarkBtn').on('click', function(){
+        copyTextToClipboard('{$skill.mark}', function(ok){
+            Theme.dialog.msg(ok ? '标识已复制' : '复制失败', {icon: ok ? 1 : 2});
+        });
+    });
+
+    // 一键安装技能：拉起本机客户端深链自动安装（2026-11-22 三工具，协议格式经本机安装件实探，与 网程聚合数据 侧同语义）
+    // - workbuddy：workbuddy://codebuddy-ide/skill/install?skillname&downloadurl&channelType=phpwc（自有通道回落 installSkillFromUrl 直装本站 zip）
+    // - qoderwork-cn / qoderwork：{scheme}://skill/install?name&config（market 模式，config=base64({scope,download_url,...})，客户端下载 zip 解压到用户级 skills 目录）
+    // - Qoder CN（桌面 Electron）具备 deepLink 扩展安装能力（i18n 含 type:skill），但 URL 路由名与参数名在主进程混淆不可还原、官方未公开，无法构造可验证的一键安装深链，故不提供 Qoder CN 拉起按钮（改用上方安装指令复制到对话框发送）
+    // 拉起成功判定：2500ms 内页面失焦/隐藏视为成功，超时弹未安装兜底
+    var LAUNCH_TOOLS = {
+        'workbuddy': {label: 'WorkBuddy', home: 'https://www.codebuddy.cn/work/'},
+        'qoderwork-cn': {label: 'QoderWork CN', home: 'https://qoderwork.cn/download'},
+        'qoderwork': {label: 'QoderWork', home: 'https://qoder.com/qoderwork'}
+    };
+    function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
+    function buildLaunchLink(tool, $btn) {
+        var dl = location.origin + '/skill/{$skill.mark}/download';
+        var ver = $btn.attr('data-ver') || '';
+        if (ver) { dl += '?version=' + encodeURIComponent(ver); }
+        if (tool === 'workbuddy') {
+            return 'workbuddy://codebuddy-ide/skill/install?' + $.param({skillname: $btn.attr('data-skill-name') || '{$skill.mark}', downloadurl: dl, channelType: 'phpwc'});
+        }
+        if (tool === 'qoderwork-cn' || tool === 'qoderwork') {
+            var scheme = tool === 'qoderwork' ? 'qoder-work' : 'qoder-work-cn';
+            var cfg = {scope: 'phpwc', download_url: dl, source: 'phpwc'};
+            if (ver) { cfg.version = ver; }
+            cfg.skill_name = $btn.attr('data-skill-name') || '{$skill.mark}';
+            cfg.description = $btn.attr('data-desc') || '';
+            return scheme + '://skill/install?name=' + encodeURIComponent('{$skill.mark}') + '&config=' + encodeURIComponent(b64utf8(JSON.stringify(cfg)));
+        }
+        return '';
+    }
+    $('.skill-launch').on('click', function(){
+        var $btn = $(this);
+        var tool = $btn.attr('data-tool');
+        var hasPkg = '{if $hasSkillMd}1{else/}0{/if}' === '1';
+        if (!hasPkg) { Theme.dialog.msg('SKILL.md 尚未上传，暂不可安装', {icon: 2}); return; }
+        // 微信内置浏览器拦截自定义协议，提示改系统浏览器（与 WorkBuddy 官方 demo 一致）
+        if (/MicroMessenger/i.test(navigator.userAgent)) { Theme.dialog.msg('微信浏览器不支持拉起客户端，请点右上角「在浏览器中打开」后再安装', {icon: 2, time: 4000}); return; }
+        var link = buildLaunchLink(tool, $btn);
+        var launched = false;
+        var markLaunched = function(){ launched = true; };
+        var onVis = function(){ if (document.hidden) { markLaunched(); } };
+        document.addEventListener('visibilitychange', onVis);
+        window.addEventListener('blur', markLaunched);
+        window.addEventListener('pagehide', markLaunched);
+        var cleanup = function(){
+            document.removeEventListener('visibilitychange', onVis);
+            window.removeEventListener('blur', markLaunched);
+            window.removeEventListener('pagehide', markLaunched);
+        };
+        try { window.location.href = link; } catch (e) { /* 部分浏览器拦截自定义协议时不抛异常，统一走超时兜底 */ }
+        setTimeout(function(){
+            cleanup();
+            if (launched) { return; }
+            var m = LAUNCH_TOOLS[tool];
+            var html = '<div class="skill-tip-box">'
+                + '<p>未检测到 <b>' + m.label + '</b> 响应，可能尚未安装。请先<a href="' + m.home + '" target="_blank" class="theme-link">下载安装 ' + m.label + '</a>，'
+                + '安装后回到本页面再次点击对应安装按钮。</p>'
+                + '</div>';
+            Theme.dialog.open({type: 1, title: '一键安装技能', area: ['520px', 'auto'], content: html});
+        }, 2500);
+    });
+
+
+</script>
+{/block}

@@ -1,8 +1,12 @@
-/* CMS 标签聚合页（/tag/{标签}）专用样式：左栏栏目树+接口分类，右栏文章+接口
-   PC 与 WAP 共用一份，移动端靠底部 media query 塌成单栏 */
+/* CMS 搜索页（/search）结果页样式：左栏类型切换（全部 / API接口 / Skill技能 / 文章文档），右栏三段卡片
+   PC 与 WAP 共用一份，移动端靠底部 media query 塌成单栏
+   类名沿用 tag-* 前缀（页面根节点为 .tag-page.search-page），与 cms 标签无关
+   主色走 var(--brand)：tabler 主题取品牌蓝，default(layui) 主题无该变量，回落到 layui 蓝 */
 .tag-page {
     background: #fff;
     border-radius: 4px;
+    /* 距顶部导航条留 10px 呼吸；外层 .main > .page-shell 没有上内边距，卡片原来是贴着导航的 */
+    margin-top: 10px;
     padding: 6px 18px 24px;
     overflow: hidden;
 }
@@ -24,7 +28,7 @@
 }
 
 .tag-crumb a:hover {
-    color: #1E9FFF;
+    color: var(--brand, #1E9FFF);
 }
 
 .tag-crumb .tag-crumb-cur {
@@ -41,7 +45,7 @@
 }
 
 .tag-h1 .tag-name {
-    color: #1E9FFF;
+    color: var(--brand, #1E9FFF);
 }
 
 .tag-h1 .tag-sum {
@@ -88,7 +92,7 @@
 }
 
 .tag-panel-hd i {
-    color: #1E9FFF;
+    color: var(--brand, #1E9FFF);
     margin-right: 5px;
 }
 
@@ -117,8 +121,8 @@
 }
 
 .tag-cats a:hover {
-    background: #f0f7ff;
-    color: #1E9FFF;
+    background: var(--brand-soft, #f0f7ff);
+    color: var(--brand, #1E9FFF);
 }
 
 .tag-cats .tag-cnt {
@@ -157,11 +161,11 @@
     font-weight: 600;
     color: #333;
     padding: 8px 0;
-    border-bottom: 2px solid #1E9FFF;
+    border-bottom: 2px solid var(--brand, #1E9FFF);
 }
 
 .tag-sec-hd i {
-    color: #1E9FFF;
+    color: var(--brand, #1E9FFF);
     margin-right: 6px;
 }
 
@@ -227,7 +231,7 @@
 }
 
 .tag-art-title a:hover {
-    color: #1E9FFF;
+    color: var(--brand, #1E9FFF);
 }
 
 .tag-art-desc {
@@ -259,7 +263,7 @@
 }
 
 .tag-art-meta a:hover {
-    color: #1E9FFF;
+    color: var(--brand, #1E9FFF);
 }
 
 /* ---------- 接口卡片 ---------- */
@@ -280,7 +284,7 @@
 }
 
 .tag-api-card:hover {
-    border-color: #1E9FFF;
+    border-color: var(--brand, #1E9FFF);
     box-shadow: 0 3px 12px rgba(30, 159, 255, .12);
 }
 
@@ -297,8 +301,8 @@
     line-height: 30px;
     text-align: center;
     border-radius: 6px;
-    background: #f0f7ff;
-    color: #1E9FFF;
+    background: var(--brand-soft, #f0f7ff);
+    color: var(--brand, #1E9FFF);
     font-size: 15px;
     margin-right: 8px;
     overflow: hidden;
@@ -331,7 +335,7 @@
 }
 
 .tag-api-badge.sync {
-    background: #1E9FFF;
+    background: var(--brand, #1E9FFF);
 }
 
 .tag-api-badge.async {
@@ -393,13 +397,13 @@
 }
 
 .tag-pager a:hover {
-    border-color: #1E9FFF;
-    color: #1E9FFF;
+    border-color: var(--brand, #1E9FFF);
+    color: var(--brand, #1E9FFF);
 }
 
 .tag-pager .tag-cur {
-    border-color: #1E9FFF;
-    color: #1E9FFF;
+    border-color: var(--brand, #1E9FFF);
+    color: var(--brand, #1E9FFF);
     font-weight: 600;
 }
 

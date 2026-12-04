@@ -17,6 +17,8 @@ use app\common\controller\Adminbase;
 use app\getapi\model\GetapiSetting;
 use app\getapi\service\MediaLocalizer;
 use app\getapi\service\ProductSyncService;
+use app\getapi\service\SyncRewriter;
+use app\skill\service\SkillSyncService;
 
 class Sync extends Adminbase
 {
@@ -57,7 +59,11 @@ class Sync extends Adminbase
         $groupLabel = $this->groupsLabel($groups);
         $pending = (int) ($r['pending_localize'] ?? 0);
         $tip = $pending > 0 ? "，待本地化 {$pending} 条" : '';
-        return $this->success("接口增量同步完成：新增 {$r['added']} 条，跳过 {$r['skipped']} 条（{$groupLabel}）{$tip}", null, ['pending_localize' => $pending]);
+        // 接口同步不再触发表字段改写（2026-11-21 定稿：只改技能包 manifest.json）；本地化仍按 pending_localize 启轮询
+        $data = [
+            'pending_localize' => $pending,
+        ];
+        return $this->success("接口增量同步完成：新增 {$r['added']} 条，跳过 {$r['skipped']} 条（{$groupLabel}）{$tip}", null, $data);
     }
 
     /**
@@ -75,7 +81,10 @@ class Sync extends Adminbase
         $groupLabel = $this->groupsLabel($groups);
         $pending = (int) ($r['pending_localize'] ?? 0);
         $tip = $pending > 0 ? "，待本地化 {$pending} 条" : '';
-        return $this->success("接口全量同步完成：新增 {$r['added']} 条，更新 {$r['updated']} 条，删除 {$r['deleted']} 条（{$groupLabel}）{$tip}", null, ['pending_localize' => $pending]);
+        $data = [
+            'pending_localize' => $pending,
+        ];
+        return $this->success("接口全量同步完成：新增 {$r['added']} 条，更新 {$r['updated']} 条，删除 {$r['deleted']} 条（{$groupLabel}）{$tip}", null, $data);
     }
 
     /**
@@ -118,7 +127,117 @@ class Sync extends Adminbase
         return json(['code' => 1, 'msg' => $msg, 'data' => $r]);
     }
 
+    /**
+     * Skill 同步（独立卡片入口，两张卡片共用）：
+     * ?mode=full（默认）全量：表全部 upsert + 一切有包的 mark 重下（兼作刷正历史数据、重试失败入口）；
+     * ?mode=incr 增量：表按 update_time 跳过未变更行，包只下本地缺失的版本。
+     * 分类+表同步在本请求完成（快），包下载由 syncSkillPackages 分批轮询消费。
+     * Skill 同步语义不删除本地独有数据，与 product 的全量/增量模式无关。
+     */
+    public function syncSkill()
+    {
+        $incremental = $this->request->param('mode', 'full') === 'incr';
+        $sk = $this->doSkillSync($incremental);
+        if (!$sk['ok']) {
+            return $this->error($sk['msg']);
+        }
+        return $this->success(($incremental ? 'Skill 增量' : 'Skill 全量') . '同步完成：' . $sk['msg'], null, $sk['data']);
+    }
+
+    /**
+     * Skill 技能包批次（前端轮询消费 skill_sync_pending 队列，每批默认 3 个 mark）
+     * 只做下载 zip → 安全解压 → 镜像版本（改写已移至 syncRewrite 异步消费）。
+     * 用 raw json 返回（不走 success），避免轮询频繁写 Adminlog（同 localizeMedia）。
+     */
+    public function syncSkillPackages()
+    {
+        $limit = $this->request->param('limit/d', 3);
+        if ($limit < 1) { $limit = 1; }
+        if ($limit > 10) { $limit = 10; }
+        try {
+            $r = SkillSyncService::syncPackagesBatch($limit);
+        } catch (\Exception $e) {
+            return json(['code' => 0, 'msg' => 'Skill 包同步失败：' . $e->getMessage(), 'data' => null]);
+        }
+        $msg = "本批处理 {$r['processed']} 个包"
+            . ($r['failed'] > 0 ? "，失败 {$r['failed']} 个" : '')
+            . "，剩余 {$r['remaining']} 个";
+        if (($r['rewrite_warning'] ?? '') !== '') {
+            $msg .= '；' . $r['rewrite_warning'];
+        }
+        return json(['code' => 1, 'msg' => $msg, 'data' => $r]);
+    }
+
+    /**
+     * 同步后改写批次（前端轮询；与 WcapiSync::runRewrite 共用同一消费函数）
+     * 2026-11-21 定稿：只改写技能包内的 manifest.json（数据表字段与其余包文件不参与），
+     * 选取条件就一个：「文件内仍含上游源串」，改完自动不再命中 → 幂等、可断点续跑、顺带刷正历史数据。
+     * 开关（rewrite_open）关闭时空转返回 code=1（属运营意愿，不当错误），不依赖前端传参。
+     * 用 raw json 返回（同 localizeMedia / syncSkillPackages）避免轮询刷 Adminlog。
+     */
+    public function syncRewrite()
+    {
+        $limit = SyncRewriter::clampBatch($this->request->param('limit/d', SyncRewriter::DEFAULT_BATCH));
+        if (!SyncRewriter::enabled()) {
+            return json([
+                'code' => 1,
+                'msg'  => '同步后改写开关已关闭，本轮不改写',
+                'data' => ['processed' => 0, 'remaining' => 0, 'warning' => ''],
+            ]);
+        }
+        try {
+            $files = SyncRewriter::runPackageFileBatch($limit);
+        } catch (\Exception $e) {
+            return json(['code' => 0, 'msg' => '同步改写失败：' . $e->getMessage(), 'data' => null]);
+        }
+        $processed = (int) $files['processed'];
+        $remaining = (int) $files['remaining'];
+        $warning   = (string) ($files['warning'] ?? '');
+        $msg = "本批改写包内 manifest.json {$processed} 个"
+            . ($processed > 0 ? '' : '（无可改内容）')
+            . "，剩余约 {$remaining} 个";
+        if ($warning !== '') {
+            $msg .= '；' . $warning;
+        }
+        return json([
+            'code' => 1,
+            'msg'  => $msg,
+            'data' => [
+                'processed' => $processed,
+                'remaining' => $remaining,
+                'warning'   => $warning,
+            ],
+        ]);
+    }
+
     // ===================== 私有：请求参数与文案 =====================
+
+    /**
+     * Skill 分类+表同步（全量/增量两张卡片共用）
+     * @param bool $incremental 增量语义见 SkillSyncService 类注释
+     * @return array ['ok' => bool, 'msg' => string, 'data' => array]
+     */
+    private function doSkillSync($incremental = false)
+    {
+        try {
+            $c = SkillSyncService::syncClassifies($incremental);
+            $s = SkillSyncService::syncSkills($incremental);
+        } catch (\Exception $e) {
+            return ['ok' => false, 'msg' => 'Skill 同步失败：' . $e->getMessage(), 'data' => []];
+        }
+        return [
+            'ok'   => true,
+            'msg'  => "Skill 分类新增 {$c['added']} 条、更新 {$c['updated']} 条、跳过 {$c['skipped']} 条；"
+                . "Skill 新增 {$s['added']} 条、更新 {$s['updated']} 条、跳过 {$s['skipped']} 条，"
+                . "待下载包 {$s['pending_packages']} 个",
+            'data' => [
+                'skill_added'       => $s['added'],
+                'skill_updated'     => $s['updated'],
+                'skill_skipped'     => $s['skipped'],
+                'pending_packages'  => $s['pending_packages'],
+            ],
+        ];
+    }
 
     /**
      * 从请求中解析同步字段分组选择

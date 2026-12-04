@@ -1,0 +1,41 @@
+{include file="../../overall/wap/header" /}
+{include file="../../overall/wap/header_ty" /}
+
+<!--S 子栏目导航（"全部"= 栏目根，可点亮当前；有根节点或多个同级栏目时展示） -->
+{if $catRoot || count($catTree) > 1}
+<div class="ml-nav">
+	{if $catRoot}<a href="{$catRoot.url}" class="ml-chip{if $catid == $catRoot.id} on{/if}">全部<b>{$catRoot.count}</b></a>{/if}
+	{volist name="catTree" id="c"}
+	<a href="{$c.url}" class="ml-chip{if $c.id == $catid} on{/if}">{$c.catname}<b>{$c.count}</b></a>
+	{/volist}
+</div>
+{/if}
+<!--E 子栏目导航 -->
+<div class="ml-hd">
+	<h1>{$catname}</h1>
+	<em>共 {$artTotal} 篇</em>
+</div>
+<div class="ml-list">
+	{php}
+		$lbpxff_sql = getCategory($catid,'lbpxff');
+		$lbpxff = $lbpxff_sql ? $lbpxff_sql : "id DESC";
+	{/php}
+	{yzn module="cms" action="lists" where="status = 1" catid="$catid" cache="3600" order="$lbpxff" num="6" page="$page" return="data"}
+	{volist name="data" id="vo"}
+	<a class="ml-card" href="{$vo.url}">
+		<h3 class="ml-card-title">{$vo.title}</h3>
+		<p class="ml-card-desc">{$vo.description}</p>
+		<div class="ml-card-meta">
+			<span class="ml-cat">{:getCategory($vo.catid,'catname')}</span>
+			{if $vo.author}<span><i class="ti-user"></i>{$vo.author}</span>{/if}
+			<span><i class="ti-eye"></i>{$vo.hits}</span>
+			<span><i class="ti-calendar"></i>{:date("Y-m-d", $vo['updatetime'] ? $vo['updatetime'] : $vo['inputtime'])}</span>
+		</div>
+	</a>
+	{/volist}
+	{/yzn}
+</div>
+<div class="ml-page">
+{include file="list_page" /}
+</div>
+{include file="../../overall/wap/footer" /}

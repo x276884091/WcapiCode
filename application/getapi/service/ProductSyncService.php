@@ -32,11 +32,11 @@ class ProductSyncService
     {
         $result = PythonSyncClient::get('categories');
         if ($result === false) {
-            throw new \Exception('调用 PythonCode 同步接口失败');
+            throw new \Exception('调用 网程聚合数据（www.phpwc.cn）同步接口失败');
         }
         $categories = $result['data'] ?? [];
         if (empty($categories)) {
-            throw new \Exception('PythonCode 侧无分类数据');
+            throw new \Exception('网程聚合数据 侧无分类数据');
         }
 
         $added = 0;
@@ -80,11 +80,11 @@ class ProductSyncService
     {
         $result = PythonSyncClient::get('product-groups');
         if ($result === false) {
-            throw new \Exception('调用 PythonCode 同步接口失败');
+            throw new \Exception('调用 网程聚合数据（www.phpwc.cn）同步接口失败');
         }
         $groups = $result['data'] ?? [];
         if (empty($groups)) {
-            throw new \Exception('PythonCode 侧无关联组数据');
+            throw new \Exception('网程聚合数据 侧无关联组数据');
         }
 
         $added = 0;
@@ -125,11 +125,11 @@ class ProductSyncService
     {
         $result = PythonSyncClient::get('products');
         if ($result === false) {
-            throw new \Exception('调用 PythonCode 同步接口失败');
+            throw new \Exception('调用 网程聚合数据（www.phpwc.cn）同步接口失败');
         }
         $products = $result['data'] ?? [];
         if (empty($products)) {
-            throw new \Exception('PythonCode 侧无接口数据');
+            throw new \Exception('网程聚合数据 侧无接口数据');
         }
 
         $codeToId = Db::name('getapi_category')->column('id', 'code');
@@ -169,17 +169,17 @@ class ProductSyncService
     {
         $result = PythonSyncClient::get('products');
         if ($result === false) {
-            throw new \Exception('调用 PythonCode 同步接口失败');
+            throw new \Exception('调用 网程聚合数据（www.phpwc.cn）同步接口失败');
         }
         $products = $result['data'] ?? [];
         if (empty($products)) {
-            throw new \Exception('PythonCode 侧无接口数据');
+            throw new \Exception('网程聚合数据 侧无接口数据');
         }
 
         $codeToId = Db::name('getapi_category')->column('id', 'code');
         // 查出现有产品的计费口径（price_mode/markup_ratio）与媒体指纹，用于同步时检测漂移（F1）与跳过重复本地化
         $existingProducts = [];
-        foreach (Db::name('getapi_product')->field('id, jk_mark, price_mode, markup_ratio, media_localized, sync_media_hash')->select() as $r) {
+        foreach (Db::name('getapi_product')->field('id, jk_mark, price_mode, markup_ratio, prepay_point, media_localized, sync_media_hash')->select() as $r) {
             $existingProducts[$r['jk_mark']] = $r;
         }
         $pyMarks = [];
@@ -206,6 +206,9 @@ class ProductSyncService
                     }
                     if (isset($syncFields['markup_ratio']) && abs((float) $old['markup_ratio'] - (float) $syncFields['markup_ratio']) > 0.0001) {
                         Log::warning("sync drift: {$jkMark} markup_ratio {$old['markup_ratio']} -> {$syncFields['markup_ratio']}");
+                    }
+                    if (isset($syncFields['prepay_point']) && abs((float) $old['prepay_point'] - (float) $syncFields['prepay_point']) > 0.0001) {
+                        Log::warning("sync drift: {$jkMark} prepay_point {$old['prepay_point']} -> {$syncFields['prepay_point']}");
                     }
                 }
                 // 正文/封面自上次同步以来未变且已本地化 → 不动 content/cover/标记，
@@ -284,6 +287,8 @@ class ProductSyncService
             $fields['api_field']    = $prod['api_field'] ?? '';
             $fields['description']  = $prod['description'] ?? '';
             $fields['content']      = $prod['content'] ?? '';   // 原样保留远程 URL（不下载，避免同步超时）
+            // 文档补充说明（PythonCode 后台专用，本站后台不可编辑/不可见），随 basic 组同步
+            $fields['doc_describe'] = (string) ($prod['doc_describe'] ?? '');
             $fields['icon']         = $prod['icon'] ?? '';
             // 封面图：同步不做兜底（为空保持空，兜底只在 PythonCode/PhpCode 编辑保存时发生）
             $fields['cover_image']     = $prod['cover_image'] ?? '';
@@ -313,6 +318,10 @@ class ProductSyncService
             $fields['price'] = floatval($prod['price_yuan'] ?? 0);
             $mr = floatval($prod['markup_ratio'] ?? 1);
             $fields['markup_ratio'] = $mr > 0 ? $mr : 1.0;   // ≤0 守卫，与 Product.php 后台一致，防静默免费
+            // 预扣点数金额（per_upstream_cost 专用，源自 below_set.prepay_point）：0 也照写，
+            // 以下发为准；未配置的按量接口会被网关拒调（需到 网程聚合数据 后台或本后台补配）。
+            $pp = floatval($prod['prepay_point'] ?? 0);
+            $fields['prepay_point'] = sprintf('%.4f', $pp > 0 ? $pp : 0);
             $fields['price_des'] = $prod['price_des'] ?? '';
             // 后付费档位展示（源自 PythonCode billing.py 派生）：前台详情页「计费规则」表读它。
             // PythonCode 下发已是 JSON 串，原样存；空值也照写，否则档位被删后本地会残留旧价。

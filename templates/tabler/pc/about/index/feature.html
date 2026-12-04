@@ -1,0 +1,31 @@
+{extend name="index/layout" /}
+{block name="page_content"}
+    
+
+    {if !empty($featureList)}
+    <div class="feature-list">
+        {foreach $featureList as $item}
+        <div class="feature-item">
+            <div class="feature-icon">
+                {if $item['icon']}
+                <img src="{$item['icon']}" alt="{$item['title']}" loading="lazy" />
+                {else}
+                <i class="ti-star feature-icon-fallback"></i>
+                {/if}
+            </div>
+            <div class="feature-body">
+                <h3 class="feature-title">{$item['title']}</h3>
+                {if $item['description']}
+                <div class="feature-desc">{$item['description']|nl2br}</div>
+                {/if}
+            </div>
+        </div>
+        {/foreach}
+    </div>
+    {else}
+    <div class="feature-empty">
+        <i class="ti-components feature-empty-icon"></i>
+        <p class="feature-empty-text">暂无特色功能</p>
+    </div>
+    {/if}
+{/block}

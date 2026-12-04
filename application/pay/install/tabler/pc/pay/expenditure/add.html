@@ -1,0 +1,20 @@
+{include file="../../overall/header_common" /}
+{/* 收支明细弹层（iframe 型）：改用「键值详情表」体裁（verify.mjs 表格三体裁之二）——
+   table.table.table-vcenter.theme-detail-table：字段名进 th（120px、浅灰底），值进 td，
+   没有列头 / 分页 / 行操作，因此不套 .card.table-card 卡片壳；
+   内边距仍由首层 .card-body 提供，不套无提交动作的 <form>，长单号靠 .table-responsive 横向兜底。 */}
+<div class="card-body">
+	<div class="table-responsive">
+		<table class="table table-vcenter theme-detail-table">
+			<tbody>
+				<tr><th>流水号</th><td>{$dt['creat_at']}</td></tr>
+				<tr><th>订单号</th><td>{$dt['orderid_id']}</td></tr>
+				<tr><th>货币</th><td>{if $dt['type'] == '1'}余额{elseif $dt['type'] == '2'}点数{else}佣金{/if}</td></tr>
+				<tr><th>金额</th><td>{:number_format($dt['money'], 4, '.', '')} 元</td></tr>
+				<tr><th>创建时间</th><td>{:date('Y-m-d H:i:s', $dt['addtime'])}</td></tr>
+				<tr><th>说明</th><td>{if $dt['msg']}{$dt['msg']|nl2br}{else}-{/if}</td></tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+{include file="../../overall/footer_common" /}

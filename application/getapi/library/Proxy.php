@@ -92,6 +92,13 @@ class Proxy extends ApiBackendBase
         if (!is_array($data)) {
             return $this->error('Python后端响应解析失败', 50002);
         }
+        // 空对象保真：assoc 解码把 {} 变成 []，下游 json_encode 会输出 [] 而非 {}
+        // （实测：PythonCode taskresult 未完成时 returns_data 恒 {}，代理后变 []）。
+        // 对照对象形态参考只还原「空对象」，非空 dict 仍保持关联数组，下游数组访问不受影响。
+        $objRef = json_decode($resp, false);
+        if ($objRef instanceof \stdClass) {
+            self::restoreEmptyObjects($data, $objRef);
+        }
         // 处理 FastAPI 非标准响应（如 404 {"detail":"Not Found"}）
         if (!isset($data['code']) && isset($data['detail'])) {
             return $this->error('Python后端路由错误: ' . $data['detail'], 50003);
@@ -117,6 +124,40 @@ class Proxy extends ApiBackendBase
             'desc' => isset($data['desc']) ? $data['desc'] : '成功',
             'data' => isset($data['data']) ? $data['data'] : null,
         ];
+    }
+
+    /**
+     * 还原 assoc 解码丢失的空对象（{} → [] → json_encode 输出 []）
+     *
+     * 递归对照对象形态参考（$ref = json_decode assoc=false 的结果）：
+     * 仅当 $ref 为 stdClass 且 $assoc 对应位置为空数组时替换为 new \stdClass()；
+     * 非空结构保持关联数组（下游 isset/数组访问行为不变；stdClass 上
+     * isset($obj['key']) 安全返 false，invoke 的 unset 块有 is_array 守卫）。
+     */
+    protected static function restoreEmptyObjects(&$assoc, $ref)
+    {
+        if ($ref instanceof \stdClass) {
+            if (is_array($assoc) && empty($assoc)) {
+                $assoc = new \stdClass();
+                return;
+            }
+            if (!is_array($assoc)) {
+                return;
+            }
+            foreach ($ref as $k => $v) {
+                if (array_key_exists($k, $assoc)) {
+                    self::restoreEmptyObjects($assoc[$k], $v);
+                }
+            }
+            return;
+        }
+        if (is_array($ref) && is_array($assoc)) {
+            foreach ($ref as $k => $v) {
+                if (array_key_exists($k, $assoc)) {
+                    self::restoreEmptyObjects($assoc[$k], $v);
+                }
+            }
+        }
     }
 
     /**

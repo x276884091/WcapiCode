@@ -111,6 +111,8 @@ class Product extends Adminbase
         $row['price_yuan'] = rtrim(rtrim(number_format((float) $row['price'], 4, '.', ''), '0'), '.');
         // 加价倍数回显
         $row['markup_ratio'] = rtrim(rtrim(number_format((float) ($row['markup_ratio'] ?? 1), 4, '.', ''), '0'), '.');
+        // 预扣点数金额回显（per_upstream_cost 专用）
+        $row['prepay_point'] = rtrim(rtrim(number_format((float) ($row['prepay_point'] ?? 0), 4, '.', ''), '0'), '.');
         // 价格描述回显
         $row['price_des'] = $row['price_des'] ?? '';
         $this->view->assign('data', $row);
@@ -177,6 +179,8 @@ class Product extends Adminbase
         $row['price_yuan'] = rtrim(rtrim(number_format((float) $row['price'], 4, '.', ''), '0'), '.');
         // 加价倍数回显（per_upstream_cost 专用）
         $row['markup_ratio'] = rtrim(rtrim(number_format((float) ($row['markup_ratio'] ?? 1), 4, '.', ''), '0'), '.');
+        // 预扣点数金额回显（per_upstream_cost 专用）
+        $row['prepay_point'] = rtrim(rtrim(number_format((float) ($row['prepay_point'] ?? 0), 4, '.', ''), '0'), '.');
         // 后付费价格描述回显（per_upstream_cost 专用）
         $row['price_des'] = $row['price_des'] ?? '';
         $this->view->assign("data", $row);
@@ -200,6 +204,14 @@ class Product extends Adminbase
                 $ratio = 1.0;
             }
             $params['markup_ratio'] = sprintf('%.4f', $ratio);
+        }
+        // 预扣点数金额（per_upstream_cost 专用）：空/负数归 0，0 = 未配置（网关拒调该接口）
+        if (isset($params['prepay_point'])) {
+            $pp = (float) $params['prepay_point'];
+            if ($pp < 0) {
+                $pp = 0.0;
+            }
+            $params['prepay_point'] = sprintf('%.4f', $pp);
         }
         // 后付费价格描述（per_upstream_cost 专用，前台展示文案，自由文本）
         if (isset($params['price_des'])) {

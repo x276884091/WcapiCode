@@ -13,10 +13,10 @@ namespace app\getapi\service;
 
 use app\getapi\library\ApiResponse;
 use app\getapi\library\GatewayContext;
+use app\getapi\library\PostpaidMoney;
 use app\getapi\model\GetapiAppProduct;
 use app\getapi\model\GetapiLog;
 use app\getapi\model\GetapiProduct;
-use app\getapi\model\GetapiSetting;
 use think\Db;
 use think\facade\Cache;
 
@@ -221,7 +221,7 @@ class GatewayService
         }
         $ctx->appProduct = $appProduct;
 
-        // 4. 预估费用校验（后扣费：事前仅校验点数门槛；校验与扣费均基于 member.point 点数，非 amount 余额）
+        // 4. 预估费用校验（校验与扣费均基于 member.point 点数，非 amount 余额）
         $estimate = BillingService::estimate($product, $appProduct, $ctx->bizParams);
         if ($estimate['cost'] > 0) {
             $point = (float) Db::name('member')->where('id', $ctx->uid)->value('point');
@@ -229,31 +229,94 @@ class GatewayService
                 throw new \Exception(sprintf('点数不足，本次调用预估费用 %.4f 元，请先充值', $estimate['cost']), 40201);
             }
         } elseif (!empty($estimate['require_balance'])) {
-            // 用量计费（per_input_chars/per_upstream_cost）：调用前费用不可知，仅校验点数门槛，实际按用量后扣（GREATEST 防负）
-            $point = (float) Db::name('member')->where('id', $ctx->uid)->value('point');
-            // per_upstream_cost 专属：应用「后付费接口最低点数要求」配置，点数低于该值不允许调用（0=仅要求点数>0）
-            $minPoint = ($ctx->priceMode() === 'per_upstream_cost')
-                ? (float) GetapiSetting::get('postpaid_min_point', 0)
-                : 0.0;
-            if ($minPoint > 0 && $point < $minPoint) {
-                throw new \Exception(sprintf('点数不足，调用该后付费接口需至少 %.4f 点，请先充值', $minPoint), 40201);
-            }
-            if ($point <= 0) {
-                throw new \Exception('点数余额不足，请先充值', 40201);
+            // 用量计费：调用前费用不可知。per_upstream_cost 的余额校验与原子预扣
+            // 在步骤 5 的 prepay 行锁内完成（先落 intent 再预扣，F2）；
+            // per_input_chars 仍仅校验点数>0，实际按用量后扣。
+            if ($ctx->priceMode() !== 'per_upstream_cost') {
+                $point = (float) Db::name('member')->where('id', $ctx->uid)->value('point');
+                if ($point <= 0) {
+                    throw new \Exception('点数余额不足，请先充值', 40201);
+                }
             }
         }
 
-        // 5. 分发给插件（统一走 wcpython 通道转发到 PythonCode）
+        // 5. 后付费：先落 intent（prepay=0）并启动，再预扣同事务写回（F2 事务边界重排）。
+        // 旧序「prepay 独立事务先提交、intent 后落库」在崩溃/退款失败时产生孤儿预扣，
+        // 72h sweep 扫不到；新序下钱与单据要么一起提交要么都不提交：
+        //   intent 提交后、prepay 提交前崩溃 → prepay=0，无钱被扣，sweep 无动作；
+        //   prepay 提交后崩溃 → intent 已携预扣，sweep/账单冲正均可兜底。
+        if ($ctx->priceMode() === 'per_upstream_cost') {
+            // 预扣额为接口级配置 yzn_getapi_product.prepay_point（取代旧全局 setting）：
+            // 未配置（空或 0）即禁止调用，拦截发生在 intent 创建之前，不产生无用单据；
+            // 余额不足（point < 预扣额）由步骤 5 prepay 行锁内原子校验（等值允许）。
+            $prepayCfg = round((float) ($product['prepay_point'] ?? 0), 4);
+            if ($prepayCfg <= 0) {
+                throw new \Exception('该按量付费接口未配置预扣点数金额，暂不可调用', 40303);
+            }
+            $ctx->postpaidIntent = PostpaidIntentService::createOrReuse(
+                $ctx->uid,
+                $ctx->productId(),
+                $ctx->jkMark,
+                $ctx->requestId,
+                $ctx->priceMode(),
+                '0.0000',
+                ''
+            );
+            if (!PostpaidIntentService::markStarted((string) $ctx->postpaidIntent['intent_no'])) {
+                // 重复 request_id / 状态不可重入：预扣尚未发生，无需退款（旧序会先扣再靠 CAS 守卫退，守卫失败即净丢一笔）
+                throw new \Exception('后付费调用意图已存在或状态不可重入', 40901);
+            }
+            try {
+                $prepay = BillingService::prepay($ctx->uid, $product, $prepayCfg,
+                    (string) $ctx->postpaidIntent['intent_no']);
+                $ctx->prepayPoint = $prepay['prepay_point'];
+                $ctx->prepayOrderNo = (string) $prepay['order_no'];
+            } catch (\Throwable $e) {
+                // 预扣失败：钱与写回已同事务回滚，intent 置 failed（prepay=0，sweep 无动作，
+                // 迟到账单可从 failed 恢复按全额结算，语义不变）
+                PostpaidIntentService::markFailed((string) $ctx->postpaidIntent['intent_no'], $e->getMessage());
+                throw $e;
+            }
+        }
+
+        // 6. 分发给插件（统一走 wcpython 通道转发到 PythonCode）
         $plugin = PluginService::create($product['jk_mark']);
         $ctx->plugin = $plugin;
         $plugin->setContext(['request_id' => $ctx->requestId]);
-        $result   = $plugin->invoke($ctx->bizParams);
+        try {
+            $result = $plugin->invoke($ctx->bizParams);
+        } catch (\Throwable $e) {
+            if ($ctx->postpaidIntent) {
+                PostpaidIntentService::markFailed((string) $ctx->postpaidIntent['intent_no'], $e->getMessage());
+            }
+            // 上游调用异常：立即退预扣（若上游实际已执行，迟到账单按 delta=实扣−0 全额结算，净账正确）
+            self::refundPrepay($ctx, '上游调用异常');
+            throw $e;
+        }
         $ctx->code = isset($result['code']) ? (int) $result['code'] : 0;
         $ctx->desc = isset($result['desc']) ? $result['desc'] : '成功';
         $ctx->data = isset($result['data']) ? $result['data'] : null;
 
-        // 6. 后扣费结算：code=0 成功才扣费，失败零扣费
-        // per_upstream_cost 模式跳过即时结算，等 acceptnotice/cost 回调异步扣费（上游成本×加价倍数）
+        if ($ctx->postpaidIntent) {
+            if ($ctx->code === 0) {
+                $taskId = self::extractUpstreamTaskId($ctx->data);
+                if (!PostpaidIntentService::markFinished((string) $ctx->postpaidIntent['intent_no'], $taskId)) {
+                    PostpaidIntentService::markFailed((string) $ctx->postpaidIntent['intent_no'], 'intent finished transition rejected');
+                    // 上游已成功交付，账单必到：保留预扣等 settle 冲正（intent 会被账单恢复为 unknown），绝不退预扣
+                    throw new \Exception('后付费调用意图完成状态写入失败', 50001);
+                }
+            } else {
+                PostpaidIntentService::markFailed(
+                    (string) $ctx->postpaidIntent['intent_no'],
+                    'upstream code=' . $ctx->code . ': ' . $ctx->desc
+                );
+                // 交付失败：立即退预扣并同事务置 0；迟到账单若到达按全额结算（裁定 16 不变）
+                self::refundPrepay($ctx, '上游交付失败(code=' . $ctx->code . ')');
+            }
+        }
+
+        // 7. 后扣费结算：code=0 成功才扣费，失败零扣费
+        // per_upstream_cost 模式跳过即时结算：保留预扣，等账单到达后冲正（多退少补）
         if ($ctx->code === 0 && $ctx->priceMode() !== 'per_upstream_cost') {
             try {
                 $billingResult  = BillingService::settle($ctx->uid, $product, $appProduct, $ctx->bizParams, $ctx->data);
@@ -300,7 +363,7 @@ class GatewayService
         if (!$logDisabled) {
             $pointStatus = ($ctx->priceMode() === 'per_upstream_cost') ? 0 : (($ctx->pointCost > 0 || $ctx->countCost > 0) ? 1 : 0);
             $latencyMs = $ctx->latencyMs();
-            self::pushLogToQueue([
+            $callLogId = self::pushLogToQueue([
                 'app_id'        => 0,
                 'product_id'    => $ctx->productId(),
                 'jk_mark'       => $ctx->jkMark,
@@ -320,7 +383,11 @@ class GatewayService
                 'source'        => $ctx->source,
                 'create_time'   => time(),
                 'point_status'  => $pointStatus,
+                'prepay_point'  => $ctx->prepayPoint,
             ]);
+            if ($callLogId > 0 && $ctx->postpaidIntent) {
+                PostpaidIntentService::attachCallLog((string) $ctx->postpaidIntent['intent_no'], $callLogId);
+            }
         }
 
         // 9. 消费记录：已在 BillingService::settle() 事务内写入，此处不再重复落库
@@ -340,6 +407,30 @@ class GatewayService
     }
 
     // ==================== 日志写入 & Redis 工具 ====================
+
+    /**
+     * 退还本次预扣（上游调用异常/交付失败路径）：加点+收入流水+intent 预扣置 0 同事务。
+     * F2 后预扣永远发生在 intent 落库之后，退款必有载体；退款失败不阻断响应也不置零 ctx：
+     * 预扣保留在 intent 上，账单到达正常冲正，账单永不到达则由 72h 安全网（prepayRefundSweep）兜底退还。
+     */
+    private static function refundPrepay(GatewayContext $ctx, $detail)
+    {
+        if (PostpaidMoney::parseDeduct($ctx->prepayPoint) <= 0) {
+            return;
+        }
+        $intentNo = $ctx->postpaidIntent ? (string) $ctx->postpaidIntent['intent_no'] : '';
+        $reason = '返还：调用 ' . (isset($ctx->product['name']) ? $ctx->product['name'] : '')
+            . '，接口标识：' . $ctx->jkMark . '，' . $detail . '，全额退还预扣 ' . $ctx->prepayPoint . ' 元';
+        try {
+            BillingService::refund($ctx->uid, $ctx->prepayPoint, BillingService::makeOrderNo('PR'),
+                $reason, $intentNo);
+        } catch (\Throwable $e) {
+            \think\facade\Log::error('prepay refund error: request_id=' . $ctx->requestId
+                . ', intent_no=' . $intentNo . ', ' . $e->getMessage());
+            return;
+        }
+        $ctx->prepayPoint = '0.0000';
+    }
 
     /** @var \Redis|null Redis 队列连接（db2，与 ThinkPHP Cache 共享） */
     private static $_queueRedis = null;
@@ -383,14 +474,32 @@ class GatewayService
     /**
      * 写入调用日志（同步写 DB，每次调用即时落库）
      */
-    protected static function pushLogToQueue(array $entry): void
+    protected static function pushLogToQueue(array $entry): ?int
     {
         try {
-            GetapiLog::create($entry);
+            $log = GetapiLog::create($entry);
+            return $log && !empty($log->id) ? (int) $log->id : null;
         } catch (\Throwable $e) {
             // \Throwable：内存耗尽等 \Error 也要兜住，保证写日志失败不打断响应
             \think\facade\Log::error('writeLog error: ' . $e->getMessage());
+            return null;
         }
+    }
+
+    /**
+     * 从上游业务响应提取任务号；同步接口允许没有任务号，由账单 tracking_id 继续关联。
+     */
+    private static function extractUpstreamTaskId($data): string
+    {
+        if (!is_array($data)) {
+            return '';
+        }
+        foreach (['task_id', 'upstream_task_id'] as $key) {
+            if (isset($data[$key]) && is_scalar($data[$key])) {
+                return substr((string) $data[$key], 0, 64);
+            }
+        }
+        return '';
     }
 
     /**

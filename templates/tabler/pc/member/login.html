@@ -1,0 +1,46 @@
+{include file="../../overall/header_common" /}
+<div class="auth-standalone">
+    <div class="auth-shell">
+        <a class="auth-site" href="/">{:config('web_site_xtname')}</a>
+        <div class="auth-card">
+            <h1 class="auth-title">用户登录</h1>
+            <form class="theme-form" action="{:url('login')}" method="post" data-theme-form autocomplete="off">
+                <input type="hidden" name="forward" value="{$forward}">
+                {:token()}
+                <div class="form-row"><label class="form-label" for="login-account">登录账号</label><input id="login-account" class="form-control" type="text" name="account" required autocomplete="username" placeholder="支持账号 / 电子邮箱"></div>
+                <div class="form-row"><label class="form-label" for="login-password">登录密码</label><div class="password-field"><input id="login-password" class="form-control" type="password" name="password" required autocomplete="current-password" placeholder="请输入登录密码"><button type="button" class="password-toggle toggle-pwd" data-target="#login-password" aria-label="显示或隐藏密码"><i class="ti ti-eye"></i></button></div></div>
+                {eq name="needVerify" value="1"}
+                <div class="form-row"><label class="form-label">人机验证</label><input type="hidden" name="verify" value=""><div id="ajcaptcha-container-login"></div></div>
+                {/eq}
+                <button class="btn btn-primary w-100" type="submit">立即登录</button>
+                {php}ob_start(); hook('sync_login'); $__syncLogin = trim(ob_get_clean()); $__syncLogin = str_replace('<label>社交账号登入</label>', '', $__syncLogin); $__syncLogin = preg_replace('#<a\s+href="([^"]+)"([^>]*)>\s*<i class="[^"]*login-qq[^"]*"[^>]*>\s*</i>\s*</a>#i', '<a href="$1"$2 class="sync-btn sync-btn-qq"><i class="ti ti-brand-qq"></i>QQ登录</a>', $__syncLogin); $__syncLogin = preg_replace('#<a\s+href="([^"]+)"([^>]*)>\s*<i class="[^"]*login-wechat[^"]*"[^>]*>\s*</i>\s*</a>#i', '<a href="$1"$2 class="sync-btn sync-btn-wx"><i class="ti ti-brand-wechat"></i>微信登录</a>', $__syncLogin); $__hasSyncLogin = strpos($__syncLogin, 'sync-btn') !== false;{/php}
+                {if $__hasSyncLogin}
+                <div class="auth-divider"><span>其他登录方式</span></div>
+                <div class="auth-sync">{$__syncLogin|raw}</div>
+                {/if}
+            </form>
+        </div>
+        <p class="auth-links"><a href="{:url('forget')}">忘记密码？</a><span class="sep">|</span><a href="{:url('register')}">注册新账号</a></p>
+        {if config('web_site_qqqun')}<p class="auth-community">商户交流群：<a href="{:config('web_site_qunurl')}" target="_blank" rel="noopener">{:config('web_site_qqqun')}</a> · 验证口令：{:config('web_site_jc')}</p>{/if}
+    </div>
+</div>
+<script>
+Theme.ready(function () {
+    Theme.form.listen(function (response) {
+        Theme.dialog.msg(response.msg || '登录成功', 'success', function () { window.location.href = response.url; });
+        return false;
+    }, function (response) {
+        var data = response && response.data || {};
+        if (Number(data.needVerify) === 1 && !$('input[name="verify"]').length) {
+            Theme.dialog.msg(response.msg || '登录失败', 'error', function () { window.location.reload(); });
+            return false;
+        }
+        Theme.dialog.msg(response.msg || '登录失败', 'error');
+        if (typeof AjCaptcha !== 'undefined') AjCaptcha.reset();
+    });
+    if (typeof AjCaptcha !== 'undefined' && document.getElementById('ajcaptcha-container-login')) {
+        AjCaptcha.init({el: '#ajcaptcha-container-login', getUrl: '{:url("addons/ajcaptcha/get")}', checkUrl: '{:url("addons/ajcaptcha/check")}', inputName: 'verify', onSuccess: function (token) { $('input[name="verify"]').val(token); }, onFail: function () { $('input[name="verify"]').val(''); }});
+    }
+});
+</script>
+{include file="../../overall/footer_common" /}

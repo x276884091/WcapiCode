@@ -1,0 +1,96 @@
+{include file="header" /}
+<div class="card">
+    <div class="card-header">认证信息</div>
+    <div class="card-body">
+        {if $statusCode == 9 || $statusCode == 1}
+        <div class="theme-notice {if $statusCode == 9}success{else/}warning{/if} mb-4"><i class="ti ti-{if $statusCode == 9}circle-check{else/}clock{/if} me-2"></i>{if $statusCode == 9}实名认证已通过{else/}实名认证已提交，等待审核中{/if}</div>
+        <div class="table-responsive"><table class="table table-vcenter theme-detail-table"><tbody>
+            <tr><th>姓名</th><td>{$legalNameMasked}</td></tr>
+            <tr><th>身份证号</th><td>{$legalIdMasked}</td></tr>
+            <tr><th>手机号</th><td>{$mobileMasked}</td></tr>
+            {if $record.body_type == 1}<tr><th>企业名称</th><td>{$record.body_name}</td></tr><tr><th>统一社会信用代码</th><td>{$record.body_id}</td></tr>{/if}
+        </tbody></table></div>
+        {else}
+        {if $statusCode == 4}<div class="theme-notice danger mb-4"><i class="ti ti-circle-x me-2"></i>实名认证未通过：{$record.status_msg|default='未知原因'}，请重新提交。</div>{/if}
+        <form id="realnameForm" data-theme-form action="{:url('member/realname/submit')}" method="post">
+            <div class="form-row"><label for="body_type">主体类型</label><div class="form-control-wrap"><select id="body_type" name="body_type" class="form-select field-control"><option value="0" {if !$record || $record.body_type == 0}selected{/if}>个人</option><option value="1" {if $record && $record.body_type == 1}selected{/if}>企业</option></select></div></div>
+            <section id="enterprise_block" class="theme-section" hidden>
+                <h2 class="h4 mb-3">企业信息</h2>
+                <div class="form-row"><label>营业执照</label><div class="form-control-wrap">
+                    <div class="d-flex align-items-center gap-3 mb-3"><img id="body-photo-preview" class="avatar avatar-lg" src="{$record.body_photo|default='/static/themes/tabler/img/api-network-cover.png'}" alt="营业执照预览"><button id="body-photo-upload" class="theme-upload-picker" type="button"><i class="ti ti-upload me-2"></i><span class="theme-upload-label">上传营业执照</span></button></div>
+                    <input type="hidden" name="body_photo" id="c-body_photo" value="{$record.body_photo|default=''}"><div class="form-help">非必填，上传后可自动识别企业名称和信用代码。</div>
+                </div></div>
+                <div class="form-row"><label for="body_name">企业名称</label><div class="form-control-wrap"><input id="body_name" class="form-control field-control" type="text" name="body_name" value="{$record.body_name|default=''}" placeholder="上传后自动识别，也可手动输入"></div></div>
+                <div class="form-row"><label for="body_id">信用代码</label><div class="form-control-wrap"><input id="body_id" class="form-control field-control" type="text" name="body_id" value="{$record.body_id|default=''}" placeholder="统一社会信用代码"></div></div>
+            </section>
+            <h2 class="h4 mb-3">个人信息</h2>
+            <div class="form-row"><label>身份证照片</label><div class="form-control-wrap">
+                <div class="d-flex align-items-center gap-3 mb-3"><img id="legal-photo-preview" class="avatar avatar-lg" src="{$record.legal_photo|default='/static/themes/tabler/img/api-network-cover.png'}" alt="身份证预览"><button id="legal-photo-upload" class="theme-upload-picker" type="button"><i class="ti ti-upload me-2"></i><span class="theme-upload-label">上传身份证</span></button></div>
+                <input type="hidden" name="legal_photo" id="c-legal_photo" value="{$record.legal_photo|default=''}"><div class="form-help">非必填，上传后可自动识别姓名和身份证号。</div>
+            </div></div>
+            <div class="form-row"><label for="legal_name">姓名</label><div class="form-control-wrap"><input id="legal_name" class="form-control field-control" type="text" name="legal_name" required value="{$record.legal_name|default=''}" placeholder="上传后自动识别，也可手动输入"></div></div>
+            <div class="form-row"><label for="legal_id">身份证号</label><div class="form-control-wrap"><input id="legal_id" class="form-control field-control" type="text" name="legal_id" required pattern="^\d{17}[\dXx]$" value="{$record.legal_id|default=''}" placeholder="18 位身份证号码"></div></div>
+            <div class="form-row"><label for="mobile">手机号</label><div class="form-control-wrap"><input id="mobile" class="form-control field-control" type="tel" name="mobile" required pattern="^1\d{10}$" value="{$record.mobile|default=''}" placeholder="请输入本人手机号"></div></div>
+            <div class="form-row"><label for="sms_code">短信验证码</label><div class="form-control-wrap"><div class="input-with-action field-control"><input id="sms_code" class="form-control" type="text" name="sms_code" required inputmode="numeric" maxlength="6" placeholder="短信验证码"><button id="btn_send_sms" class="btn btn-outline-primary" type="button">发送验证码</button></div></div></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit"><i class="ti ti-shield-check me-2"></i>提交认证</button></div>
+        </form>
+        {/if}
+    </div>
+</div>
+<script>
+Theme.ready(function () {
+    var enterprise = $('#enterprise_block');
+    function toggleEnterprise() { enterprise.prop('hidden', $('#body_type').val() !== '1'); }
+    $('#body_type').on('change', toggleEnterprise);
+    toggleEnterprise();
+
+    function doOcr(photoType, fileUrl, bodyType) {
+        if (!fileUrl) return;
+        var loading = Theme.dialog.load();
+        $.post('{:url("member/realname/ocr")}', {photo_type: photoType, file_url: fileUrl, body_type: bodyType}, function (response) {
+            Theme.dialog.close(loading);
+            if (Number(response.code) === 1 && response.data) {
+                if (photoType === 'legal_photo') {
+                    if (!$('#legal_name').val() && response.data.name) $('#legal_name').val(response.data.name);
+                    if (!$('#legal_id').val() && response.data.id_number) $('#legal_id').val(response.data.id_number);
+                } else {
+                    if (!$('#body_name').val() && response.data.company_name) $('#body_name').val(response.data.company_name);
+                    if (!$('#body_id').val() && response.data.credit_code) $('#body_id').val(response.data.credit_code);
+                }
+                Theme.dialog.msg('识别成功，已自动填充', 'success');
+            } else Theme.dialog.msg(response.msg || '识别失败，请手动填写', 'error');
+        }, 'json').fail(function () { Theme.dialog.close(loading); Theme.dialog.msg('识别请求异常', 'error'); });
+    }
+    function bindUpload(button, input, preview, photoType, bodyType) {
+        Theme.upload.render({elem: button, url: GV.image_upload_url, done: function (response) {
+            $(input).val(response.url).trigger('change');
+            $(preview).attr('src', response.url);
+            doOcr(photoType, response.url, bodyType);
+        }});
+    }
+    bindUpload('#legal-photo-upload', '#c-legal_photo', '#legal-photo-preview', 'legal_photo', '0');
+    bindUpload('#body-photo-upload', '#c-body_photo', '#body-photo-preview', 'body_photo', '1');
+
+    $('#btn_send_sms').on('click', function () {
+        var mobile = $('#mobile').val();
+        if (!/^1\d{10}$/.test(mobile)) return Theme.dialog.msg('请先填写正确的手机号', 'error');
+        var button = $(this).prop('disabled', true);
+        var loading = Theme.dialog.load();
+        $.post('{:url("member/realname/sms")}', {mobile: mobile}, function (response) {
+            Theme.dialog.close(loading);
+            if (Number(response.code) !== 1) { button.prop('disabled', false); return Theme.dialog.msg(response.msg || '发送失败', 'error'); }
+            Theme.dialog.msg('验证码已发送', 'success');
+            var seconds = 60;
+            var timer = window.setInterval(function () {
+                if (--seconds <= 0) { window.clearInterval(timer); button.text('发送验证码').prop('disabled', false); }
+                else button.text(seconds + ' 秒后重发');
+            }, 1000);
+        }, 'json').fail(function () { Theme.dialog.close(loading); button.prop('disabled', false); Theme.dialog.msg('网络异常，请稍后重试', 'error'); });
+    });
+    Theme.form.listen('#realnameForm', function (response) {
+        Theme.dialog.msg(response.msg || '提交成功', 'success', function () { window.location.href = '{:url("member/realname/index")}'; });
+        return false;
+    });
+});
+</script>
+{include file="footer" /}

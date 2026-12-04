@@ -11,6 +11,7 @@
 // +----------------------------------------------------------------------
 namespace app\common\taglib;
 
+use app\common\library\ThemeResolver;
 use think\template\TagLib;
 
 class Yzn extends Taglib
@@ -26,28 +27,17 @@ class Yzn extends Taglib
 
     /**
      * 加载前台模板
-     * 格式：{template file="Content/footer.html" theme="主题"/}
+     * 格式：{template file="Content/footer.html"/}
+     * 主题固定为 Tabler，不再支持 theme 属性。
      * @param $tag
      * @param $content
      * @return false|string 返回模板解析后的内容
      */
     public function tagTemplate($tag, $content)
     {
-        $config       = cache('Config');
-        $theme        = isset($tag['theme']) ?: $config['theme'];
-        $templateFile = $tag['file'];
-        //不是直接指定模板路径的
-        if (false === strpos($templateFile, config('template.view_suffix'))) {
-            $templateFile = TEMPLATE_PATH . $theme . '/' . $templateFile . config('template.view_suffix');
-        } else {
-            $templateFile = TEMPLATE_PATH . $theme . '/' . $templateFile;
-        }
-        //判断模板是否存在
+        $templateFile = ThemeResolver::templatePath($tag['file']);
         if (!file_exists($templateFile)) {
-            $templateFile = str_replace($theme . '/', 'default/', $templateFile);
-            if (!file_exists($templateFile)) {
-                return '';
-            }
+            throw new \think\exception\TemplateNotFoundException('template not exists:' . $templateFile, $templateFile);
         }
         //读取内容
         $tmplContent = file_get_contents($templateFile);

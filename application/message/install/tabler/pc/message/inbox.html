@@ -1,0 +1,48 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief">
+    <div class="tab-content">
+        <div class="tab-pane show active">
+            <table class="d-none" id="dataTable" data-tabs="dataTable"></table>
+        </div>
+    </div>
+</div>
+<script type="text/html" id="barTool">
+    <a href='{:url("read")}?id={{ d.id }}' lay-data="{title:'查看短消息'}" class="btn btn-primary btn-sm ratio ratio-16x9">查看</a>
+	<a href='{:url("dele")}?id={{ d.id }}' class="btn btn-outline-danger btn-sm">删除</a>
+</script>
+<script type="text/html" id="subject">
+	{literal}{{if d.status}}{/literal}
+		<a href='{:url("read")}?id={{ d.id }}' lay-data="{title:'查看系统消息'}" class="btn btn-primary btn-sm ratio ratio-16x9">{{ d.subject }}</a>
+	{literal}{{else}}{/literal}
+		<a href='{:url("read")}?id={{ d.id }}' lay-data="{title:'查看系统消息'}" class="btn btn-outline-primary btn-sm ratio ratio-16x9">{{ d.subject }}</a>
+	{literal}{{/if}}{/literal}
+</script>
+
+<script>
+
+var table = Theme.table;
+
+    var table = Theme.table,
+        $ = window.jQuery,
+        form = Theme.form;
+    table.render({
+        elem: '#dataTable',
+        title: '收件箱',
+        toolbar: ['refresh'],
+        url: '{:url("inbox")}',
+        cols: [
+            [
+                //{ type: 'checkbox', fixed: 'left' },
+                { field: 'subject', title: '标题',templet: '#subject'},
+                { field: 'send_from', width: 120, title: '发件人' },
+				{ field: 'create_time', width: 180,  title: '发送时间' },
+                { field: 'status', width: 80,align:'center', title: '状态',templet: '<div>{literal}{{if d.status}}{/literal} <button class="btn btn-status-muted btn-sm">已读</button> {literal}{{else}}{/literal} <button class="btn btn-status-info btn-sm">未读</button> {literal}{{/if}}{/literal}</div>' },
+                <!-- { field: 'replyid', width: 80,align:'center', title: '回复',templet: '<div>{literal}{{if d.replyid}}{/literal} <button class="btn btn-primary btn-sm">已回复</button> {literal}{{else}}{/literal} <button class="btn btn-primary btn-outline-danger btn-sm">未回复</button> {literal}{{/if}}{/literal} </div>' }, -->
+                { fixed: 'right', width: 120, title: '操作', templet: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+
+</script>
+{include file="../member/footer" /}

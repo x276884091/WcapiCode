@@ -1,0 +1,60 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief">
+	<div class="tab-content">
+		<div class="tab-pane show active">
+			<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="title_link">
+	<a href="/docs/api/{{ d.jk_mark }}#doc" class="theme-link" target="_blank">{{d.title}}</a>
+</script>
+
+<script type="text/html" id="create_time">
+	{{ Theme.util.formatDate(d.create_time*1000, "yyyy-MM-dd HH:mm") }}
+</script>
+
+<script type="text/html" id="barTool">
+	<a href="/docs/api/{{ d.jk_mark }}#doc" class="btn btn-primary btn-sm btn-outline-primary" target="_blank">查看详情</a>
+	<button type="button" class="btn btn-outline-danger btn-sm unFavBtn" data-id="{{d.id}}" data-pid="{{ d.tid.replace('getapi-','') }}">取消收藏</button>
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+
+var table = Theme.table;
+
+    var table = Theme.table;
+    var layer = Theme.dialog;
+	
+    table.render({
+        id: 'currentTable',
+        elem: '#currentTable',
+        title: '我的收藏',
+        toolbar: ['refresh'],
+        url: "/getapi/console/favorites",
+        cols: [[
+			{ field: 'title', title: '接口名称', templet: '#title_link'},
+			{ field: 'create_time', width: 150, title: '收藏时间', templet: '#create_time'},
+			{ fixed: 'right', width: 180, title: '操作', toolbar: '#barTool'}
+        ]],
+		page: {}
+    });
+
+    // 取消收藏
+    $(document).on('click', '.unFavBtn', function(){
+        var btn = $(this), pid = btn.data('pid');
+        $.post('/docs/api/favorite', {product_id: pid}, function(res){
+            if(res.code == 1 && res.data && res.data.favorited === 0){
+                Theme.dialog.msg('已取消收藏');
+                table.reload('currentTable');
+            }else{
+                Theme.dialog.msg(res.msg || '操作失败');
+            }
+        }, 'json');
+    });
+
+
+</script>
+{include file="../member/footer" /}

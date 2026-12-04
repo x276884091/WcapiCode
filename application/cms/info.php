@@ -50,7 +50,5 @@ return array(
         'category',
         'category_priv',
         'page',
-        'tags',
-        'tags_content',
     ],
 );

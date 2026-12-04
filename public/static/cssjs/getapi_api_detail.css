@@ -1,5 +1,5 @@
 /* getapi - Api控制器 - detail方法 */
-.doc-wrap{max-width:1100px;margin:30px auto;padding:0 15px;}
+.doc-wrap{max-width:1200px;margin:30px auto;padding:0 15px;}
 .doc-header{display:flex;align-items:center;margin-bottom:20px;padding-bottom:15px;border-bottom:1px solid #e6e6e6;}
 .doc-icon{width:52px;height:52px;border-radius:8px;overflow:hidden;background:#f2f2f2;display:flex;align-items:center;justify-content:center;margin-right:15px;flex-shrink:0;}
 .doc-icon img{width:100%;height:100%;object-fit:cover;}
@@ -18,6 +18,9 @@
 .doc-table{width:100%;border-collapse:collapse;}
 .doc-table th,.doc-table td{padding:10px 12px;border:1px solid #e6e6e6;font-size:13px;text-align:left;}
 .doc-table th{background:#f8f8f8;color:#666;font-weight:bold;}
+/* 表格横向滑动容器（2026-11-21 七期）：表格保持正常表格样式，列宽合计超出容器时由容器左右滑动
+   （小屏手机 / 窄窗口同理）；六期的小屏卡片化方案已按用户裁定撤销，两侧与 PythonCode 同构 */
+.doc-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .doc-code{background:#000;color:#cdd6f4;border:none;border-radius:6px;padding:16px;font-family:'Consolas','Monaco','Courier New',monospace;font-size:13px;line-height:1.6;overflow-x:auto;white-space:pre;tab-size:2;}
 .json-key{color:#89b4fa;}.json-string{color:#a6e3a1;}.json-number{color:#fab387;}.json-boolean{color:#cba6f7;}.json-null{color:#f38ba8;}.json-brace{color:#89dceb;}.json-comment{color:#6c7086;font-style:italic;}.php-keyword{color:#cba6f7;}.php-var{color:#89b4fa;}
 .doc-tabs .layui-tab-title li{font-size:13px;}
@@ -25,6 +28,13 @@
 .param-toggle:hover{background:#0d8de6;}
 .param-child td:first-child{padding-left:36px;}
 .param-grandchild td:first-child{padding-left:60px;}
+/* 参数/响应表列扩展（2026-11-20）：固定列宽防挤压；五列（中文名/默认值/枚举/示例/补充说明）统一两行截断 + 「..详细」弹层（全文弹层用 layui layer） */
+.doc-table-fixed{table-layout:fixed;}
+.doc-table-fixed td{word-break:break-word;}
+/* 二期：max-height 硬顶 2 行（line-height 1.6 × 2）；四期：链接改内联跟随文字，默认隐藏，由 JS clampDocDescCells 按实际行数判定显示并二分截断 */
+.doc-desc{position:relative;max-height:3.2em;line-height:1.6;overflow:hidden;}
+.doc-desc-more{display:none;color:#1E9FFF;font-size:12px;cursor:pointer;text-decoration:none;white-space:nowrap;}
+.doc-desc-more:hover{text-decoration:underline;}
 .doc-test-result{margin-top:15px;}
 .doc-test-result pre{background:#000;color:#cdd6f4;border:none;border-radius:6px;padding:16px;max-height:460px;overflow:auto;font-size:12px;font-family:'Consolas','Monaco','Courier New',monospace;line-height:1.6;white-space:pre;tab-size:2;}
 /* 主选项卡 */

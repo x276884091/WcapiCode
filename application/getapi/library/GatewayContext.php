@@ -42,6 +42,8 @@ class GatewayContext
     public $appProduct = null;
     /** @var object|null 插件实例 */
     public $plugin = null;
+    /** @var array|null 后付费调用前意图 */
+    public $postpaidIntent = null;
 
     // ===== 用户配置 =====
     /** @var int 自动添加接口开关（1=开启时未申请的接口自动添加） */
@@ -56,6 +58,10 @@ class GatewayContext
     public $data = null;
     /** @var float 本次扣除点数(元) */
     public $pointCost = 0;
+    /** @var string 本次预扣点数(元，4位定点字符串；per_upstream_cost 转发前预扣，冲正算差额用） */
+    public $prepayPoint = '0.0000';
+    /** @var string 本次预扣 PP 流水单号（落 intent.prepay_order_no，对账资金落点凭据） */
+    public $prepayOrderNo = '';
     /** @var int 是否消耗次数(免费/剩余次数) 1/0 */
     public $countCost = 0;
     /** @var string|int 用量(per_call=1, per_input_chars=字符数, per_upstream_cost=回调后填) */

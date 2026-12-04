@@ -1,0 +1,10 @@
+<div class="theme-support" aria-label="客服与快捷操作">
+    <!-- 全站只保留一个客服入口：统一导向联系页，不再按配置分支输出微信/QQ/自定义客服按钮 -->
+    <a class="theme-support-button" href="/about/contact" title="客服" aria-label="客服"><i class="ti ti-headset"></i></a>
+    <button type="button" class="theme-support-button" data-back-top title="返回顶部" aria-label="返回顶部"><i class="ti ti-arrow-up"></i></button>
+</div>
+<script>
+Theme.ready(function () {
+    $(document).on('click', '[data-back-top]', function () { window.scrollTo({top: 0, behavior: 'smooth'}); });
+});
+</script>

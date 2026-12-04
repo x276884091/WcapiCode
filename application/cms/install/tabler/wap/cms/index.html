@@ -1,0 +1,147 @@
+{include file="../../overall/wap/header" /}
+
+{php}
+	$web_site_gglmid = config('web_site_gglmid');
+	$web_site_zxlmid = config('web_site_zxlmid');
+{/php}
+
+<!-- Hero -->
+<div class="m-hero">
+	<span class="m-hero-badge"><i class="ti-building"></i>&nbsp; 网程科技 · 数据服务平台</span>
+	<h1>一个SDK调用<em>所有API</em></h1>
+	<p>身份核验、OCR识别、数据查询、生活服务等标准化 API 接口，注册即用，按次计费低至 ¥0.001</p>
+	<div class="m-hero-btns">
+		<a class="m-btn m-btn-w" href="/docs"><i class="ti-api-app"></i> 浏览 API</a>
+		<a class="m-btn m-btn-o" href="/member/index/register"><i class="ti-user-plus"></i> 免费注册</a>
+	</div>
+	<div class="m-stats">
+		<div class="m-stat"><b>1000+</b><span>API 接口</span></div>
+		<div class="m-stat"><b>¥0.001</b><span>单次调用起</span></div>
+		<div class="m-stat"><b>99.9%</b><span>服务可用性</span></div>
+		<div class="m-stat"><b>5min</b><span>快速接入</span></div>
+	</div>
+</div>
+
+<!-- 公告 -->
+<div class="m-notice">
+	<span class="m-notice-tag"><i class="ti-volume"></i> 公告</span>
+	{yzn module="cms" action="lists" where="$where" catid="$web_site_gglmid" cache="3600" num="1" order="inputtime desc, id desc" return="data"}
+	{volist name="data" id="vo" mod="4"}
+		<a data-open="{$vo.url}?ajax=1" title="{$vo.title}">{$vo.title}</a>
+	{/volist}
+	{/yzn}
+</div>
+
+<!-- 热门 API -->
+<div class="m-sec">
+	<h2 class="m-sec-title">热门 API</h2>
+	<p class="m-sec-sub">开发者最常调用的接口</p>
+	{php}
+		$mIcons = ['fa-database','fa-code','fa-globe','fa-search','fa-cube','fa-cog'];
+	{/php}
+	<div class="m-api-list">
+		{volist name="hotApis" id="api" key="k"}
+		{php} $i=($k-1)%count($mIcons); {/php}
+		<div class="m-api-card">
+			<a href="/docs/api/{$api.jk_mark}#intro" class="m-api-link-block">
+				<div class="m-api-head">
+					<div class="m-api-ico"><i class="fa {$mIcons[$i]}"></i></div>
+					<h4>{$api.name}</h4>
+				</div>
+				<p class="m-api-desc">{$api.desc_text}</p>
+			</a>
+			<div class="m-api-foot">
+				<span class="m-api-price">¥{$api.price_display} <small>/ 次</small></span>
+				<a href="/docs/api/{$api.jk_mark}#doc" class="m-api-go">查看文档 <i class="ti-chevron-right"></i></a>
+			</div>
+		</div>
+		{/volist}
+	</div>
+	<div class="m-more"><a href="/docs">查看全部 API <i class="ti-chevron-right"></i></a></div>
+</div>
+
+<!-- 最新 API -->
+<div class="m-sec m-sec-alt">
+	<h2 class="m-sec-title">最新 API</h2>
+	<p class="m-sec-sub">近期上新的接口</p>
+	{php}
+		$nIcons = ['fa-bolt','fa-code','fa-globe','fa-cube','fa-database','fa-cog'];
+	{/php}
+	<div class="m-api-list">
+		{volist name="latestApis" id="api" key="k"}
+		{php} $i=($k-1)%count($nIcons); {/php}
+		<div class="m-api-card">
+			<a href="/docs/api/{$api.jk_mark}#intro" class="m-api-link-block">
+				<div class="m-api-head">
+					<div class="m-api-ico"><i class="fa {$nIcons[$i]}"></i></div>
+					<h4>{$api.name}</h4>
+					{if $api.cat_name}<span class="m-api-tag">{$api.cat_name}</span>{/if}
+				</div>
+				<p class="m-api-desc">{$api.desc_text}</p>
+			</a>
+			<div class="m-api-foot">
+				<span class="m-api-price">¥{$api.price_display} <small>/ 次</small></span>
+				<a href="/docs/api/{$api.jk_mark}#doc" class="m-api-go">查看文档 <i class="ti-chevron-right"></i></a>
+			</div>
+		</div>
+		{/volist}
+	</div>
+	<div class="m-more"><a href="/docs">查看全部 API <i class="ti-chevron-right"></i></a></div>
+</div>
+
+<!-- 快速接入 -->
+<div class="m-sec">
+	<h2 class="m-sec-title">5 分钟快速接入</h2>
+	<p class="m-sec-sub">从注册到第一次成功调用</p>
+	<div class="m-steps">
+		<div class="m-step"><div class="m-step-num">1</div><div class="m-step-txt"><h4>注册账号</h4><p>注册即获开发者身份，可生成两把密钥</p></div></div>
+		<div class="m-step"><div class="m-step-num">2</div><div class="m-step-txt"><h4>生成密钥</h4><p>用户中心一键生成主key / 副key</p></div></div>
+		<div class="m-step"><div class="m-step-num">3</div><div class="m-step-txt"><h4>申请接口</h4><p>浏览 API 市场，一键申请所需接口</p></div></div>
+		<div class="m-step"><div class="m-step-num">4</div><div class="m-step-txt"><h4>充值点数</h4><p>按次计费，充多少用多少</p></div></div>
+		<div class="m-step"><div class="m-step-num">5</div><div class="m-step-txt"><h4>发起调用</h4><p>复制示例代码，POST 调用即返回 JSON</p></div></div>
+	</div>
+	<div class="m-more"><a href="/doc?page=get_key"><i class="ti-book"></i> 查看接入指南</a></div>
+</div>
+
+<!-- 平台优势 -->
+<div class="m-sec m-sec-alt">
+	<h2 class="m-sec-title">为什么选择我们</h2>
+	<p class="m-sec-sub">为开发者打造最简单的 API 调用体验</p>
+	<div class="m-adv-grid">
+		<div class="m-adv"><i class="ti-bolt"></i><h4>按次计费</h4><p>无月租，¥0.001/次起</p></div>
+		<div class="m-adv"><i class="ti-flask"></i><h4>在线测试</h4><p>登录后一键试调</p></div>
+		<div class="m-adv"><i class="ti-code"></i><h4>多语言 SDK</h4><p>PHP / Python / cURL 示例</p></div>
+		<div class="m-adv"><i class="ti-shield"></i><h4>双key管控</h4><p>独立开关+IP白名单(CIDR)</p></div>
+	</div>
+</div>
+
+<!-- 最新文章 -->
+<div class="m-sec">
+	<h2 class="m-sec-title">最新文章</h2>
+	<p class="m-sec-sub">了解平台最新动态</p>
+	<div class="m-news">
+		{yzn module="cms" action="lists" modelid="1" where="$where" cache="3600" order="inputtime desc, id desc" num="3" return="data"}
+		{volist name="data" id="vo"}
+		<div class="m-news-item">
+			<a href="{$vo.url}" title="{$vo.title}">
+				<h4>{$vo.title}</h4>
+				<span>{:date("Y-m-d", $vo['inputtime'] ? $vo['inputtime'] : $vo['updatetime'])} · {$vo.description|clear_text=###,40}</span>
+			</a>
+		</div>
+		{/volist}
+		{/yzn}
+	</div>
+</div>
+
+<!-- CTA -->
+<div class="m-cta">
+	<h2>立即开始，5 分钟接入第一个 API</h2>
+	<p>注册即获开发者身份，立即开始接入</p>
+	<div class="m-hero-btns">
+		<a class="m-btn m-btn-w" href="/member/index/register"><i class="ti-user-plus"></i> 免费注册</a>
+		<a class="m-btn m-btn-o" href="/docs"><i class="ti-api-app"></i> 浏览 API</a>
+	</div>
+</div>
+
+{include file="../../overall/wap/kf" /}
+{include file="../../overall/wap/footer" /}

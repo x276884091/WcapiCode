@@ -1,0 +1,65 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief" data-tabs="user">
+    <div class="tab-content">
+        <div class="tab-pane show active">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="ti ti-coin me-1"></i> 余额转点数</h5></div>
+                <div class="card-body">
+                    <form class="theme-form" method="post" data-theme-form>
+                        <div class="theme-form-row">
+                            <label class="form-label">剩余余额</label>
+                            <div class="field-control">
+                                <input type="text" autocomplete="off" class="form-control" value="{$userinfo.amount}" disabled>
+                            </div>
+                        </div>
+                        <div class="theme-form-row">
+                            <label class="form-label">剩余点数</label>
+                            <div class="field-control">
+                                <input type="text" autocomplete="off" class="form-control" value="{$userinfo.point}" disabled>
+                            </div>
+                        </div>
+                        <div class="theme-form-row">
+                            <label class="form-label">转换金额</label>
+                            <div class="field-control">
+                                <input type="text" name="money" id="money" required placeholder="请输入转换金额" autocomplete="off" class="form-control">
+                            </div>
+                            <div class="form-text">余额 1:1 转为点数，可转换点数：<span id="point" class="theme-money">0</span>点 <span id="alert" class="theme-money"></span></div>
+                        </div>
+                        <div class="theme-form-row">
+                            <button class="btn btn-primary" type="submit" data-refresh="false">立即提交</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+
+    
+
+    Theme.form.listen('', function (res) {
+        Theme.dialog.msg(res.msg, {
+            offset: '15px',
+            icon: 1,
+            time: 1000
+        }, function() {
+            window.location.href = res.url;
+        });
+        return false;
+    });
+
+    $("#point").html($("#money").val());
+    $("#money").keyup(function() {
+        $(this).val($(this).val().replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'));
+        $("#point").html($(this).val());
+        if ({$userinfo.amount} < $(this).val()) {
+            $("#alert").html('您的余额不足');
+        } else {
+            $("#alert").html('');
+        }
+    });
+
+</script>
+{include file="../member/footer" /}

@@ -1,0 +1,11 @@
+{include file="../../overall/form_head" /}
+<form class="theme-form" action="{:url('member/index/resetoppwd')}" method="post" data-theme-form autocomplete="off">
+    <div class="theme-dialog-form-head"><h1>重置操作密码</h1><p>通过安全邮箱验证身份后设置新的操作密码。</p></div>
+    <input type="text" hidden autocomplete="username"><input type="password" hidden autocomplete="new-password">
+    <div class="form-row"><label for="reset-email">安全邮箱</label><div class="form-control-wrap"><input id="reset-email" class="form-control" type="email" value="{$userinfo.email}" disabled></div></div>
+    <div class="form-row"><label for="reset-email-code">邮箱验证码</label><div class="form-control-wrap"><div class="input-with-action"><input id="reset-email-code" class="form-control" type="text" name="captcha" required inputmode="numeric" autocomplete="one-time-code" placeholder="请输入邮箱验证码"><button class="btn btn-outline-primary" type="button" data-email-captcha data-event="resetoppwd" data-type="email" data-url="{:url('api/ems/send')}">获取验证码</button></div></div></div>
+    <div class="form-row"><label for="reset-op-password">新密码</label><div class="form-control-wrap"><input id="reset-op-password" class="form-control" type="password" name="newpwd" required pattern="^\d{6}$" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="6 位纯数字"></div></div>
+    <div class="form-row"><label for="reset-op-password-confirm">确认密码</label><div class="form-control-wrap"><input id="reset-op-password-confirm" class="form-control" type="password" name="renewpwd" required pattern="^\d{6}$" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="再次输入操作密码"></div></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">确认重置</button></div>
+</form>
+{include file="../../overall/form_foot" /}

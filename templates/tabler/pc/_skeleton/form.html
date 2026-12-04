@@ -1,0 +1,63 @@
+{include file="../member/header" /}
+{/* ==========================================================================
+   骨架 02 · 表单页（会员中心）
+   结构固定为 div.card > div.card-header + div.card-body > form.theme-form，
+   这是 verify.mjs 里「表单必须有卡片和标题条」那条契约的唯一合法形态。
+   硬性约定：
+     · form 必须有 method="post" 与 data-theme-form，末尾调用 Theme.form.listen()
+       （由 theme.js 接管提交、校验、按钮防重复点击）。
+     · 每个字段一行 .theme-form-row > .form-label + .field-control，不要写内联宽度。
+     · 说明文字用 .form-text；按钮不要放进 .form-text（它的 margin:0 会让按钮贴住输入框），
+       就地动作放 .field-action，整表提交放 .form-actions。
+     · 单选/多选用 .form-check-list > label.form-check，文字写在 .form-check-label 里。
+   ========================================================================== */}
+<div class="card">
+	<div class="card-header">
+		<h3 class="card-title"><i class="ti ti-edit"></i> 基本资料</h3>
+	</div>
+	<div class="card-body">
+		<form class="theme-form" method="post" action="{:url('save')}" data-theme-form>
+			<div class="theme-form-row">
+				<label class="form-label" for="skeletonName">名称</label>
+				<div class="field-control">
+					<input type="text" class="form-control" id="skeletonName" name="name" value="{$row['name']}" maxlength="60" required>
+					<div class="form-text">最多 60 个字符，保存后在列表中展示。</div>
+				</div>
+			</div>
+			<div class="theme-form-row">
+				<label class="form-label" for="skeletonAccount">收款账号</label>
+				<div class="field-control">
+					<div class="input-with-action">
+						<input type="text" class="form-control" id="skeletonAccount" name="account" value="{$row['account']}">
+						<button type="button" class="btn btn-outline-secondary">检测</button>
+					</div>
+				</div>
+			</div>
+			<div class="theme-form-row">
+				<label class="form-label">通知方式</label>
+				<div class="field-control">
+					<div class="form-check-list">
+						<label class="form-check"><input class="form-check-input" type="checkbox" name="notice[]" value="mail" {if in_array('mail', (array)$row['notice'])}checked{/if}><span class="form-check-label">邮件</span></label>
+						<label class="form-check"><input class="form-check-input" type="checkbox" name="notice[]" value="sms" {if in_array('sms', (array)$row['notice'])}checked{/if}><span class="form-check-label">短信</span></label>
+					</div>
+				</div>
+			</div>
+			<div class="theme-form-row">
+				<label class="form-label" for="skeletonRemark">备注</label>
+				<div class="field-control">
+					<textarea class="form-control" id="skeletonRemark" name="remark" rows="3">{$row['remark']}</textarea>
+				</div>
+			</div>
+			<div class="form-actions">
+				<button type="submit" class="btn btn-primary">保存</button>
+				<a class="btn btn-outline-secondary" href="javascript:history.back();">返回</a>
+			</div>
+		</form>
+	</div>
+</div>
+
+<script>
+Theme.form.listen();
+</script>
+
+{include file="../member/footer" /}

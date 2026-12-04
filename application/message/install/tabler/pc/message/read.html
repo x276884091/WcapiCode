@@ -1,0 +1,20 @@
+{include file="../../overall/header_common" /}
+<div class="card-body">
+	<div class="card">
+	  <div class="card-header">{$info.subject}</div>
+	  <div class="card-body">{$info.content|raw}</div>
+	  {if condition="!empty($info['url'])"}
+	  <div class="card-body message-detail-foot">
+	      <a href="{$info.url}" target="_blank" class="btn btn-primary btn-outline-primary">查看详情</a>
+	  </div>
+	  {/if}
+	</div>
+</div>
+
+<script type="text/javascript">
+
+    
+    Theme.form.listen();
+
+</script>
+{include file="../../overall/footer_common" /}

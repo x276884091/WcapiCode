@@ -1,0 +1,39 @@
+<div class="theme-form-row">
+	<label class="form-label">字段定义</label>
+	<div class="field-control w300">
+		<input type="text" name="setting[define]" required autocomplete="off" placeholder="字段定义" class="form-control" id="define" value="{$data.setting.define}">
+		<div class="field-control">
+			<select data-tabs="fasttype">
+				<option data-define="">快速选择</option>
+				<option data-define="varchar(255) NOT NULL">255个字符串以内</option>
+				<option data-define="int(11) NOT NULL">11位以内纯数字</option>
+				<option data-define="tinyint(1) NOT NULL">仅限1位数字</option>
+				<option data-define="decimal(10,2) unsigned NOT NULL">价格</option>
+				<option data-define="text NOT NULL">常用文本文档</option>
+				<option data-define="mediumtext NOT NULL">巨型文本文档</option>
+			</select>
+		</div>
+	</div>
+</div>
+<!-- <div class="theme-form-row">
+	<label class="form-label">数据校验</label>
+	<div class="field-control w300">
+		<input type="text" name="pattern" autocomplete="off" placeholder="正则校验数据合法性，留空不校验" class="form-control" value="{$data.pattern}" id="pattern">
+		<div class="field-control">
+			<select data-tabs="pattern">
+				<option data-define="">常用正则</option>
+				<option data-define="/^[\x{4e00}-\x{9fa5}]+$/u">仅中文</option>
+				<option data-define="/^[a-z]+$/i">仅小写字母</option>
+				<option data-define="/^[0-9.-]+$/">仅数字</option>
+				<option data-define="/^[0-9-]+$/">仅整数</option>
+				<option data-define="/^[0-9a-z]+$/i">小写字母/数字</option>
+				<option data-define="^[a-zA-Z][a-zA-Z0-9_]{1,30}$">小写字母开头/数字/下划线</option>
+				<option data-define="/^[\w\-\.]+@[\w\-\.]+(\.\w+)+$/">E-mail</option>
+				<option data-define="/^http:\/\//">超级链接</option>
+				<option data-define="/^[0-9]{5,20}$/">QQ</option>
+				<option data-define="/^(1)[0-9]{10}$/">手机号码</option>
+				<option data-define="/^[0-9-]{6,13}$/">电话号码</option>
+			</select>
+		</div>
+	</div>
+</div> -->

@@ -72,7 +72,7 @@ class Account extends Model {
             \app\pay\library\Service::submitOrder($money, $order->trade_sn, $pay_type, "充值{$money}元", $notifyurl, $returnurl);
             exit;
         } else {
-            throw new Exception("支付方式不存在");
+            throw new \Exception("支付方式不存在");
         }
 
     }
@@ -136,35 +136,70 @@ class Account extends Model {
     }
 
     /**
-     * 订单结算
-     * @param int    $orderid
-     * @param string $payamount
-     * @param string $memo
-     * @return bool
+     * 订单结算（老支付链路 /pay/index/epay/type/notify 专用）
+     *
+     * 2026-11-26 原子化改造，替掉原先的「读-判断-改写」三段式。旧写法的问题：
+     * 1) 先 get 订单看 status，再 save() 改成 succ —— 支付平台会并发重推同一笔通知，
+     *    两个请求可能同时通过 status 判断，同一笔订单重复入账（资损）；
+     * 2) $user->save(['amount' => $after]) 是绝对覆盖写，会把并发期间余额的其他
+     *    变动（消费/返佣）一起抹掉；
+     * 3) 状态更新与加钱不在同一事务，中途失败会留下「订单已 succ 但钱没到账」。
+     * 现改为：条件更新抢单保证只结算一次，setInc 相对增量保证并发安全，整体包事务。
+     *
+     * @param string $orderid   商户订单号 trade_sn（pay_account 主键）
+     * @param mixed  $payamount 回调返回的实付金额（元），仅用于比对，不回写订单
+     * @param string $memo      备注
+     * @return bool  false 时调用方必须让上游重试；已结算过返回 true（幂等）
      */
     public function settle($orderid, $payamount = null, $memo = '')
     {
-        $order = self::getByTradeSn($orderid);
+        $order = Db::name('pay_account')->where('trade_sn', $orderid)->find();
         if (!$order) {
+            \think\facade\Log::error("Account::settle 订单不存在 trade_sn={$orderid}");
             return false;
         }
-        if ($order->getData('status') != 'succ') {
-            $order->money = $payamount ? $payamount : $order->money;
-            $order->paytime = time();
-            $order->status = 'succ';
-            $order->save();
-            // 更新会员余额
-            $user = Member::get($order->uid);
-            if ($user) {
-                $before = $user->amount;
-                $after = $user->amount + $order->money;
-                //更新会员信息
-                $user->save(['amount' => $after]);
-                //写入日志
-                //MoneyLog::create(['user_id' => $order->user_id, 'money' => $order->amount, 'before' => $before, 'after' => $after, 'memo' => '充值']);
-            }
+        // 终态直接幂等返回，重复回调不再产生第二次入账
+        if ($order['status'] === 'succ') {
+            return true;
         }
-        return true;
+        // 注意：pay_account.money 是 DECIMAL(11,4)，支持小数元（不是点数，点数/佣金靠 type 区分字段）
+        $money = floatval($order['money']);
+        if ($money <= 0) {
+            \think\facade\Log::error("Account::settle 订单金额异常 trade_sn={$orderid} money={$order['money']}");
+            return false;
+        }
+        // 金额只比对不覆盖：旧写法用回调值改写订单金额，等于让回调方决定给我们加多少钱。
+        // money 列已升级 DECIMAL(11,4) 不再截断小数；>1 元差额告警保留作 sanity check，
+        // 只告警不拒付——拒付会造成「已付款未到账」，比金额失真更严重。
+        if ($payamount !== null && $payamount !== '' && abs(floatval($payamount) - $money) > 1) {
+            \think\facade\Log::error("Account::settle 回调金额与订单不符 trade_sn={$orderid} 订单={$money} 回调={$payamount} uid={$order['uid']}");
+        }
+
+        Db::startTrans();
+        try {
+            // 条件更新抢单：只有把非 succ 改成 succ 的那个请求 affected=1，
+            // 并发重推的另一个请求 affected=0，直接退出，不会第二次加钱
+            $affected = Db::name('pay_account')
+                ->where('trade_sn', $orderid)
+                ->where('status', '<>', 'succ')
+                ->update(['status' => 'succ', 'paytime' => time()]);
+            if ($affected !== 1) {
+                Db::rollback();
+                return true;
+            }
+            // 按订单 type 加到对应字段，语义与 _add() 保持一致（1余额 2点数 3佣金）
+            $field = $order['type'] == 2 ? 'point' : ($order['type'] == 3 ? 'pointcard' : 'amount');
+            $r = Db::name('member')->where('id', $order['uid'])->setInc($field, $money);
+            if (!$r) {
+                throw new \Exception("增加{$field}失败 uid={$order['uid']} money={$money}");
+            }
+            Db::commit();
+            return true;
+        } catch (\Throwable $e) {
+            Db::rollback();
+            \think\facade\Log::error("Account::settle trade_sn={$orderid} 错误:" . $e->getMessage());
+            return false;
+        }
     }
 
 }

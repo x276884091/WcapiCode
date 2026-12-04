@@ -1,0 +1,26 @@
+{include file="header" /}
+<div class="card">
+    <div class="card-header"><h5 class="mb-0"><i class="ti ti-pencil me-1"></i> 编辑文章</h5></div>
+    <div class="card-body">
+        <form class="theme-form" method="post" data-theme-form>
+                {:token()}
+                {include file="inputItem" /}
+                {if count($fieldList)}
+                <div class="theme-form-row">
+                    <div>
+                        <button class="btn btn-primary" type="submit" data-type="theme-form" data-refresh="true">立即提交</button>
+                    </div>
+                </div>
+                {/if}
+            </form>
+    </div>
+</div>
+
+<script>
+
+    
+
+    Theme.form.listen();
+
+</script>
+{include file="footer" /}

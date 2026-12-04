@@ -1,0 +1,152 @@
+/* Tabler Skill 详情：头部信息卡、主从文件浏览器与安装侧栏。 */
+.catalog-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:24px 0 14px;color:var(--tblr-secondary-color);font-size:13px;}
+.catalog-breadcrumb a{color:var(--tblr-secondary-color);text-decoration:none;}
+.catalog-breadcrumb a:hover{color:var(--brand);}
+.catalog-breadcrumb i{font-size:12px;opacity:.55;}
+/* 宽度与居中交给 .page-shell（原来是 calc(100% - 32px)，比导航窄 8px）。
+   注意只能用 margin-block：写 margin 简写会把 .page-shell 的 margin-inline:auto 清掉，容器就贴左了。 */
+.skill-wrap{margin-block:0 32px;padding:0;}
+.skill-header-card{margin-bottom:16px;padding:24px;border:1px solid var(--tblr-border-color);border-radius:var(--radius-lg);background:var(--tblr-card-bg);box-shadow:var(--shadow-sm);}
+.skill-header-card .skill-header{gap:18px;margin:0;padding:0;border:0;}
+.skill-header-card .skill-cover{width:64px;height:64px;margin:0;border-radius:15px;font-size:30px;box-shadow:var(--shadow-sm);}
+.skill-info{flex:1;min-width:0;}
+.skill-header-card .skill-name{font-size:clamp(25px,3.5vw,34px);}
+/* 元信息行：共享文件的 .skill-meta 不是 flex（设了 gap 也不生效），标识/徽标只能按 inline 流
+   随意折行；这里显式 flex + 换行。pill 在共享文件里带 margin-left:8px，与 gap 叠加会变成
+   双倍缩进，故在本卡片内归零，间距统一交给 gap。 */
+.skill-header-card .skill-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;}
+.skill-header-card .skill-meta .skill-pill{margin-left:0;}
+.skill-header-card .skill-stats-row{margin-top:14px;}
+.skill-description{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--tblr-border-color);color:var(--tblr-body-color);font-size:15px;line-height:1.8;}
+.skill-intro-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+.skill-intro-band{margin:0 0 16px;padding:16px 20px;border:1px solid var(--tblr-border-color);border-radius:var(--radius-md);background:var(--tblr-card-bg);}
+.skill-intro-band .skill-intro-desc{margin:0;color:var(--tblr-body-color);font-size:14px;line-height:1.8;}
+.skill-layout{gap:20px;grid-template-columns:minmax(0,1fr) 340px;align-items:start;}
+.skill-page .skill-main,.skill-page .skill-side{display:block;}
+/* 桌面两栏落位（按 Tabler 标记重写）：共享 skill_detail_detail.css 的桌面 grid 规则是按 layui
+   标记（.layui-tab / .layui-tab-title / .layui-tab-content）写的，Tabler 这里用 .theme-tabs /
+   .tab-content，拆解标记全部命中不到；只剩 `.skill-layout>.skill-side{grid-row:2}` 生效，
+   于是右栏被顶到选项卡下方的第二行，首行右列空出一大片。此处直接两栏同排顶对齐。 */
+@media(min-width:993px){
+    .skill-page .skill-main{display:block;}
+    .skill-page .skill-layout>.skill-side{grid-column:2;grid-row:1;}
+}
+/* 选项卡条与内容合成一张卡（与 /docs 接口详情 .doc-page 同一套视觉）：
+   页签条用下划线式（theme.css 的 theme-tabs-underline），白卡壳只负责把页签条与内容收在一起。
+   壳不加内边距，页签条底部 1px 分隔线才能铺到卡片左右边界；主栏内的分节去边框，只用分隔线切分。 */
+.skill-page .skill-tabs-card{padding:0;border:1px solid var(--tblr-border-color);border-radius:var(--radius-md);background:var(--tblr-card-bg);box-shadow:var(--shadow-sm);overflow:hidden;}
+.skill-page .skill-tabs-card>.tab-content{padding:20px 24px 24px;}
+.skill-page .theme-tabs .tab-pane{padding-top:0;}
+.skill-section{border-color:var(--tblr-border-color);border-radius:var(--radius-md);background:var(--tblr-card-bg);box-shadow:none;}
+/* 主栏分节：去掉各自的盒子，改用分隔线（右栏 .skill-side 仍保留独立卡片） */
+.skill-page .skill-main .skill-section{margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;}
+.skill-page .skill-main .skill-section+.skill-section{padding-top:20px;border-top:1px solid var(--tblr-border-color);}
+.skill-page .skill-main .skill-section-head{padding:16px 0 10px;border-bottom:0;background:transparent;}
+.skill-page .skill-main .skill-section:first-child .skill-section-head{padding-top:0;}
+.skill-page .skill-main .skill-section-body{padding:0;}
+.skill-section-head{border-bottom-color:var(--tblr-border-color);background:transparent;color:var(--tblr-heading-color);font-size:16px;}
+.skill-section-body{color:var(--tblr-body-color);}
+.skill-section+.skill-section{margin-top:18px;}
+/* 图标色块内的图标统一白字，模板不再写内联色 */
+.skill-cover i{color:#fff;}
+/* 选项卡链接：模板 nav-link 不写内联 color/text-decoration */
+.skill-tab-link{color:inherit;text-decoration:none;}
+/* markdown 渲染区上下内边距（原先写在模板 style 上） */
+.md-view-tight{padding:10px 0;}
+/* 区块正文去内边距（文件清单/纯表格区） */
+.skill-section-body.is-flush{padding:0;}
+/* 文件预览“复制”按钮：默认隐藏，JS $fbCopy.show() 打开 */
+.skill-fb-copy{display:none;margin-left:auto;}
+/* 空态文案补内边距 */
+.skill-empty-text.is-padded{padding:16px;}
+/* 版本行右侧下载按钮 */
+.skill-ver-dl{margin-left:auto;}
+/* 一键安装失败提示弹层正文 */
+.skill-tip-box{padding:16px 20px;color:var(--muted-2);font-size:13px;line-height:2;}
+.skill-tip-box p{margin:0;}
+.skill-side-card{overflow:hidden;}
+.skill-side-card .skill-section-head{background:hsl(var(--surface-h) 20% 97%);}
+.skill-side-btn{border-radius:8px;}
+.skill-cmd{border-color:var(--tblr-border-color);background:hsl(var(--ink-h) 30% 12%);color:#d7e3f4;}
+.skill-api-card{border-color:var(--tblr-border-color);border-radius:10px;background:var(--tblr-card-bg);}
+.skill-api-card:hover{border-color:var(--brand);box-shadow:var(--shadow-sm);}
+.skill-api-name{color:var(--tblr-heading-color);}
+.skill-fb{border-color:var(--tblr-border-color);}
+.skill-fb-list{border-color:var(--tblr-border-color);}
+.skill-fb-item:hover,.skill-fb-item.on{background:var(--brand-soft);color:var(--brand);}
+.skill-fb-preview{border-color:var(--tblr-border-color);}
+.skill-fb-head{border-bottom-color:var(--tblr-border-color);background:hsl(var(--surface-h) 20% 97%);}
+.skill-ver-item{border-bottom-color:var(--tblr-border-color);}
+.skill-page .skill-section .theme-empty{margin:0;}
+.skill-page .skill-section-head>i{color:var(--brand);margin-right:6px;vertical-align:-1px;}
+/* 统计 chip 走 Tabler 变量，替换共享文件里固定的浅灰底/纯黑值（卡片内对比更稳） */
+.skill-page .skill-stats-item{border-color:var(--tblr-border-color);background:var(--surface-2);}
+.skill-page .skill-stats-item b{color:var(--tblr-heading-color);}
+.skill-page .skill-stats-item em{color:var(--muted-2);}
+.skill-section-head.is-flex{display:flex;align-items:center;}
+.skill-ver-cur{margin-left:auto;font-weight:400;color:var(--tblr-secondary-color);font-size:12px;}
+.skill-empty-text{color:var(--tblr-secondary-color);}
+.skill-subhead{margin:14px 0 8px;font-size:13px;font-weight:600;color:var(--tblr-heading-color);}
+.skill-subhead>i{color:var(--brand);margin-right:6px;}
+.skill-danger{color:var(--danger);}
+@media(max-width:992px){
+    .skill-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;}
+    .skill-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:16px;}
+    .skill-side-card{margin:0;}
+    .skill-card-install:first-child{grid-column:1/-1;}
+}
+@media(max-width:768px){
+    .catalog-breadcrumb{margin-top:12px;}
+    .skill-header-card{padding:18px;}
+    /* 头部改两行式网格：图标 + 标题第一行，标识/徽标第二行、统计第三行各自通栏。
+       原先三者都挤在图标右侧的窄栏里（375px 屏只剩约 249px），标题被迫折行、
+       四个统计 chip 按内容长度随便折行且第二行只剩一个，视觉上参差。
+       .skill-info 用 display:contents 让它的子元素直接参与网格（本身无背景/边框，安全）。 */
+    .skill-header-card .skill-header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 14px;align-items:center;}
+    .skill-header-card .skill-info{display:contents;}
+    .skill-header-card .skill-cover{grid-column:1;grid-row:1;width:52px;height:52px;border-radius:12px;font-size:25px;}
+    .skill-header-card .skill-name{grid-column:2;grid-row:1;font-size:22px;line-height:1.35;margin:0;min-width:0;overflow-wrap:anywhere;}
+    .skill-header-card .skill-meta{grid-column:1/-1;grid-row:2;margin-top:0;min-width:0;overflow-wrap:anywhere;}
+    .skill-header-card .skill-stats-row{grid-column:1/-1;grid-row:3;margin-top:2px;min-width:0;}
+    .skill-page .skill-tabs-card>.tab-content{padding:16px 16px 18px;}
+    /* 正文图片原本受 editormd.replenish.css 的 max-width:80% 限制，手机端取消该上限，按可用宽度自适应 */
+    .skill-page .md-view img{max-width:100%!important;}
+    .skill-side{grid-template-columns:1fr;}
+    .skill-card-install:first-child{grid-column:auto;}
+    .skill-fb{flex-direction:column;}
+    .skill-fb-list{width:100%;max-height:260px;border-right:0;border-bottom:1px solid var(--tblr-border-color);}
+    .skill-fb-preview{min-height:420px;}
+    .skill-ver-head{flex-wrap:wrap;}
+}
+@media(max-width:576px){
+    /* 统计 chip 在窄屏按 2×2 网格：浏览/下载一行、发布/更新一行，两列左缘严格对齐。
+       改前是 flex 换行，4 个 chip 宽度不一（日期 chip 比计数 chip 宽一倍），
+       折在哪一行完全取决于文案长度，常出现「一行三个 + 一行一个」。 */
+    .skill-header-card .skill-stats-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    .skill-header-card .skill-stats-item{min-width:0;white-space:nowrap;}
+    /* 标识/版本占满一行，两个徽标并排一行，不再与长文案争同一行 */
+    .skill-header-card .skill-meta>span:first-child{flex-basis:100%;}
+}
+@media(max-width:360px){
+    /* 极窄屏日期 chip 放不进两列，回落单列，避免文字被裁 */
+    .skill-header-card .skill-stats-row{grid-template-columns:1fr;}
+}
+
+/* ------------------------------------------------------------------
+   共享 skill_detail_detail.css（default 主题也在用）的遗留配色收口：
+   只在此文件覆盖，不动共享文件骨架
+   ------------------------------------------------------------------ */
+.skill-pill{padding:3px 10px;border:1px solid var(--tblr-border-color);border-radius:var(--radius-pill);
+    background:var(--tblr-card-bg);color:var(--tblr-secondary-color);font-size:12px;font-weight:500;}
+.skill-pill.classify{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-strong);}
+.skill-pill.key{background:var(--accent-soft);border-color:#fde68a;color:#b45309;}
+.skill-pill.free{background:#ecfdf5;border-color:#a7f3d0;color:#047857;}
+.skill-key-tip{background:var(--accent-soft);border-color:#fde68a;border-radius:var(--radius-sm);color:#b45309;}
+.skill-key-tip a{color:var(--brand-strong);}
+.skill-meta code,.skill-api-mark code,.skill-download-tip code{
+    background:var(--surface-2);border-radius:4px;color:#be123c;}
+.skill-tool-card{border-color:var(--tblr-border-color);border-radius:var(--radius-sm);background:hsl(var(--surface-h) 20% 97%);}
+.skill-tool-icon{background:var(--brand);}
+.skill-ver-item{border:1px solid var(--tblr-border-color);border-radius:var(--radius-sm);background:hsl(var(--surface-h) 20% 97%);}
+.skill-ver-badge{background:var(--brand);}
+.skill-fb-item.on{background:var(--brand-soft);color:var(--brand-strong);border-right-color:var(--brand);}

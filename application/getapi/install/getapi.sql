@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_product` (
   `sync_media_hash` varchar(32) NOT NULL DEFAULT '' COMMENT 'Python侧正文+封面指纹:未变且已本地化则跳过重复下载',
   `description` varchar(500) NOT NULL DEFAULT '' COMMENT '接口简介',
   `content` mediumtext COMMENT '接口介绍(markdown)',
+  `doc_describe` mediumtext COMMENT '文档补充说明(markdown,由PythonCode后台配置并同步)',
   `seo_title` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO标题',
   `seo_keywords` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO关键字',
   `seo_description` varchar(500) NOT NULL DEFAULT '' COMMENT 'SEO摘要',
@@ -227,6 +228,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_log` (
   `params` text COMMENT '入参摘要',
   `code` int(10) NOT NULL DEFAULT '0' COMMENT '返回码:0成功',
   `point_cost` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '消耗金额(元)',
+  `prepay_point` decimal(11,4) NOT NULL DEFAULT '0.0000' COMMENT '按量付费本次预扣点数(元)，冲正算差额用',
   `upstream_cost` decimal(10,6) NOT NULL DEFAULT '0.000000' COMMENT '上游成本(元)',
   `count_cost` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '消耗次数(0=扣余额,1=扣次数)',
   `latency_ms` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '耗时(ms)',
@@ -261,14 +263,19 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_bill` (
   `bill_no` varchar(32) NOT NULL COMMENT '账单号，与 PythonCode postpaid_bill.bill_no 一致',
   `jk_mark` varchar(64) NOT NULL COMMENT '接口标识',
   `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '扣费会员 uid',
+  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT 'PythonCode 平台 UID',
   `cx_code` varchar(64) NOT NULL DEFAULT '' COMMENT '应用标识',
   `tracking_id` varchar(64) NOT NULL DEFAULT '' COMMENT '上游任务号/请求号',
+  `intent_no` varchar(32) NOT NULL DEFAULT '' COMMENT '调用前 intent 编号',
   `usage_text` varchar(255) NOT NULL DEFAULT '' COMMENT '用量文案',
   `billing_items` text COMMENT '计费明细 JSON：档位名/用量/单价/小计',
   `usage_json` text COMMENT '上游原始计量用量 JSON（PythonCode 透传，供「百炼账单明细」页逐字展示）',
   `upstream_cost` decimal(14,6) NOT NULL DEFAULT '0.000000' COMMENT '上游原价（元）',
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数',
   `charge_amount` decimal(14,6) NOT NULL DEFAULT '0.000000' COMMENT '实际扣费金额（元）',
+  `deduct_amount` decimal(14,4) DEFAULT NULL COMMENT '4位实扣点数',
+  `payload_hash` char(64) NOT NULL DEFAULT '' COMMENT 'v2报文哈希',
+  `protocol_version` tinyint(3) unsigned NOT NULL DEFAULT '2' COMMENT '1=历史v1,2=v2',
   `settle_status` varchar(16) NOT NULL DEFAULT 'unsettled' COMMENT 'unsettled/settled/failed/duplicated',
   `settle_way` varchar(16) NOT NULL DEFAULT 'notice' COMMENT 'notice=被动通知 / pull=主动查询',
   `spend_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT 'pay_spend 流水号',
@@ -278,10 +285,86 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_bill` (
   UNIQUE KEY `uk_bill_no` (`bill_no`),
   KEY `idx_uid_status` (`uid`,`settle_status`),
   KEY `idx_jk_created` (`jk_mark`,`created_at`),
-  KEY `idx_cx` (`cx_code`)
+  KEY `idx_cx` (`cx_code`),
+  KEY `idx_platform_bill` (`platform_uid`,`bill_no`),
+  KEY `idx_intent` (`intent_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（PhpCode 侧）';
 
+-- -----------------------------------------------------------
+-- 10. 后付费调用前 intent
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_intent` (
+  `intent_no` varchar(32) NOT NULL,
+  `request_id` varchar(64) NOT NULL,
+  `uid` int(10) unsigned NOT NULL,
+  `product_id` int(10) unsigned NOT NULL,
+  `jk_mark` varchar(64) NOT NULL,
+  `price_mode` varchar(20) NOT NULL,
+  `status` varchar(24) NOT NULL DEFAULT 'created',
+  `upstream_task_id` varchar(64) NOT NULL DEFAULT '',
+  `bill_no` varchar(32) NOT NULL DEFAULT '',
+  `call_log_id` bigint(20) unsigned NOT NULL DEFAULT '0',
+  `prepay_point` decimal(11,4) NOT NULL DEFAULT '0.0000' COMMENT '本次调用预扣点数(元)，冲正算差额用',
+  `prepay_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT '预扣PP流水单号，对账资金落点凭据',
+  `last_error` varchar(255) NOT NULL DEFAULT '',
+  `created_at` int(10) unsigned NOT NULL,
+  `updated_at` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`intent_no`),
+  UNIQUE KEY `uk_request` (`request_id`),
+  KEY `idx_tracking` (`jk_mark`,`request_id`),
+  KEY `idx_status` (`status`,`updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费调用前意图';
 
+-- -----------------------------------------------------------
+-- 11. 后付费单实例查账游标
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_sync_state` (
+  `id` tinyint(3) unsigned NOT NULL,
+  `last_bill_id` bigint(20) unsigned NOT NULL DEFAULT '0',
+  `updated_at` int(10) unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费单实例查账游标';
+
+-- -----------------------------------------------------------
+-- 12. 后付费查账失败重试
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_retry` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `bill_no` varchar(32) NOT NULL,
+  `platform_uid` int(10) unsigned NOT NULL,
+  `payload_hash` char(64) NOT NULL,
+  `payload_json` json DEFAULT NULL COMMENT '失败时原始账单快照，供游标越过后的重试使用',
+  `attempts` int(10) unsigned NOT NULL DEFAULT '0',
+  `next_retry_at` int(10) unsigned NOT NULL DEFAULT '0',
+  `last_error` varchar(255) NOT NULL DEFAULT '',
+  `created_at` int(10) unsigned NOT NULL,
+  `updated_at` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_bill` (`bill_no`),
+  KEY `idx_due` (`next_retry_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费查账失败重试';
+
+-- -----------------------------------------------------------
+-- 13. 后付费历史协议审计水位
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_migration_state` (
+  `id` tinyint(3) unsigned NOT NULL,
+  `history_max_id` bigint(20) unsigned NOT NULL,
+  `audited_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费历史协议审计水位';
+
+-- -----------------------------------------------------------
+-- 14. 后付费 v2 nonce 防重放
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_nonce` (
+  `nonce` char(64) NOT NULL,
+  `purpose` varchar(24) NOT NULL,
+  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0',
+  `created_at` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`nonce`),
+  KEY `idx_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费 v2 nonce 防重放';
 
 -- ============================================================
 -- 演示数据
@@ -297,7 +380,7 @@ INSERT INTO `__PREFIX__getapi_setting` (`name`, `title`, `value`, `type`, `group
 ('register_gift', '注册赠送点数', '10.00', 'number', 'general', 4, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('call_log_days', '日志保留天数', '90', 'number', 'general', 5, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('channel_auto_switch', '通道自动切换', '1', 'switch', 'general', 6, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
-('postpaid_min_point', '后付费接口最低点数要求', '0', 'number', 'general', 7, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+('prepay_point', '按量付费接口预付点数', '10', 'number', 'general', 7, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('postpaid_pull_hours', '后付费补扣窗口(小时)', '25', 'number', 'general', 8, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('postpaid_pull_batch', '后付费补扣批量', '200', 'number', 'general', 9, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('yuan_per_point', '1元=几点数', '100', 'number', 'billing', 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),

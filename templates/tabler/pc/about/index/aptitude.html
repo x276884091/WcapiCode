@@ -1,0 +1,41 @@
+{extend name="index/layout" /}
+{block name="page_content"}
+    
+
+    {if !empty($aptitudeList)}
+    <ul class="aptitude-list">
+        {volist name="aptitudeList" id="item"}
+        <li>
+            <div class="img transition">
+                <img src="{$item['image']}" alt="{$item['title']}" width="280" height="330" loading="lazy" />
+            </div>
+            <h3>{$item['title']}</h3>
+        </li>
+        {/volist}
+    </ul>
+    {else}
+    <div class="theme-empty">
+        <i class="ti ti-photo"></i>
+        <p>暂无资质照片</p>
+    </div>
+    {/if}
+
+<link rel="stylesheet" href="__STATIC__/libs/viewerjs/viewer.min.css?v={$_theme_version}">
+<script src="__STATIC__/libs/viewerjs/viewer.min.js?v={$_theme_version}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var list = document.querySelector('.aptitude-list');
+    if (list) {
+        new Viewer(list, {
+            url: 'src',
+            navbar: true,
+            title: true,
+            toolbar: true,
+            zoomable: true,
+            zoomOnTouch: true,
+            zoomRatio: 0.2
+        });
+    }
+});
+</script>
+{/block}

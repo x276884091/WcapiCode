@@ -33,10 +33,10 @@ class Settings extends MemberBase
      *   POST action=reset_main_key   重置主key（校验操作密码）
      *   POST action=save_main        保存主key 专属配置
      *   POST action=generate_dep_key 生成副key
-     *   POST action=reset_dep_key    重置副key（校验操作密码）
+     *   POST action=reset_dep_key    重置副key（免操作密码，仅前端危险确认）
      *   POST action=save_dep         保存副key 专属配置
      *   POST action=save_common      保存账号级配置
-     *   POST action=get_key          AJAX 取真实 key（which=main|dep，校验操作密码）
+     *   POST action=get_key          AJAX 取真实 key（which=main 校验操作密码，which=dep 免校验）
      *
      * 三个保存 action 刻意分开：各写自己的列，否则两个 Tab 的表单会互相覆盖对方的字段。
      */
@@ -126,20 +126,22 @@ class Settings extends MemberBase
             $this->success('副key 已生成', 'member/settings/appkey#dep');
         }
 
-        // 重置副key（需操作密码）
+        // 重置副key（免操作密码：副key 面向本地/手机等非固定 IP 设备，重置频次高，按用户口径不再卡密码）
         if ($this->request->isPost() && $action == 'reset_dep_key') {
-            $this->assertOpPassword($uid);
             $depKey = $this->generateUniqueRandom('dep_key', 48);
             Db::name('member_api')->where('uid', $uid)->update(['dep_key' => $depKey]);
             $this->success('副key 已重置', 'member/settings/appkey#dep');
         }
 
-        // 取真实 key（AJAX，需操作密码）
-        // 页面源码不携带任何真实凭证：主key 与副key 都只在验证操作密码后由本接口下发，
-        // 再由前端填进 type=password 输入框并就地拼出 URL / JSON 配置。
+        // 取真实 key（AJAX）
+        // 页面源码不携带任何真实凭证：主key 仍需验证操作密码后才下发；
+        // 副key 免校验（本接口只按当前登录 uid 查自表，不存在跨账号读取）。
+        // 取回后由前端填进输入框并就地拼出 URL / JSON 配置。
         if ($this->request->isPost() && $action == 'get_key') {
-            $this->assertOpPassword($uid);
             $which = $this->request->post('which', 'main');
+            if ($which !== 'dep') {
+                $this->assertOpPassword($uid);
+            }
             $column = $which === 'dep' ? 'dep_key' : 'appkey';
             $value = Db::name('member_api')->where('uid', $uid)->value($column);
             $this->success('ok', null, ['key' => $value ? (string) $value : '']);

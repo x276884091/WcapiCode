@@ -1,0 +1,85 @@
+{include file="header" /}
+
+<!-- 导航下通用DIV -->
+{include file="common/header_ty" /}
+<!-- 导航下通用DIV -->
+
+<div class="cat-page cat-page-list">
+
+	<!--S 筛选列表 -->
+	<div class="card card-stack">
+		<div class="card-body">
+			<div class="cat-filters">
+				{yzn module="cms" action="category" catid="$top_parentid" cache="3600" order="id DESC" num="10" return="data"}
+				<div class="cat-filter">
+					<h5 class="cat-filter-label">分类</h5>
+					<a class="cat-chip{if $top_parentid==$catid} active{/if}" target="_self" href="{:getCategory($top_parentid,'url')}">不限</a>
+					{foreach $data as $key=>$vo }
+					<a class="cat-chip{if $vo['id']==$catid} active{/if}" target="_self" href="{$vo.url}">{$vo.catname}</a>
+					{/foreach}
+				</div>
+				{/yzn}
+				{volist name=":filters($modelid,$catid)" id="vo"}
+				<div class="cat-filter">
+					<h5 class="cat-filter-label">{$vo.title}</h5>
+					{volist name="$vo.options" id="vs"}
+					<a class="cat-chip{if $vs.active} active{/if}" target="_self" href="{$vs.url}">{$vs.title}</a>
+					{/volist}
+				</div>
+				{/volist}
+			</div>
+		</div>
+	</div>
+	<!--E 筛选列表 -->
+
+	<!--S 筛选条件 -->
+	{php}$where=structure_filters_sql($modelid);{/php}
+	<!--E 筛选添加 -->
+
+	<!--S 案例列表 -->
+	<div class="card">
+		<div class="card-header cat-list-hd">
+			<h1 class="cat-list-name">{$catname}</h1>
+		</div>
+		<div class="card-body cat-list-body">
+			{php}
+				$lbpxff_sql = getCategory($catid,'lbpxff');
+				if ($lbpxff_sql){
+					$lbpxff =$lbpxff_sql;
+				}else{
+					$lbpxff ="inputtime DESC, id DESC";
+				}
+			{/php}
+			{yzn module="cms" action="lists" where="status = 1" catid="$catid" cache="3600" order="$lbpxff" num="12" page="$page" return="data"}
+			<ul class="cat-grid">
+				{volist name="data" id="vo" mod="4"}
+				<li>
+					<a class="cat-card" href="{$vo.url}" title="{$vo.title}">
+						<div class="cat-card-media">
+							<img loading="lazy" src="{if $vo.thumb}{$vo.thumb}{else}/static/modules/cms/images/nopic.png{/if}" alt="{$vo.title}">
+						</div>
+						<div class="cat-card-body">
+							<h3 class="cat-card-title">{$vo.title|str_cut=###,32}</h3>
+							{if $vo.description}<p class="cat-card-desc">{$vo.description|clear_text=###,60}</p>{/if}
+							<div class="cat-card-foot">
+								<span class="cat-card-meta"><i class="ti ti-eye"></i>{$vo.hits}</span>
+								<span class="cat-card-more">查看详情 <i class="ti ti-chevron-right"></i></span>
+							</div>
+						</div>
+					</a>
+				</li>
+				{/volist}
+			</yzn>
+			{php}
+				$caseEmpty = (empty($data) || count($data) < 1) ? 1 : 0;
+			{/php}
+			{if $caseEmpty}<div class="cat-none theme-empty"><i class="ti ti-mood-sad"></i> 本栏目暂无案例</div>{/if}
+			{$pages|raw}
+		</div>
+	</div>
+	<!--E 案例列表 -->
+
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_menu" /}

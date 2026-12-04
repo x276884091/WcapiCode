@@ -1,0 +1,107 @@
+{include file="../member/header" /}
+
+{/* 会员中心统一版式：日历 / 补签说明 / 积分规则各占一张卡片，与其它会员页一致。
+   原来外层套的是空壳 theme-tabs > tab-content（没有 nav-tabs，永远只有一个 pane），
+   再叠 style="padding: 20px 0"，视觉上只多出一段空白。 */}
+<div class="row g-3">
+	<div class="col-md-7">
+		<div class="card">
+			<div class="card-header">
+				<h3 class="card-title"><i class="ti ti-calendar-check"></i> 签到日历</h3>
+			</div>
+			<div class="card-body">
+				<blockquote class="blockquote">
+					{if $signin}
+					你当前已经连续签到 <b>{$successions}</b> 天，明天继续签到可获得 <b>{$score}</b> 积分
+					{else /}
+					今天签到可获得 <b>{$score}</b> 积分，请点击签到领取积分
+					{/if}
+				</blockquote>
+				{:$calendar->draw($date);}
+			</div>
+		</div>
+	</div>
+	<div class="col-md-5">
+		{if $config.isfillup}
+		<div class="card mb-3">
+			<div class="card-header">
+				<h3 class="card-title"><i class="ti ti-info-circle"></i> 补签说明</h3>
+			</div>
+			<div class="card-body">
+				<p>1. 补签消耗 <strong class="text-danger">{$config.fillupscore}</strong> 积分。</p>
+				<p>2. 漏签 <strong class="text-danger">{$config.fillupdays}</strong> 天内，可以补签。</p>
+				<p>3. 每月可补签 <strong class="text-danger">{$config.fillupnumsinmonth}</strong> 次。</p>
+			</div>
+		</div>
+		{/if}
+		<div class="card table-card">
+			<div class="card-header">
+				<h3 class="card-title"><i class="ti ti-list-check"></i> 签到积分规则</h3>
+			</div>
+			<div class="card-body p-0">
+				<div class="table-responsive">
+					<table class="table table-vcenter card-table">
+						<thead>
+							<tr>
+								<th>连续签到天数</th>
+								<th>获得积分</th>
+							</tr>
+						</thead>
+						<tbody>
+							{volist name="config.signinscore" id="item"}
+							<tr>
+								<th scope="row">第{$key|str_replace='s','',###}天</th>
+								<td>+{$item}</td>
+							</tr>
+							{/volist}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<script>
+Theme.ready(function () {
+    $(document).on("click", ".btn-signin,.today", function() {
+        $.ajax({
+            type: 'post',
+            dataType: 'json',
+            url: "{:url('addons/signin/dosign')}",
+            success: function(res) {
+                if (Number(res.code) !== 1) return Theme.dialog.msg(res.msg || '签到失败', 'error');
+                Theme.dialog.msg(res.msg || '签到成功', {time: 2500}, function() {
+                    location.reload();
+                });
+            },
+            error: function() {
+                Theme.dialog.msg('网络异常，请稍后重试', 'error');
+            }
+        });
+        return false;
+    });
+    {if $fillupscore}
+    $(document).on("click", ".expired[data-date]:not(.today):not(.signed)", function() {
+        var that = this;
+        Theme.dialog.confirm("确认进行补签日期：" + $(this).data("date") + "？<br>补签将消耗" + "{$fillupscore}积分", function() {
+            $.ajax({
+                type: 'post',
+                dataType: 'json',
+                url: "{:url('addons/signin/fillup')}" + "?date=" + $(that).data("date"),
+                success: function(res) {
+                    if (Number(res.code) !== 1) return Theme.dialog.msg(res.msg || '补签失败', 'error');
+                    Theme.dialog.msg(res.msg || '补签成功', {time: 1500}, function() {
+                        location.reload();
+                    });
+                },
+                error: function() {
+                    Theme.dialog.msg('网络异常，请稍后重试', 'error');
+                }
+            });
+        });
+        return false;
+    });
+    {/if}
+});
+</script>
+{include file="../member/footer" /}

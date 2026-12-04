@@ -1,0 +1,97 @@
+{include file="../../overall/header_common" /}
+<!-- 只读详情一律用键值表（对齐 py 侧 call_log.html 的 modal-detail：.table.table-bordered + th 宽 120px），
+     不再用一排 disabled 输入框堆字段：灰底框既不像详情又像表单，还把弹层撑得极高。 -->
+<div class="card-body">
+<table class="table table-bordered theme-detail-table">
+	<tbody>
+	<tr>
+		<th>接口名称</th>
+		<td>{$product.name|default='未知接口'}</td>
+	</tr>
+	<tr>
+		<th>接口标识</th>
+		<td><code>{$product.jk_mark|default='-'}</code></td>
+	</tr>
+	<tr>
+		<th>计费模式</th>
+		<td>{if $log.price_mode=='per_call'}按次{elseif $log.price_mode=='per_input_chars'}按输入字符{elseif $log.price_mode=='per_upstream_cost'}按用量后付费{else}{$log.price_mode|default='-'}{/if}</td>
+	</tr>
+	<tr>
+		<th>用量</th>
+		<td>{if $log.upstream_dosage}{$log.upstream_dosage}{elseif $log.usage}{$log.usage}{else}-{/if}</td>
+	</tr>
+	<tr>
+		<th>扣次</th>
+		<td>{if $log.count_cost > 0}{$log.count_cost}{else}-{/if}</td>
+	</tr>
+	<tr>
+		<th>扣费</th>
+		<td>{if $log.point_cost > 0}<?php echo number_format($log['point_cost'], 4, '.', ''); ?> 元{else}免费{/if}</td>
+	</tr>
+	<tr>
+		<th>扣费状态</th>
+		<td>{if $log.point_status==1}<span class="badge bg-green-lt">已扣费</span>{else}<span class="badge bg-secondary-lt">未扣费</span>{/if}</td>
+	</tr>
+	{if $log.price_mode=='per_upstream_cost'}
+	<!-- 后付费扣费明细：逐档列出计费项/用量/单价/小计，金额直接取自账单原始明细，本地不重算以免与实扣不符。实扣总额见上方「扣费」字段。 -->
+	<tr>
+		<th>扣费明细</th>
+		<td>
+			{if $postpaid}
+			<table class="table table-sm theme-detail-table mb-2">
+				<thead><tr><th>计费项</th><th>用量</th><th>单价(元)</th><th>小计(元)</th></tr></thead>
+				<tbody>
+				{volist name="billingItems" id="it"}
+					<tr>
+						<td>{$it.label|default='-'}</td>
+						<td>{$it.usage|default='0'} {$it.unit_name|default=''}</td>
+						<td>{:number_format((isset($it['unit_price']) ? $it['unit_price'] : 0), 5, '.', '')}</td>
+						<td>{:number_format((isset($it['amount']) ? $it['amount'] : 0), 6, '.', '')}</td>
+					</tr>
+				{/volist}
+				{empty name="billingItems"}<tr><td colspan="4" class="theme-muted">本笔账单未带档位明细（零成本账单或整改前的历史账单）</td></tr>{/empty}
+				</tbody>
+			</table>
+			<div class="theme-muted-sm">账单号 {$postpaid.bill_no}｜结算状态：{if $postpaid.settle_status=='settled'}已结算{else}未结算（点数将在账单到达时扣除）{/if}{if $postpaid.settle_way=='pull'}｜由定时主动查询入账{else/}｜由异步通知入账{/if}</div>
+			{else/}
+			<div class="theme-warn">本笔尚未生成后付费账单：可能仍在等用量数据回传，或已进补录队列重算，实际扣费以最终账单为准。</div>
+			{/if}
+		</td>
+	</tr>
+	{/if}
+	<tr>
+		<th>返回码</th>
+		<td>{if $log.code==0}<span class="badge bg-green-lt">成功</span>{else}<span class="badge bg-red-lt">{$log.code}</span>{/if}</td>
+	</tr>
+	<tr>
+		<th>返回描述</th>
+		<td>{$log.response_desc|default='-'|htmlspecialchars}</td>
+	</tr>
+	<tr>
+		<th>调用IP</th>
+		<td><code>{$log.ip}</code></td>
+	</tr>
+	<tr>
+		<th>调用来源</th>
+		<td>{$log.source|default='-'}</td>
+	</tr>
+	<tr>
+		<th>耗时</th>
+		<td>{$log.latency_ms} ms</td>
+	</tr>
+	<tr>
+		<th>调用时间</th>
+		<td>{:date('Y-m-d H:i:s', $log['create_time'])}</td>
+	</tr>
+	<tr>
+		<th>请求ID</th>
+		<td><code>{$log.request_id|default='-'}</code></td>
+	</tr>
+	<tr>
+		<th>请求参数</th>
+		<td><pre class="theme-detail-pre">{$log.params|default='-'|htmlspecialchars}</pre></td>
+	</tr>
+	</tbody>
+</table>
+</div>
+{include file="../../overall/footer_common" /}

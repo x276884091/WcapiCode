@@ -1,0 +1,27 @@
+{include file="header" /}
+<div class="card">
+    <div class="card-header">密码设置</div>
+    <div class="card-body">
+        <form class="theme-form form-shell" action="{:url('member/index/changepwd')}" method="post" data-theme-form autocomplete="off">
+            <input type="text" hidden autocomplete="username"><input type="password" hidden autocomplete="new-password">
+            <div class="form-row"><label for="old-password">旧密码</label><div class="form-control-wrap"><input id="old-password" class="form-control" type="password" name="oldpassword" required minlength="6" maxlength="30" autocomplete="current-password"></div></div>
+            <div class="form-row"><label for="new-password">新密码</label><div class="form-control-wrap"><input id="new-password" class="form-control" type="password" name="newpassword" required minlength="6" maxlength="30" autocomplete="new-password"><div class="form-help">长度 6–30 位，建议组合使用字母、数字和符号。</div></div></div>
+            <div class="form-row"><label for="renew-password">确认密码</label><div class="form-control-wrap"><input id="renew-password" class="form-control" type="password" name="renewpassword" required minlength="6" maxlength="30" autocomplete="new-password"></div></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit"><i class="ti ti-lock-check me-2"></i>确认修改</button></div>
+        </form>
+    </div>
+</div>
+<script>
+Theme.ready(function () {
+    $('#new-password, #renew-password').on('input', function () {
+        var password = $('#new-password').val();
+        var confirm = $('#renew-password');
+        confirm[0].setCustomValidity(confirm.val() && confirm.val() !== password ? '两次输入的密码不一致' : '');
+    });
+    Theme.form.listen(function (response) {
+        Theme.dialog.msg(response.msg || '密码修改成功', 'success', function () { window.location.href = response.url || '/member/index/login'; });
+        return false;
+    });
+});
+</script>
+{include file="footer" /}

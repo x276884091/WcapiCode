@@ -1,0 +1,270 @@
+{include file="header" /}
+
+{php}
+	$web_site_gglmid = config('web_site_gglmid'); //公告栏目ID
+	$web_site_zxlmid = config('web_site_zxlmid'); //资讯栏目ID
+{/php}
+
+<!-- ===== Hero ===== -->
+<div class="hp-hero">
+	<div class="page-shell">
+		<div class="hp-hero-grid">
+			<div class="hp-hero-text">
+				<span class="hp-hero-badge"><i class="ti ti-database"></i>&nbsp; 网程科技 · 数据服务平台</span>
+				<h1>一个SDK 调用<em>所有API</em></h1>
+				<p>{$htm_qset['web_site_jc']} 提供身份核验、OCR识别、数据查询、生活服务等标准化 API 接口。注册即用，按次计费，无门槛，即开即用，多语言 SDK 5 分钟快速接入。</p>
+				<div class="hp-hero-cta">
+					<a class="hp-btn hp-btn-solid" href="/docs"><i class="ti ti-layout-grid"></i> 浏览 API 市场</a>
+					<a class="hp-btn hp-btn-ghost" href="/doc?page=get_key"><i class="ti ti-rocket"></i> 快速接入指南</a>
+					<a class="hp-btn hp-btn-ghost" href="/member/index/register"><i class="ti ti-user-plus"></i> 免费注册</a>
+				</div>
+				<div class="hp-hero-stats">
+					<div class="hp-hero-stat"><b>1000+</b><span>API 接口</span></div>
+					<div class="hp-hero-stat"><b>¥0.001</b><span>单次调用起</span></div>
+					<div class="hp-hero-stat"><b>99.9%</b><span>服务可用性</span></div>
+					<div class="hp-hero-stat"><b>5min</b><span>快速接入</span></div>
+				</div>
+			</div>
+			<div class="hp-hero-code">
+				<pre><span class="cmt">// 3 步完成第一次 API 调用</span>
+<span class="kw">$appkey</span> = <span class="str">'YOUR_APPKEY'</span>;  <span class="cmt">// 主key / 副key 任一把</span>
+<span class="kw">$params</span> = [<span class="str">'icp'</span> => <span class="str">'example.com'</span>];
+
+<span class="cmt">// 凭证走请求头，业务参数走 JSON body</span>
+<span class="kw">$ch</span> = <span class="fn">curl_init</span>(<span class="str">'https://{:config("web_site_apiym")}/api/newicp'</span>);
+<span class="fn">curl_setopt_array</span>(<span class="kw">$ch</span>, [
+    <span class="kw">CURLOPT_RETURNTRANSFER</span> => <span class="kw">true</span>,
+    <span class="kw">CURLOPT_POST</span>           => <span class="kw">true</span>,
+    <span class="kw">CURLOPT_HTTPHEADER</span>     => [
+        <span class="str">'Authorization: Bearer '</span> . <span class="kw">$appkey</span>,
+        <span class="str">'Content-Type: application/json'</span>,
+    ],
+    <span class="kw">CURLOPT_POSTFIELDS</span>     => <span class="fn">json_encode</span>(<span class="kw">$params</span>),
+]);
+<span class="fn">echo</span> <span class="fn">curl_exec</span>(<span class="kw">$ch</span>);  <span class="cmt">// JSON 返回</span></pre>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- ===== 公告 ===== -->
+<div class="hp-notice">
+	<div class="page-shell">
+		<div class="hp-notice-in">
+			<span class="hp-notice-tag"><i class="ti ti-volume"></i> 公告</span>
+			<div class="hp-notice-title">
+				{yzn module="cms" action="lists" where="$where" catid="$web_site_gglmid" cache="3600" num="1" order="inputtime desc, id desc" return="data"}
+				{volist name="data" id="vo" mod="4"}
+					<a data-open="{$vo.url}?ajax=1" data-width="850" title="{$vo.title}">{$vo.title}</a>
+				{/volist}
+				{/yzn}
+			</div>
+			<a class="hp-notice-more" href="{:getCategory($web_site_gglmid,'url')}">更多公告 <i class="ti-chevron-right"></i></a>
+		</div>
+	</div>
+</div>
+
+<!-- ===== 热门 API ===== -->
+<div class="hp-sec hp-apis">
+	<div class="page-shell">
+		<h2 class="hp-sec-title">热门 API</h2>
+		<p class="hp-sec-sub">开发者最常调用的接口，注册后即可在线测试</p>
+		{php}
+			$apiIcons = ['fa-database','fa-code','fa-globe','fa-search','fa-cube','fa-cog'];
+		{/php}
+		<div class="hp-api-grid">
+			{volist name="hotApis" id="api" key="k"}
+			{php} $icon = $apiIcons[($k - 1) % count($apiIcons)]; {/php}
+			<div class="hp-api-card">
+				<a href="/docs/api/{$api.jk_mark}#intro" class="hp-api-head">
+					<div class="hp-api-ico"><i class="fa {$icon}"></i></div>
+					<h4>{$api.name}</h4>
+				</a>
+				<a href="/docs/api/{$api.jk_mark}#intro" class="hp-api-desc">{$api.desc_text}</a>
+				<div class="hp-api-foot">
+					<span class="hp-api-price">¥{$api.price_display} <small>/ 次</small></span>
+					<a href="/docs/api/{$api.jk_mark}#doc" class="hp-api-link">查看文档 <i class="ti-chevron-right"></i></a>
+				</div>
+			</div>
+			{/volist}
+		</div>
+		<div class="hp-more">
+			<a class="hp-btn hp-btn-primary" href="/docs">查看全部 API <i class="ti-chevron-right"></i></a>
+		</div>
+	</div>
+</div>
+
+<!-- ===== 最新 API ===== -->
+<div class="hp-sec hp-latest">
+	<div class="page-shell">
+		<h2 class="hp-sec-title">最新 API</h2>
+		<p class="hp-sec-sub">近期上新的接口，持续扩展数据服务能力</p>
+		{php}
+			$newIcons = ['fa-bolt','fa-code','fa-globe','fa-cube','fa-database','fa-cog'];
+		{/php}
+		<div class="hp-api-grid">
+			{volist name="latestApis" id="api" key="k"}
+			{php} $icon = $newIcons[($k - 1) % count($newIcons)]; {/php}
+			<div class="hp-api-card">
+				<a href="/docs/api/{$api.jk_mark}#intro" class="hp-api-head">
+					<div class="hp-api-ico"><i class="fa {$icon}"></i></div>
+					<h4>{$api.name}</h4>
+					{if $api.cat_name}<span class="hp-api-tag">{$api.cat_name}</span>{/if}
+				</a>
+				<a href="/docs/api/{$api.jk_mark}#intro" class="hp-api-desc">{$api.desc_text}</a>
+				<div class="hp-api-foot">
+					<span class="hp-api-price">¥{$api.price_display} <small>/ 次</small></span>
+					<a href="/docs/api/{$api.jk_mark}#doc" class="hp-api-link">查看文档 <i class="ti-chevron-right"></i></a>
+				</div>
+			</div>
+			{/volist}
+		</div>
+		<div class="hp-more">
+			<a class="hp-btn hp-btn-primary" href="/docs">查看全部 API <i class="ti-chevron-right"></i></a>
+		</div>
+	</div>
+</div>
+
+<!-- ===== 快速接入 ===== -->
+<div class="hp-sec hp-steps">
+	<div class="page-shell">
+		<h2 class="hp-sec-title">5 分钟快速接入</h2>
+		<p class="hp-sec-sub">从注册到第一次成功调用，只需 5 步</p>
+		<div class="hp-step-grid">
+			<div class="hp-step">
+				<div class="hp-step-num">1</div>
+				<h4>注册账号</h4>
+				<p>注册即获开发者身份，可生成两把独立密钥</p>
+			</div>
+			<div class="hp-step-arrow"><i class="ti-chevron-right"></i></div>
+			<div class="hp-step">
+				<div class="hp-step-num">2</div>
+				<h4>生成密钥</h4>
+				<p>用户中心一键生成主key / 副key</p>
+			</div>
+			<div class="hp-step-arrow"><i class="ti-chevron-right"></i></div>
+			<div class="hp-step">
+				<div class="hp-step-num">3</div>
+				<h4>申请接口</h4>
+				<p>浏览 API 市场，一键申请所需接口</p>
+			</div>
+			<div class="hp-step-arrow"><i class="ti-chevron-right"></i></div>
+			<div class="hp-step">
+				<div class="hp-step-num">4</div>
+				<h4>充值点数</h4>
+				<p>按次计费，充多少用多少</p>
+			</div>
+			<div class="hp-step-arrow"><i class="ti-chevron-right"></i></div>
+			<div class="hp-step">
+				<div class="hp-step-num">5</div>
+				<h4>发起调用</h4>
+				<p>复制示例代码，POST 调用即返回 JSON</p>
+			</div>
+		</div>
+		<div class="hp-more">
+			<a class="hp-btn hp-btn-primary" href="/doc?page=get_key"><i class="ti ti-book"></i> 查看详细接入指南</a>
+		</div>
+	</div>
+</div>
+
+<!-- ===== 为什么选择我们 ===== -->
+<div class="hp-sec hp-why">
+	<div class="page-shell">
+		<h2 class="hp-sec-title">为什么选择 {$htm_qset['web_site_jc']}？</h2>
+		<p class="hp-sec-sub">为开发者打造最简单、最实惠的 API 调用体验</p>
+		<div class="hp-why-grid">
+			<div class="hp-why-card">
+				<div class="hp-why-head">
+					<div class="hp-why-ico"><i class="ti-bolt"></i></div>
+					<h4>按次计费 无月租</h4>
+				</div>
+				<p>没有套餐、没有月费，调用一次扣一次。最低 ¥0.001/次，小项目也能用得起。</p>
+			</div>
+			<div class="hp-why-card">
+				<div class="hp-why-head">
+					<div class="hp-why-ico"><i class="ti ti-flask"></i></div>
+					<h4>在线测试 所见即所得</h4>
+				</div>
+				<p>每个 API 详情页都内置「在线测试」功能，登录后直接试调（真实扣点），确认返回结果满意后再正式接入，告别盲调。</p>
+			</div>
+			<div class="hp-why-card">
+				<div class="hp-why-head">
+					<div class="hp-why-ico"><i class="ti ti-code"></i></div>
+					<h4>多语言 SDK 即拿即用</h4>
+				</div>
+				<p>提供 PHP、Python、cURL 三种调用示例，复制代码改参数就能跑。统一 JSON 返回格式，密钥放请求头即可，无需计算签名。</p>
+			</div>
+			<div class="hp-why-card">
+				<div class="hp-why-head">
+					<div class="hp-why-ico"><i class="ti ti-shield"></i></div>
+					<h4>安全稳定 双key管控</h4>
+				</div>
+				<p>主key / 副key 两把独立凭证，各带调用开关与 IP 白名单（支持 CIDR 网段），可随时一键关闭，99.9% 服务可用性保障。</p>
+			</div>
+			<div class="hp-why-card">
+				<div class="hp-why-head">
+					<div class="hp-why-ico"><i class="ti ti-plug"></i></div>
+					<h4>支持 MCP 协议</h4>
+				</div>
+				<p>全面兼容 Model Context Protocol，Claude Desktop、Cursor 等 AI 客户端可直接调用，让你的 AI 应用即刻获得数据能力。</p>
+			</div>
+			<div class="hp-why-card">
+				<div class="hp-why-head">
+					<div class="hp-why-ico"><i class="ti ti-file-text"></i></div>
+					<h4>文档齐全 接入无忧</h4>
+				</div>
+				<p>每个接口都有完整的参数说明、请求示例、返回字段文档。开发者中心一站式管理密钥、查看调用地址、在线测试。</p>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- ===== 最新文章 ===== -->
+<div class="hp-sec hp-news">
+	<div class="page-shell">
+		<h2 class="hp-sec-title">最新文章</h2>
+		<p class="hp-sec-sub">了解平台最新动态与接口更新</p>
+		<div class="hp-news-grid">
+			{yzn module="cms" action="lists" modelid="1" where="$where" cache="3600" order="inputtime desc, id desc" num="3" return="data"}
+			{volist name="data" id="vo"}
+			<a class="hp-news-card" href="{$vo.url}" title="{$vo.title}">
+				<div class="hp-news-date"><b>{:date("d", $vo['inputtime'] ? $vo['inputtime'] : $vo['updatetime'])}</b><span>{:date("Y-m", $vo['inputtime'] ? $vo['inputtime'] : $vo['updatetime'])}</span></div>
+				<h3>{$vo.title}</h3>
+				<p>{$vo.description|clear_text=###,100}</p>
+				<span class="hp-news-more">查看详情 <i class="ti-chevron-right"></i></span>
+			</a>
+			{/volist}
+			{/yzn}
+		</div>
+	</div>
+</div>
+
+<!-- ===== CTA ===== -->
+<div class="hp-cta">
+	<div class="page-shell">
+		<h2>立即开始，5 分钟接入第一个 API</h2>
+		<p>注册即获开发者身份，立即开始接入</p>
+		<div class="hp-cta-btns">
+			<a class="hp-btn hp-btn-solid" href="/member/index/register"><i class="ti ti-user-plus"></i> 免费注册</a>
+			<a class="hp-btn hp-btn-ghost" href="/docs"><i class="ti ti-layout-grid"></i> 浏览 API 市场</a>
+			<a class="hp-btn hp-btn-ghost" data-open="/cms/index/ptkf" data-width="600" data-height=""><i class="ti ti-headset"></i> 联系我们</a>
+		</div>
+	</div>
+</div>
+
+<!-- ===== 合作伙伴 ===== -->
+<div class="hp-partners">
+	<div class="page-shell">
+		<div class="hp-partners-in">
+			<strong>数据合作伙伴：</strong>
+			{yzn module="links" action="lists" cache="3600" linktype="0" order="listorder ASC" num="10" return="data"}
+			{volist name="data" id="vo"}
+				<a href="{$vo.url}" title="{$vo.name}" target="_blank">{$vo.name}</a>
+			{/volist}
+			{/yzn}
+		</div>
+	</div>
+</div>
+
+<script src="__JS_PATH__/base.js?v={$_theme_version}"></script>
+{include file="footer" /}

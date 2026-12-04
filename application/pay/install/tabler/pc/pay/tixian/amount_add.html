@@ -1,0 +1,55 @@
+{include file="../../overall/header_common" /}
+{/* 弹层（iframe 型）内页：theme-dialog-body-frame 的 padding 为 0，
+   内边距由这层 .card-body 提供；页面上不再套 .card，避免框里套框。 */}
+<div class="card-body">
+	{if !$is_real}
+	<blockquote class="blockquote">
+		您尚未完成实名认证，提现前须先完成实名认证。
+		<a class="btn btn-primary btn-sm theme-gap-left" href="/member/realname/index">前往实名认证</a>
+	</blockquote>
+	{elseif $balance <= 0}
+	<blockquote class="blockquote">
+		您当前余额为 0.00 元，暂无可提现的余额。余额来源于平台返佣，产生返佣后即可在此申请提现。
+	</blockquote>
+	{else}
+	<blockquote class="blockquote">
+		您当前可提现余额：<b class="theme-money">{$balance} 元</b>。提现申请提交后由管理员审核打款，请确认收款账号无误后再提交。
+	</blockquote>
+	<form class="theme-form" method="post" data-theme-form>
+		<div class="theme-form-row">
+			<label class="form-label">收款人姓名</label>
+			<div class="field-control">
+				<input type="text" class="form-control" value="{if $tixian_set['name']}{$tixian_set['name']}{else}未设置{/if}" readonly>
+				<div class="form-text">以实名认证姓名为准，如需更改请联系平台管理员。</div>
+			</div>
+		</div>
+		<div class="theme-form-row">
+			<label class="form-label">收款人账号</label>
+			<div class="field-control">
+				<input type="text" class="form-control" value="{if $tixian_set['account']}{$tixian_set['account']}{else}未设置{/if}" readonly>
+				<div class="form-text">请确认收款人账号，如需更改请联系平台管理员。</div>
+			</div>
+		</div>
+		<div class="theme-form-row">
+			<label class="form-label">提现金额</label>
+			<div class="field-control">
+				<input type="text" name="amount" required placeholder="最大可提现 {$balance} 元" autocomplete="off" class="form-control">
+				<div class="form-text">单位：元，不得超过当前余额 {$balance} 元</div>
+			</div>
+		</div>
+		<div class="theme-form-row">
+			<label class="form-label">备注说明</label>
+			<div class="field-control">
+				<textarea name="mc_remarks" placeholder="可免填" class="form-control"></textarea>
+			</div>
+		</div>
+		<div class="form-actions">
+			<button class="btn btn-primary" type="submit">马上提交</button>
+		</div>
+	</form>
+	{/if}
+</div>
+<script type="text/javascript">
+	Theme.form.listen();
+</script>
+{include file="../../overall/footer_common" /}

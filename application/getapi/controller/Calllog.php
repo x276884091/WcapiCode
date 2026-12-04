@@ -52,26 +52,18 @@ class Calllog extends Adminbase
      * 才按「上游实际成本 × 加价倍数」扣点。长音频转写 / 文生视频这类任务可能延后
      * 数分钟到数小时才回调。若在此期间清空日志，Acceptnotice 会因查不到流水而
      * 无法扣费 —— 这笔钱永久收不回来，通知方还会白重试 5 次（跨 31 小时）。
-     * 所以「成功且未结算」的记录一律保留；结算完成（point_status=1）、或调用失败
-     * （code<>0，零成本不会回传通知、永远等不到结算）后，即可正常清空，避免失败行无限累积。
+     * 所以所有 price_mode=per_upstream_cost 且 point_status=0 的流水一律保留，
+     * 不再区分 code；失败调用同样可能已发生上游成本。未闭环 intent 也额外保护。
      */
     public function truncate()
     {
         // 先统计将保留多少条，用于给出可读的操作结果
-        $keep = LogModel::where('price_mode', Acceptnotice::COST_PRICE_MODE)
-            ->where('point_status', 0)
-            ->where('code', 0)
-            ->count();
+        $keepQuery = LogModel::where('price_mode', Acceptnotice::COST_PRICE_MODE)
+            ->where('point_status', 0);
+        $keep = $keepQuery->count();
 
         $query = LogModel::where('1', '1');
-        if ($keep > 0) {
-            // 保留条件：按上游成本计费 且 尚未结算
-            $query->where(function ($q) {
-                $q->where('price_mode', '<>', Acceptnotice::COST_PRICE_MODE)
-                    ->whereOr('point_status', 1)
-                    ->whereOr('code', '<>', 0);
-            });
-        }
+        \app\getapi\service\PostpaidRetention::protectCallLogQuery($query);
         $deleted = (int) $query->delete();
 
         if ($keep > 0) {

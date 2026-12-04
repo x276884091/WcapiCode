@@ -1,0 +1,564 @@
+/* ==========================================================================
+   开发者文档中心（/doc）独立布局
+   --------------------------------------------------------------------------
+   本页面不继承站点 header，自成一个文档壳层；所有令牌来自 theme.css
+   （doc.html 已在其之前引入），并保留 var() 的兜底值以防单独加载。
+   ========================================================================== */
+
+.doc-page-wrap {
+  display: flex;
+  min-height: 100vh;
+  background: var(--surface, #f6f8fb);
+}
+
+/* ==========================================================================
+   侧栏
+   ========================================================================== */
+
+.doc-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 272px;
+  border-right: 1px solid var(--line, #e2e8f0);
+  background: var(--card, #fff);
+}
+
+.sidebar-header {
+  flex-shrink: 0;
+  padding: 24px 24px 18px;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+}
+.sidebar-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  color: var(--muted-2, #64748b);
+  font-size: 12px;
+  text-decoration: none;
+  transition: color var(--transition, 180ms ease);
+}
+.sidebar-back:hover { color: var(--brand, #2563eb); }
+.sidebar-header h2 {
+  margin: 0;
+  color: var(--ink, #0f172a);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.4;
+}
+.sidebar-header h2::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 15px;
+  margin-right: 9px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--brand, #2563eb), var(--brand-deep, #1e3a8a));
+  vertical-align: -2px;
+}
+.sidebar-header p {
+  margin: 7px 0 0 13px;
+  color: var(--muted-2, #64748b);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+/* flex:1 的滚动容器必须显式 min-height:0，否则内容高度会撑破父级，
+   把 .sidebar-links 顶出视口（底部分组被裁切/遮挡的根因）。*/
+.sidebar-nav {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sidebar-nav::-webkit-scrollbar { width: 6px; }
+.sidebar-nav::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--line-strong, #cbd5e1); }
+.sidebar-nav::-webkit-scrollbar-thumb:hover { background: var(--faint, #94a3b8); }
+.sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+
+.nav-group { margin: 0 0 4px; }
+.nav-group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm, 8px);
+  color: var(--faint, #94a3b8);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--transition, 180ms ease), background var(--transition, 180ms ease);
+}
+.nav-group-title:hover { color: var(--brand, #2563eb); background: var(--brand-soft, #eff6ff); }
+.nav-group-title > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-arrow {
+  width: 6px;
+  height: 6px;
+  margin-right: 3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  opacity: .65;
+  transition: transform var(--transition-slow, 320ms ease);
+}
+.nav-group.collapsed .nav-arrow { transform: rotate(-45deg); }
+/* 分组条目上限放宽：900px 只够约 22 条，接口多的分组展开后会被截断 */
+.nav-group-items {
+  max-height: 2600px;
+  overflow: hidden;
+  transition: max-height var(--transition-slow, 320ms ease);
+}
+.nav-group.collapsed .nav-group-items { max-height: 0; }
+.nav-group-items a {
+  position: relative;
+  display: block;
+  padding: 8px 12px 8px 24px;
+  border-radius: var(--radius-sm, 8px);
+  color: var(--muted, #475569);
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--transition, 180ms ease), background var(--transition, 180ms ease);
+}
+.nav-group-items a:hover { color: var(--brand, #2563eb); background: var(--brand-soft, #eff6ff); }
+.nav-group-items a.active {
+  color: var(--brand-strong, #1d4ed8);
+  background: var(--brand-soft, #eff6ff);
+  font-weight: 650;
+}
+.nav-group-items a.active::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--brand, #2563eb);
+  transform: translateY(-50%);
+}
+
+.sidebar-links {
+  flex-shrink: 0;
+  padding: 12px;
+  border-top: 1px solid var(--line, #e2e8f0);
+  background: var(--surface, #f6f8fb);
+  display: grid;
+  gap: 2px;
+}
+.sidebar-links a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm, 8px);
+  color: var(--muted-2, #64748b);
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: color var(--transition, 180ms ease), background var(--transition, 180ms ease);
+}
+.sidebar-links a:hover { color: var(--brand, #2563eb); background: var(--brand-soft, #eff6ff); }
+
+/* ==========================================================================
+   内容区
+   ========================================================================== */
+
+.doc-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  margin-left: 272px;
+  padding: 40px clamp(24px, 4vw, 56px) 88px;
+  background: var(--card, #fff);
+}
+
+.doc-content h2 {
+  margin: 0 0 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+  color: var(--ink, #0f172a);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+.doc-content h3 {
+  margin: 30px 0 12px;
+  color: var(--ink, #0f172a);
+  font-size: 18px;
+  font-weight: 750;
+}
+.doc-content h4 {
+  margin: 22px 0 10px;
+  color: var(--ink, #0f172a);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.doc-content p, .doc-content li {
+  color: var(--muted, #475569);
+  font-size: 14.5px;
+  line-height: 1.9;
+}
+.doc-content a { color: var(--brand, #2563eb); text-decoration: none; }
+.doc-content a:hover { color: var(--brand-strong, #1d4ed8); text-decoration: underline; }
+.doc-content b, .doc-content strong { color: var(--ink, #0f172a); }
+/* 正文列表的缩进与行间距同样必须用 :where() 降级容器：写成 .doc-content ul 拿到的是
+   (0,1,1)，会压过 tabler .nav{padding-inline-start:0;margin-bottom:0} 和本文件
+   .doc-steps{padding:0}（都是 (0,1,0)）——语言切换选项卡因此整体右移 22px；.doc-steps 也会被顶偏 22px。
+   降级后与 tabler 的 ol,ul{padding-inline-start:2rem} 特异性相同，靠 doc.css 在其之后加载
+   取胜（doc.html 引用顺序：tabler.min.css → theme.css → pages/doc.css）。
+   但 li+li 的间距降级后是 (0,0,2)：tabler 的 .nav-item 不声明 margin-top，压不过它——
+   /doc?page=api_sdk|api_bearer 语言切换页签的第 2 个起会被推下 6px，第一个（选中项）留在
+   原位、2px 品牌色下划线脱离页签条底线，看上去就是「第一个选项卡文字位置不对」。
+   因此 li+li 必须再用 :not(.nav-item) 把页签排除在外。 */
+:where(.doc-content) ol, :where(.doc-content) ul { padding-left: 22px; }
+:where(.doc-content) li + li:not(.nav-item) { margin-top: 6px; }
+.doc-content hr { margin: 28px 0; border: 0; border-top: 1px solid var(--line, #e2e8f0); }
+.doc-content img { border-radius: var(--radius-sm, 8px); }
+
+/* —— 表格 —— */
+.doc-content table {
+  width: 100%;
+  margin: 16px 0 24px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: var(--radius-md, 12px);
+  font-size: 13.5px;
+}
+.doc-content table th {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+  background: var(--surface-2, #f1f5f9);
+  color: var(--muted-2, #64748b);
+  font-weight: 650;
+  text-align: left;
+}
+.doc-content table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+  color: var(--muted, #475569);
+  vertical-align: top;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.doc-content table tr:last-child td { border-bottom: 0; }
+.doc-content table tbody tr:hover td { background: var(--surface, #f6f8fb); }
+
+/* —— 代码 —— */
+.doc-content pre {
+  position: relative;
+  margin: 18px 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  border-radius: var(--radius-md, 12px);
+  background: #0d1526;
+  color: #abb2bf;
+  font: 13px/1.8 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  tab-size: 2;
+}
+.doc-content code.inline {
+  padding: 2px 7px;
+  border-radius: var(--radius-xs, 6px);
+  background: var(--brand-soft, #eff6ff);
+  color: var(--brand-strong, #1d4ed8);
+  font-size: .92em;
+}
+.syn-kw { color: #c678dd; }
+.syn-str { color: #98c379; }
+.syn-cmt { color: #7f848e; font-style: italic; }
+.syn-num { color: #d19a66; }
+.syn-var { color: #61afef; }
+.syn-fn { color: #56b6c2; }
+.syn-const { color: #e06c75; }
+
+.doc-content pre .copy-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: var(--radius-xs, 6px);
+  background: rgba(255, 255, 255, .08);
+  color: #cbd5e1;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition, 180ms ease), background var(--transition, 180ms ease);
+}
+.doc-content pre:hover .copy-btn { opacity: 1; }
+.doc-content pre .copy-btn:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+
+/* —— 提示块 —— */
+.doc-tip {
+  margin: 16px 0;
+  padding: 13px 16px;
+  border: 1px solid var(--accent-line, #fde68a);
+  border-left: 3px solid var(--accent, #f59e0b);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--accent-soft, #fffbeb);
+  color: #92400e;
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+.doc-tip a { color: #b45309; }
+
+/* —— 按钮 —— */
+.doc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 8px 6px 0;
+  padding: 9px 20px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--brand, #2563eb);
+  color: #fff !important;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--transition, 180ms ease), transform var(--transition, 180ms ease);
+}
+.doc-btn:hover { background: var(--brand-strong, #1d4ed8); color: #fff !important; transform: translateY(-1px); }
+.doc-btn.gray {
+  border: 1px solid var(--line, #e2e8f0);
+  background: var(--card, #fff);
+  color: var(--muted, #475569) !important;
+}
+.doc-btn.gray:hover { border-color: var(--brand-line, #bfdbfe); background: var(--brand-soft, #eff6ff); color: var(--brand, #2563eb) !important; }
+
+/* —— 步骤 —— */
+.doc-steps { counter-reset: step; padding: 0; list-style: none; }
+/* 只给直接子项画序号圆点：原先 .doc-steps li 会命中所有后代 li，
+   导致子清单同时出现 disc 圆点 + 序号圆点（双编号）*/
+.doc-steps > li {
+  position: relative;
+  padding: 0 0 20px 44px;
+  color: var(--muted, #475569);
+  font-size: 14.5px;
+  line-height: 1.9;
+}
+.doc-steps > li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand, #2563eb);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.doc-steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 34px;
+  bottom: 2px;
+  width: 1px;
+  background: var(--line, #e2e8f0);
+}
+/* 子级清单：改为小圆点 + 更轻的字号，不再参与外层序号 */
+.doc-steps > li > ol,
+.doc-steps > li > ul,
+.doc-steps-sub { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: none; }
+.doc-steps > li > ol > li,
+.doc-steps > li > ul > li,
+.doc-steps-sub > li {
+  position: relative;
+  padding: 0 0 6px 16px;
+  color: var(--muted, #475569);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.doc-steps > li > ol > li::before,
+.doc-steps > li > ul > li::before,
+.doc-steps-sub > li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: .78em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand-line, #bfdbfe);
+  counter-increment: none;
+}
+.doc-steps > li > ol > li::after,
+.doc-steps > li > ul > li::after,
+.doc-steps-sub > li::after { display: none; }
+
+/* 正文宽度跟父容器走（.doc-content 自身不限宽，正文列同宽铺满）。
+   历史上这里封过 max-width:980px，代价是 1920 屏下内容区有 1536px、正文只占 2/3，
+   h2 的下划线也停在 980px，右边缘一大片死白——读起来就像「段落被截断提前换行」。
+   现在 p / 标题 / 列表 / 表格 / pre / .doc-demo 整列同宽，右边缘齐平；
+   唯一的上限是 .doc-content 自己的左右内边距，窄屏天然 100%，不会溢出。
+   ⚠ 若以后要重新限制行宽，必须同时满足两条：整列统一 + 在容器内居中，
+   否则又会出现右边缘参差、看起来像布局坏了的观感。 */
+
+/* —— 示例对话（api_agent / mcp_agent 同款区块） —— */
+.doc-content .doc-demo {
+  margin: 16px 0;
+  padding: 16px 20px;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface-2, #f1f5f9);
+}
+.doc-content .doc-demo-label {
+  margin: 0 0 8px;
+  color: var(--faint, #94a3b8);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.doc-content .doc-demo-q {
+  margin: 0;
+  color: var(--ink, #0f172a);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.doc-content .doc-demo-flow {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line, #e2e8f0);
+}
+.doc-content .doc-demo-flow .doc-demo-label { margin-bottom: 6px; }
+.doc-content .doc-demo-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted, #475569);
+  font-size: 14px;
+  line-height: 1.85;
+}
+.doc-content .doc-demo-list li { color: var(--muted, #475569); }
+
+/* —— 语言切换选项卡（ul.nav.nav-tabs + a.nav-link）—— */
+/* 标签的盒模型（无边框/无底色/2px 品牌色下划线）由 theme.css 的
+   .theme-tabs.theme-tabs-underline .nav-link 负责；这里只做文档页专属适配：
+   长页签（Objective-C）在窄屏横向滚动、且不得换行。
+   页签条 → 内容的间距由 theme.css 的
+   .theme-tabs .nav-tabs ~ .tab-content > .tab-pane{padding-top:16px} 提供，
+   此处不再给 .tab-content 叠内边距（历史上再加 14px，结果 30px 偏松，与 py 侧不一致）。
+   正文列表规则的项目符号/缩进泄漏见 theme.css 的 :where(.doc-content) 说明。 */
+.doc-content .theme-tabs-underline > .nav .theme-legacy { display: none; }
+.doc-content .theme-tabs-underline > .nav,
+.doc-content .theme-tabs-underline[overflow] > .nav {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.doc-content .theme-tabs-underline > .nav::-webkit-scrollbar { display: none; }
+.doc-content .theme-tabs-underline > .nav-tabs .nav-link { white-space: nowrap; }
+
+/* ==========================================================================
+   移动端
+   ========================================================================== */
+
+.doc-mobile-header { display: none; }
+/* 移动导航全局默认隐藏：仅 900px 以下的 .show 态才显示。
+   （放在媒体查询外，避免桌面端无 display 规则而裸渲染成一段错位文本）*/
+.doc-mobile-nav { display: none; }
+
+@media (max-width: 900px) {
+  .doc-sidebar { display: none; }
+  .doc-content {
+    margin-left: 0;
+    padding: 20px 16px 64px;
+    min-height: calc(100vh - 56px);
+  }
+  .doc-mobile-header {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line, #e2e8f0);
+    background: var(--card, #fff);
+  }
+  .doc-mobile-header h2 {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink, #0f172a);
+    font-size: 14.5px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .doc-menu-btn {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--card, #fff);
+    color: var(--muted, #475569);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .doc-menu-btn:hover { border-color: var(--brand-line, #bfdbfe); color: var(--brand, #2563eb); }
+  /* 右侧动作区：【用户中心】【首页】【目录】三颗同款白底描边钮 */
+  .doc-mobile-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+  .doc-nav-btn {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--card, #fff);
+    color: var(--muted, #475569);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .doc-nav-btn:hover { border-color: var(--brand-line, #bfdbfe); color: var(--brand, #2563eb); }
+  .doc-mobile-nav {
+    display: none;
+    padding: 8px 10px 14px;
+    border-bottom: 1px solid var(--line, #e2e8f0);
+    background: var(--card, #fff);
+  }
+  .doc-mobile-nav.show { display: block; }
+  .doc-mobile-nav a {
+    display: block;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm, 8px);
+    color: var(--muted, #475569);
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .doc-mobile-nav a.active { color: var(--brand-strong, #1d4ed8); background: var(--brand-soft, #eff6ff); font-weight: 650; }
+  .doc-mobile-nav .mobile-group-title {
+    padding: 12px 14px 6px;
+    color: var(--faint, #94a3b8);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+  }
+  .doc-content h2 { font-size: 20px; }
+  .doc-content h3 { font-size: 16.5px; }
+  .doc-content p, .doc-content li { font-size: 14px; }
+  .doc-content pre { padding: 14px; font-size: 12px; }
+  .doc-content table { display: block; overflow-x: auto; font-size: 13px; }
+}

@@ -1,0 +1,23 @@
+</main>
+<script>
+Theme.ready(function () {
+    Theme.form.listen(function (response) {
+        var message = response.msg || '操作成功';
+        function complete() {
+            if (window.parent !== window && parent.Theme) {
+                parent.Theme.dialog.close(Number(window.name));
+                parent.location.reload();
+            } else if (response.url) {
+                window.location.href = response.url;
+            } else {
+                window.location.reload();
+            }
+        }
+        if (window.parent !== window && parent.Theme) parent.Theme.dialog.msg(message, 'success', complete);
+        else Theme.dialog.msg(message, 'success', complete);
+        return false;
+    });
+});
+</script>
+</body>
+</html>

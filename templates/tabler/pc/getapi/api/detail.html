@@ -1,0 +1,711 @@
+{include file="../../overall/header_menu" /}
+<link rel="stylesheet" href="__STATIC__/cssjs/getapi_api_detail.css?v={$_theme_version}">
+<link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/api-detail.css?v={$_theme_version}">
+{if $product.content || $product.doc_describe}
+<link rel="stylesheet" href="__STATIC__/addons/editormd/css/editormd.preview.min.css?v={$_theme_version}">
+<link rel="stylesheet" href="__STATIC__/addons/editormd/editormd.replenish.css?v={$_theme_version}">
+{/if}
+<div class="doc-wrap doc-page page-shell">
+    <!-- 接口头部间距优化（2026-11-25 用户报「头部太挤」）：间距/换行样式由 pages/api-detail.css + theme.css 基线承载 -->
+    <div class="doc-header-card">
+    <div class="doc-header">
+        <div class="doc-icon">
+            {if condition="$product.icon && strpos($product['icon'], 'fa-') === 0"}<i class="fa {$product.icon}"></i>{elseif condition="$product.icon"}<img src="{$product.icon|get_file_path}" alt="{$product.name}">{else/}<i class="ti ti-api-app"></i>{/if}
+        </div>
+        <div class="doc-info">
+            <h1 class="doc-name">{$product.name}</h1>
+            <div class="doc-meta">
+                <span>接口标识: <code>{$product.jk_mark}</code></span>
+                <span>价格: {$priceYuan}</span>
+                {if $product.is_async}<span class="badge bg-warning-lt">异步响应</span>{else/}<span class="badge bg-primary-lt">同步响应</span>{/if}
+                {if $product.price == 0 && $product.price_mode != 'per_upstream_cost'}<span class="badge bg-success-lt">免费</span>{/if}
+                {if $product.is_hot}<span class="badge bg-orange-lt">热门</span>{/if}
+            </div>
+        </div>
+        <div class="doc-actions">
+            {if $isLogin}
+            <button type="button" class="btn btn-primary btn-sm" id="favBtn">
+                <i class="fa api-fav-ic {if $isFavorited}fa-star{else/}fa-star-o{/if}"></i> {if $isFavorited}已收藏{else/}收藏{/if}
+            </button>
+            {if $isSubscribed}
+            <button type="button" class="btn btn-status-done btn-sm" disabled><i class="ti ti-check"></i> 已添加</button>
+            {else/}
+            <button type="button" class="btn btn-outline-primary btn-sm" id="addAppBtn"><i class="ti ti-plus"></i> 添加接口</button>
+            {/if}
+            {else/}
+            <a href="/member/index/login" class="btn btn-primary btn-sm">登录后收藏/添加</a>
+            {/if}
+        </div>
+    </div>
+    </div>
+
+    <!-- 关联接口（仅当接口组有数据时展示） -->
+    {if !empty($groupProducts)}
+    <div class="doc-related">
+        <div class="doc-related-head"><i class="ti ti-link"></i> 关联接口</div>
+        <div class="doc-group-grid">
+            {volist name="groupProducts" id="gp"}
+            <a class="doc-group-card" href="/docs/api/{$gp.jk_mark}#intro">
+                <div class="doc-group-head">
+                    <div class="doc-group-icon">{if condition="$gp.icon && strpos($gp['icon'], 'fa-') === 0"}<i class="fa {$gp.icon}"></i>{elseif condition="$gp.icon"}<img src="{$gp.icon|get_file_path}" alt="{$gp.name}">{else/}<i class="ti ti-api-app"></i>{/if}</div>
+                    <div class="doc-group-meta">
+                        <div class="doc-group-name">{$gp.name}</div>
+                        <div class="doc-group-mark"><code>{$gp.jk_mark}</code></div>
+                    </div>
+                </div>
+                {if $gp.description}<div class="doc-group-desc">{$gp.description}</div>{/if}
+            </a>
+            {/volist}
+        </div>
+    </div>
+    {/if}
+
+    <!-- 主选项卡：URL hash 用 #intro / #doc / #test 驱动，面板 id 另加 pane- 前缀，
+         避免 hash 与 DOM id 同名触发浏览器原生锚点滚动（进页自动下拉一截） -->
+    <div class="theme-tabs theme-tabs-underline doc-tabs-card" data-tabs="docDemoTabBrief">
+        <ul class="nav nav-tabs" role="tablist"  id="docTabTitles">
+            <li class="active nav-item"><a class="nav-link" data-target="#pane-intro">接口介绍</a></li>
+            <li class="nav-item"><a class="nav-link" data-target="#pane-doc">接口文档</a></li>
+            <li class="nav-item"><a class="nav-link" data-target="#pane-test">在线测试</a></li>
+        </ul>
+        <div class="tab-content">
+
+            <!-- ========== Tab1: 接口介绍 ========== -->
+            <div class="tab-pane show active" id="pane-intro">
+                {if $product.price_mode == 'per_upstream_cost' && $priceRules}
+                <div class="doc-section doc-block">
+                    <div class="doc-section-head">计费规则</div>
+                    <div class="doc-section-body">
+                        <table class="doc-table">
+                            <thead><tr><th>计费项</th><th>单价</th></tr></thead>
+                            <tbody>
+                            {volist name="priceRules" id="pr"}
+                                <tr><td>{$pr.label}</td><td>{$pr.text}</td></tr>
+                            {/volist}
+                            </tbody>
+                        </table>
+                        <div class="doc-hint">
+                            <p>实际费用 = 模型用量 × 对应档位单价，扣费完成后可通过【用户中心】-【开发者中心】-【AI账单明细】查看扣费明细。</p>
+                            <p>{if $prepayPoint > 0}调用本接口需预扣 {$prepayPoint} 元，出账后系统会按实际消费冲正点数（多退少补）。{/if}</p>
+                        </div>
+                    </div>
+                </div>
+                {/if}
+                {if $product.content || $product.description || !empty($tag_list)}
+                <div class="doc-section">
+                    <div class="doc-section-body doc-content-body">
+                        {if $product.description}
+                        <div class="doc-intro-desc">{$product.description}</div>
+                        {/if}
+                        {if $product.content}
+                        <div id="content-view" class="md-view"><textarea class="md-src">{$product.content|raw}</textarea></div>
+                        {/if}
+                        {if !empty($tag_list)}
+                        <div class="doc-intro-tags">
+                            {volist name="tag_list" id="tag"}
+                            <a class="doc-pill" href="/search?type=api&keyword={$tag|urlencode}"><i class="ti ti-tag"></i> {$tag|htmlspecialchars}</a>
+                            {/volist}
+                        </div>
+                        {/if}
+                    </div>
+                </div>
+                {/if}
+                <!-- 常见问题（faq_json，与文章详情页同源同口径） -->
+                {if !empty($faq_list)}
+                <div class="doc-section doc-block">
+                    <div class="doc-section-head">常见问题</div>
+                    <div class="doc-section-body">
+                        {volist name="faq_list" id="faq"}
+                        <div class="doc-faq-item">
+                            <div class="doc-faq-q">问：{$faq.q|htmlspecialchars}</div>
+                            <div class="doc-faq-a">答：{$faq.a|htmlspecialchars}</div>
+                        </div>
+                        {/volist}
+                    </div>
+                </div>
+                {/if}
+                <!-- 描述/正文/标签全部为空且无计费与 FAQ 时的兜底 -->
+                {if !$product.content && !$product.description && empty($tag_list) && empty($faq_list) && empty($priceRules)}
+                <div class="doc-empty">暂无接口介绍</div>
+                {/if}
+            </div>
+
+            <!-- 字段行递归渲染（九期R2，2026-11-24 用户改口径：全部默认收缩）：每个容器字段独立路径式分组（顶层 ret_staff、嵌套 ret_staff.staff），
+                 子行可见性=所有祖先组均展开；所有 depth>=1 子行服务端直出 display:none 默认收缩，与 Py doc_macros.html 同源 -->
+            {function name="renderParamField" vars='$field,$group,$depth=0,$ancestors=""'}
+            {php}$own = $depth > 0 ? $group . '.' . $field['name'] : $group; $childAnc = $depth == 0 ? $own : $ancestors . ',' . $own;{/php}
+            <tr{if $depth >= 1} class="param-child{if $depth >= 2} param-grandchild{/if}" data-ancestors="{$ancestors}" style="display:none;"{/if}>
+                <td><code>{$field.name}</code>{if isset($field.children) && !empty($field.children)}<span class="param-toggle" onclick="toggleParamGroup(this,'{$own}')">+</span>{/if}</td>
+                <td>{if isset($field.title) && $field.title}<div class="doc-desc"><span class="doc-desc-text">{$field.title}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.title|htmlspecialchars}" data-label="中文名" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{$field.type|default='string'}</td>
+                <td>{if isset($field.required) && $field.required && $field.required != 2}<span class="doc-required">必填</span>{elseif isset($field.required) && $field.required == 2/}<span class="doc-conditional">条件</span>{else/}选填{/if}</td>
+                <td>{if isset($field['default']) && $field['default'] !== ''}<div class="doc-desc"><code><span class="doc-desc-text">{$field.default}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.default|htmlspecialchars}" data-label="默认值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.enum) && $field.enum/}<div class="doc-desc"><span class="doc-desc-text">{$field.enum}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.enum|htmlspecialchars}" data-label="枚举取值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.example) && $field.example/}<div class="doc-desc"><code><span class="doc-desc-text">{$field.example}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.example|htmlspecialchars}" data-label="示例值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.desc) && $field.desc}<div class="doc-desc"><span class="doc-desc-text">{$field.desc}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.desc|htmlspecialchars}" data-label="补充说明" onclick="showDescDetail(this)">..详细</a></div>{else/}<div class="doc-desc"></div>{/if}</td>
+            </tr>
+            {if isset($field.children) && !empty($field.children)}
+            {volist name="$field.children" id="child"}
+            {$renderParamField($child, $own, $depth + 1, $childAnc)}
+            {/volist}
+            {/if}
+            {/function}
+            {function name="renderReturnField" vars='$field,$group,$depth=0,$ancestors=""'}
+            {php}$own = $depth > 0 ? $group . '.' . $field['name'] : $group; $childAnc = $depth == 0 ? $own : $ancestors . ',' . $own;{/php}
+            <tr{if $depth >= 1} class="param-child{if $depth >= 2} param-grandchild{/if}" data-ancestors="{$ancestors}" style="display:none;"{/if}>
+                <td><code>{$field.name}</code>{if isset($field.children) && !empty($field.children)}<span class="param-toggle" onclick="toggleParamGroup(this,'{$own}')">+</span>{/if}</td>
+                <td>{if isset($field.title) && $field.title}<div class="doc-desc"><span class="doc-desc-text">{$field.title}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.title|htmlspecialchars}" data-label="中文名" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{$field.type|default='string'}</td>
+                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.enum) && $field.enum/}<div class="doc-desc"><span class="doc-desc-text">{$field.enum}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.enum|htmlspecialchars}" data-label="枚举取值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.example) && $field.example/}<div class="doc-desc"><code><span class="doc-desc-text">{$field.example}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.example|htmlspecialchars}" data-label="示例值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.desc) && $field.desc}<div class="doc-desc"><span class="doc-desc-text">{$field.desc}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.desc|htmlspecialchars}" data-label="补充说明" onclick="showDescDetail(this)">..详细</a></div>{else/}<div class="doc-desc"></div>{/if}</td>
+            </tr>
+            {if isset($field.children) && !empty($field.children)}
+            {volist name="$field.children" id="child"}
+            {$renderReturnField($child, $own, $depth + 1, $childAnc)}
+            {/volist}
+            {/if}
+            {/function}
+
+            <!-- ========== Tab2: 接口文档 ========== -->
+            <div class="tab-pane" id="pane-doc">
+                <!-- 接口基本信息 -->
+                <div class="api-info-bar">
+                    <div>
+                        <span class="api-label">接口地址：</span>
+                        <code class="api-value">https://{$domain}/api/{$product.jk_mark}</code>
+                        <a href="javascript:;" class="api-copy-link" onclick="navigator.clipboard.writeText('https://{$domain}/api/{$product.jk_mark}').then(function(){Theme.dialog.msg('已复制')});"><i class="ti ti-copy"></i></a>
+                    </div>
+                    <div>
+                        <span class="api-label">请求方式：</span>
+                        <span class="api-method">POST</span>
+                    </div>
+                </div>
+
+                <!-- 请求参数 + JSON示例 -->
+                <div class="doc-section doc-block">
+                    <div class="doc-section-head">业务请求参数</div>
+                    <div class="doc-section-body">
+                        {if isset($doc.params) && !empty($doc.params)}
+                        <!-- 表格保持正常样式，超宽由容器左右滑动（.doc-table-scroll，2026-11-21 七期）
+                             min-width（2026-11-25 修复）= 固定列合计 + 末列（补充说明/说明）230px 保底：
+                             table-layout:fixed 下末列是自适应列，容器窄于固定列合计时被压成 0 宽
+                             （表头竖排单字、正文被 clampDocDescCells 截成空串），故用 min-width 撑住，缺的宽度交给容器横滑。
+                             列宽合计与 colgroup 同源字节均未改动，网程聚合数据 侧同源断言不受影响 -->
+                        <div class="doc-table-scroll">
+                        <table class="doc-table doc-table-fixed" style="min-width:1060px;">
+                            <colgroup><col style="width:180px"><col style="width:110px"><col style="width:70px"><col style="width:60px"><col style="width:90px"><col style="width:110px"><col style="width:210px"><col></colgroup>
+                            <thead>
+                                <tr><th>字段名</th><th>中文名</th><th>类型</th><th>必填</th><th>默认值</th><th>枚举取值</th><th>示例值</th><th>补充说明</th></tr>
+                            </thead>
+                            <tbody>
+                                {volist name="doc.params" id="p"}
+                                {$renderParamField($p, 'param_'.$p.name)}
+                                {/volist}
+                            </tbody>
+                        </table>
+                        </div>
+                        {/if}
+                        <div class="doc-quick-links">
+                            <a href="/doc?page=get_key" target="_blank" class="btn btn-outline-primary btn-sm"><i class="ti ti-rocket"></i> 快速接入指南</a>
+                            <a href="/doc?page=api_bearer" target="_blank" class="btn btn-outline-primary btn-sm"><i class="ti ti-code"></i> 查看调用示例</a>
+                        </div>
+                    </div>
+                </div>
+
+                {if $isAsync}
+                <!-- 任务类接口：提交响应（固定 3 字段） -->
+                <div class="doc-section doc-block">
+                    <div class="doc-section-head">提交后业务响应字段</div>
+                    <div class="doc-section-body">
+                        <div class="doc-hint">本接口为异步任务类：提交后立即返回 task_id，需再调用 <a href="/docs/api/taskresult#doc" target="_blank" rel="noopener"><strong>taskresult</strong></a>（传 task_id 或 serialnumber）查询任务结果，结果字段见下方「业务响应字段-异步」。下表为响应 data 内的字段（code/desc/request_id 为通用包装字段，不再列出）。</div>
+                        <div class="doc-table-scroll">
+                        <!-- min-width=530+230：末列「说明」同样保底，窄容器交给容器横滑 -->
+                        <table class="doc-table" style="margin-bottom:16px;min-width:760px;">
+                            <colgroup><col style="width:220px"><col style="width:90px"><col style="width:220px"><col></colgroup>
+                            <thead>
+                                <tr><th>字段名</th><th>类型</th><th>示例值</th><th>说明</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><code>task_id</code></td><td>string</td><td><code>ac012**00000000</code></td><td>任务ID，用于调用 taskresult 查询结果</td></tr>
+                                <tr><td><code>serialnumber</code></td><td>string</td><td><code>order**11190001</code></td><td>调用方传入的流水号（未传为空串），也可用于查询结果</td></tr>
+                                <tr><td><code>task_msg</code></td><td>string</td><td><code>任务提交成功</code></td><td>任务提示信息</td></tr>
+                            </tbody>
+                        </table>
+                        </div>
+                        <div class="doc-sublabel">JSON 示例：</div>
+                        <div class="doc-sublabel text-success">提交成功：</div>
+                        <pre class="doc-code" data-code-type="json">{$successJson|raw}</pre>
+                        <div class="doc-sublabel text-danger">提交失败：</div>
+                        <pre class="doc-code" data-code-type="json">{literal}{{/literal}
+  "code": 999,
+  "desc": "错误描述",
+  "request_id": "abc123..."
+{literal}}{/literal}</pre>
+                    </div>
+                </div>
+
+                <!-- 任务类接口：业务响应字段-异步（仅 returns_data 业务字段，与同步表同构） -->
+                <div class="doc-section doc-block">
+                    <div class="doc-section-head">业务响应字段-异步</div>
+                    <div class="doc-section-body">
+                        <div class="doc-hint">下列字段为通过 task_id/serialnumber 调用 <a href="/docs/api/taskresult#doc" target="_blank" rel="noopener"><strong>taskresult</strong></a> 接口 返回后 data-returns_data 的字段，完整字段见：<a href="/docs/api/taskresult#doc" target="_blank" rel="noopener"><strong>taskresult</strong></a> 接口。</div>
+                        {if isset($doc.returns) && !empty($doc.returns)}
+                        <div class="doc-table-scroll">
+                        <!-- min-width=740+230：末列「补充说明」保底 -->
+                        <table class="doc-table doc-table-fixed" style="margin-bottom:16px;min-width:970px;">
+                            <colgroup><col style="width:200px"><col style="width:120px"><col style="width:80px"><col style="width:130px"><col style="width:210px"><col></colgroup>
+                            <thead>
+                                <tr><th>字段名</th><th>中文名</th><th>类型</th><th>枚举取值</th><th>示例值</th><th>补充说明</th></tr>
+                            </thead>
+                            <tbody>
+                                {volist name="doc.returns" id="r"}
+                                {$renderReturnField($r, 'ret_'.$r.name)}
+                                {/volist}
+                            </tbody>
+                        </table>
+                        </div>
+                        {else/}
+                        <div class="doc-none">暂无响应参数说明</div>
+                        {/if}
+                        <div class="doc-sublabel">taskresult 响应 JSON 示例（任务完成）：</div>
+                        <pre class="doc-code" data-code-type="json">{$asyncExampleJson|raw}</pre>
+                    </div>
+                </div>
+                {else/}
+                <!-- 同步接口：业务响应字段-同步 + JSON示例 -->
+                <div class="doc-section doc-block">
+                    <div class="doc-section-head">业务响应字段-同步</div>
+                    <div class="doc-section-body">
+                        {if isset($doc.returns) && !empty($doc.returns)}
+                        <div class="doc-hint">下表为响应 data 内的字段（code/desc/request_id 为通用包装字段，不再列出）。</div>
+                        <div class="doc-table-scroll">
+                        <!-- min-width=740+230：末列「补充说明」保底 -->
+                        <table class="doc-table doc-table-fixed" style="margin-bottom:16px;min-width:970px;">
+                            <colgroup><col style="width:200px"><col style="width:120px"><col style="width:80px"><col style="width:130px"><col style="width:210px"><col></colgroup>
+                            <thead>
+                                <tr><th>字段名</th><th>中文名</th><th>类型</th><th>枚举取值</th><th>示例值</th><th>补充说明</th></tr>
+                            </thead>
+                            <tbody>
+                                {volist name="doc.returns" id="r"}
+                                {$renderReturnField($r, 'ret_'.$r.name)}
+                                {/volist}
+                            </tbody>
+                        </table>
+                        </div>
+                        {/if}
+                        <div class="doc-sublabel">JSON 示例：</div>
+                        <div class="doc-sublabel text-success">调用成功：</div>
+                        <pre class="doc-code" data-code-type="json">{$successJson|raw}</pre>
+                        <div class="doc-sublabel text-danger">调用失败：</div>
+                        <pre class="doc-code" data-code-type="json">{literal}{{/literal}
+  "code": 999,
+  "desc": "错误描述",
+  "request_id": "abc123..."
+{literal}}{/literal}</pre>
+                    </div>
+                </div>
+                {/if}
+
+                {if $product.doc_describe}
+                <!-- 补充说明（doc_describe，由 PythonCode 后台配置，本站后台不可编辑） -->
+                <div class="doc-section doc-block">
+                    <div class="doc-section-head">补充说明</div>
+                    <div class="doc-section-body doc-content-body">
+                        <div id="doc-describe-view" class="md-view"><textarea class="md-src">{$product.doc_describe|raw}</textarea></div>
+                    </div>
+                </div>
+                {/if}
+
+
+
+            </div>
+
+            <!-- ========== Tab3: 在线测试 ========== -->
+            <div class="tab-pane" id="pane-test">
+                {if $isLogin}
+                {if !$isSubscribed}
+                <div class="doc-empty">
+                    <div class="doc-warn"><i class="ti ti-alert-circle"></i> 您尚未添加此接口</div>
+                    <button type="button" class="btn btn-outline-primary" id="addAppBtn2"><i class="ti ti-plus"></i> 立即添加</button>
+                </div>
+                {else/}
+                <form class="theme-form" id="testForm">
+                    {if isset($doc.params) && !empty($doc.params)}
+                    {volist name="doc.params" id="p"}
+                    <div class="theme-form-row">
+                        <label class="form-label">{$p.name}</label>
+                        <div class="field-control">
+                            <input type="text" name="test_{$p.name}" autocomplete="off" class="form-control" value="{if isset($p['default'])}{$p.default}{/if}">
+                            {if !empty($p['desc'])}<div class="form-text test-field-desc">{$p.desc}</div>{/if}
+                        </div>
+                    </div>
+                    {/volist}
+                    {/if}
+                    <div class="theme-form-row">
+                        <div class="field-control">
+                            <button type="button" class="btn btn-primary" id="testBtn">发起测试</button>
+                            <span class="test-warn">注意：在线测试会真实扣点</span>
+                        </div>
+                    </div>
+                </form>
+                <div class="doc-test-result" id="testResult" style="display:none;">
+                    <div class="doc-test-result-title">返回结果：</div>
+                    <pre id="testResultText"></pre>
+                </div>
+                {/if}
+                {else/}
+                <div class="doc-empty">请先 <a href="/member/index/login">登录</a> 后使用在线测试</div>
+                {/if}
+            </div>
+
+        </div>
+    </div>
+</div>
+{include file="../../overall/footer_menu" /}
+{if $product.content || $product.doc_describe}
+<script src="__STATIC__/addons/editormd/lib/marked.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/prettify.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/raphael.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/underscore.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/sequence-diagram.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/flowchart.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/jquery.flowchart.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/lib/jquery.flowchart.min.js?v={$_theme_version}"></script>
+<script src="__STATIC__/addons/editormd/editormd.min.js?v={$_theme_version}"></script>
+<script>
+$(function(){
+    if (document.getElementById('content-view')) {
+        editormd.markdownToHTML('content-view', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true, flowChart: true, sequenceDiagram: true});
+    }
+    if (document.getElementById('doc-describe-view')) {
+        editormd.markdownToHTML('doc-describe-view', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true, flowChart: true, sequenceDiagram: true});
+    }
+    // 强制下载附件（而不是在浏览器中打开）
+    $(document).on('click', 'a#download', function(e) {
+        e.preventDefault();
+        var url = $(this).attr('href');
+        var filename = $(this).attr('download') || url.split('/').pop() || 'download';
+        fetch(url)
+            .then(function(response) { return response.blob(); })
+            .then(function(blob) {
+                var blobUrl = window.URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(blobUrl);
+            })
+            .catch(function(err) {
+                console.error('下载失败:', err);
+                window.location.href = url;
+            });
+    });
+});
+</script>
+{/if}
+{block name="script"}
+<script>
+
+
+    var $ = window.jQuery, layer = Theme.dialog;
+
+    // 根据 URL hash 自动切换选项卡（必须等到 DOM Ready：Theme.tabs 在 Theme.ready 里绑定，
+    // 解析期直接 trigger('click') 会丢事件）
+    var tabMap = {'#intro': 0, '#doc': 1, '#test': 2};
+    var hashList = ['#intro', '#doc', '#test'];
+
+    function applyHashTab() {
+        var idx = tabMap[location.hash];
+        if (idx === undefined) return;
+        var $titles = $('[data-tabs="docDemoTabBrief"] .nav-link');
+        if ($titles.length <= idx || $titles.eq(idx).hasClass('active')) return;
+        $titles.eq(idx).trigger('click');
+    }
+
+    // 切换选项卡时同步更新 URL hash
+    Theme.tabs.on('docDemoTabBrief', function(data){
+        var h = hashList[data.index];
+        if (h && location.hash !== h) {
+            history.replaceState(null, '', h);
+        }
+        clampDocDescCells();   // 四期：#doc 面板由隐藏变可见后补做行数判定（隐藏行跳过）
+    });
+
+    Theme.ready(applyHashTab);
+
+    // 仅 hash 变化（站内带 hash 链接、地址栏改 hash 回车）不会重载页面，需手动跟随，
+    // 保证 #intro / #doc / #test 深链在任何进入方式下都定位到对应选项卡
+    $(window).on('hashchange', applyHashTab);
+
+    // 收藏/取消收藏
+    $('#favBtn').on('click', function(){
+        var btn = $(this);
+        $.post('/docs/api/favorite', {product_id: '{$product.id}'}, function(res){
+            Theme.dialog.msg(res.msg);
+            if(res.code == 1 && res.data){
+                var f = res.data.favorited;
+                btn.find('i').attr('class', 'fa ' + (f ? 'fa-star' : 'fa-star-o'));
+                btn.contents().last()[0].textContent = ' ' + (f ? '已收藏' : '收藏');
+            }
+        }, 'json');
+    });
+
+    // 添加接口（头部按钮 + 在线测试Tab内按钮共用逻辑）
+    function doSubscribe() {
+        Theme.dialog.confirm('确认添加「{$product.name}」接口？添加后立即生效。', {icon: 3, title: '添加接口',  btn: ['确认添加', '取消']}, function(idx){
+            Theme.dialog.close(idx);
+            $.post('/getapi/console/subscribe', {product_id: '{$product.id}'}, function(res){
+                if(res.code == 1){
+                    Theme.dialog.msg(res.msg || '添加成功，接口已立即生效，如需删除可在用户中心删除');
+                    setTimeout(function(){ location.reload(); }, 1200);
+                }else{
+                    Theme.dialog.msg(res.msg || '操作失败');
+                }
+            }, 'json').fail(function(){
+                Theme.dialog.msg('网络异常，请稍后重试');
+            });
+        });
+    }
+    $('#addAppBtn').on('click', doSubscribe);
+    $('#addAppBtn2').on('click', doSubscribe);
+
+    // JSON 语法高亮
+    function syntaxHighlight(json) {
+        json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return json.replace(/("(\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
+            var cls = 'json-number';
+            if (/^"/.test(match)) {
+                if (/:$/.test(match)) {
+                    cls = 'json-key';
+                    match = match.replace(/:$/, '') + ':';
+                } else {
+                    cls = 'json-string';
+                }
+            } else if (/true|false/.test(match)) {
+                cls = 'json-boolean';
+            } else if (/null/.test(match)) {
+                cls = 'json-null';
+            }
+            return '<span class="' + cls + '">' + match + '</span>';
+        });
+    }
+
+    // PHP 语法高亮
+    function highlightPhp(code) {
+        code = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        var phKeywords = new Set(['use','namespace','class','function','return','if','else','elseif','foreach','for','while','new','public','private','protected','static','abstract','extends','implements','array','echo','print','true','false','null','const','var','throw','try','catch','finally','switch','case','break','continue','default','do','as']);
+        var result = '', i = 0, len = code.length;
+        while (i < len) {
+            // 单行注释
+            if (code[i] === '/' && code[i+1] === '/') {
+                var end = code.indexOf('\n', i);
+                if (end === -1) end = len;
+                result += '<span class="json-comment">' + code.substring(i, end) + '</span>';
+                i = end; continue;
+            }
+            // 多行注释
+            if (code[i] === '/' && code[i+1] === '*') {
+                var end = code.indexOf('*/', i + 2);
+                if (end === -1) end = len; else end += 2;
+                result += '<span class="json-comment">' + code.substring(i, end) + '</span>';
+                i = end; continue;
+            }
+            // 字符串（单引号/双引号）
+            if (code[i] === '\'' || code[i] === '"') {
+                var q = code[i], j = i + 1;
+                while (j < len && code[j] !== q) { if (code[j] === '\\') j++; j++; }
+                result += '<span class="json-string">' + code.substring(i, Math.min(j + 1, len)) + '</span>';
+                i = j + 1; continue;
+            }
+            // 变量 $xxx
+            if (code[i] === '$') {
+                var j = i + 1;
+                while (j < len && /[a-zA-Z0-9_]/.test(code[j])) j++;
+                result += '<span class="php-var">' + code.substring(i, j) + '</span>';
+                i = j; continue;
+            }
+            // 数字
+            if (/\d/.test(code[i]) && (i === 0 || !/[a-zA-Z_$]/.test(code[i-1]))) {
+                var j = i;
+                while (j < len && /[0-9.]/.test(code[j])) j++;
+                result += '<span class="json-number">' + code.substring(i, j) + '</span>';
+                i = j; continue;
+            }
+            // 关键字/标识符
+            if (/[a-zA-Z_]/.test(code[i])) {
+                var j = i;
+                while (j < len && /[a-zA-Z0-9_]/.test(code[j])) j++;
+                var word = code.substring(i, j);
+                if (phKeywords.has(word.toLowerCase())) {
+                    result += '<span class="php-keyword">' + word + '</span>';
+                } else {
+                    result += word;
+                }
+                i = j; continue;
+            }
+            result += code[i]; i++;
+        }
+        return result;
+    }
+
+    // Bash / cURL 语法高亮
+    function highlightBash(code) {
+        code = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        // 注释行
+        code = code.replace(/^(#.*)$/gm, '<span class="json-comment">$1</span>');
+        // 字符串
+        code = code.replace(/'([^']*)'/g, '<span class="json-string">\'$1\'</span>');
+        code = code.replace(/"([^"]*)"/g, '<span class="json-string">"$1"</span>');
+        // 命令行参数 (--xxx, -X)
+        code = code.replace(/\s(-{1,2}[a-zA-Z_-]+)/g, ' <span class="php-keyword">$1</span>');
+        // curl 命令
+        code = code.replace(/\b(curl)\b/g, '<span class="php-keyword">$1</span>');
+        // 变量 $xxx
+        code = code.replace(/(\$[a-zA-Z_][a-zA-Z0-9_]*)/g, '<span class="php-var">$1</span>');
+        // 反斜杠续行
+        code = code.replace(/\\$/gm, '<span class="json-comment">\\</span>');
+        return code;
+    }
+
+    // 页面加载时，对文档区代码块语法高亮
+    $('pre.doc-code').each(function() {
+        var type = $(this).data('code-type');
+        var text = $(this).text();
+        if (!text.trim()) return;
+        if (type === 'json') {
+            $(this).html(syntaxHighlight(text));
+        } else if (type === 'php') {
+            $(this).html(highlightPhp(text));
+        } else if (type === 'bash') {
+            $(this).html(highlightBash(text));
+        }
+    });
+
+    // 在线测试
+    $('#testBtn').on('click', function(){
+        var params = {};
+        $('#testForm input[name^="test_"]').each(function(){
+            var name = this.name.replace('test_', '');
+            if(this.value) params[name] = this.value;
+        });
+        var loadIdx = Theme.dialog.load(1);
+        $.ajax({
+            url: '/docs/api/test?jk_mark={$product.jk_mark}',
+            type: 'POST',
+            data: JSON.stringify(params),
+            contentType: 'application/json',
+            dataType: 'json',
+            success: function(res){
+                Theme.dialog.close(loadIdx);
+                $('#testResult').show();
+                $('#testResultText').html(syntaxHighlight(JSON.stringify(res, null, 2)));
+            },
+            error: function(xhr){
+                Theme.dialog.close(loadIdx);
+                $('#testResult').show();
+                $('#testResultText').text('请求失败: ' + xhr.status + ' ' + xhr.responseText);
+            }
+        });
+    });
+
+
+
+// 折叠/展开（九期，2026-11-24）：每个容器字段独立路径式分组（ret_staff / ret_staff.staff），
+// 子行可见 = 所有祖先组均展开；修复旧版共用顶层分组名导致嵌套 toggle 互相干扰（点子层父收缩），与 Py detail.js 函数体同源
+window.paramExpanded = window.paramExpanded || {};
+function toggleParamGroup(el, group) {
+    window.paramExpanded[group] = !window.paramExpanded[group];
+    var expanded = window.paramExpanded[group];
+    el.textContent = expanded ? '\u2212' : '+';
+    var rows = document.querySelectorAll('tr.param-child');
+    for (var i = 0; i < rows.length; i++) {
+        var anc = (rows[i].getAttribute('data-ancestors') || '').split(',');
+        if (anc.indexOf(group) === -1) continue;
+        var hidden = false;
+        for (var k = 0; k < anc.length; k++) {
+            if (window.paramExpanded[anc[k]] === false) { hidden = true; break; }
+        }
+        rows[i].style.display = hidden ? 'none' : '';
+    }
+    if (expanded) clampDocDescCells();   // 四期：新可见子行补做行数判定
+}
+
+// 四期：两行截断运行时判定（废除字符数阈值，与 Py detail.js clampDocDescCells 同源）
+// 非空值单元格一律带内联「..详细」（CSS 默认 display:none）。
+// 纯文本两行足够 → 链接保持隐藏；超出 → 显示链接并二分截断文字，
+// 使「截断文字 + 链接」恰好 ≤2 行，链接内联跟随末行行尾（非绝对定位）。
+// 隐藏行（clientHeight=0）跳过，展开时由 toggleParamGroup 补跑；
+// 全文首次测量时存入 data-full（JS 写属性不经模板转义，双重转义契约不受影响），
+// resize 后恢复全文重新判定（补充说明为自适应列，宽随窗口变）。
+function clampDocDescCells() {
+    var boxes = document.querySelectorAll('.doc-desc');
+    for (var i = 0; i < boxes.length; i++) {
+        var box = boxes[i];
+        var link = box.querySelector('.doc-desc-more');
+        var textEl = box.querySelector('.doc-desc-text');
+        if (!link || !textEl) continue;
+        if (box.clientHeight === 0) continue;   // 隐藏行无法测量，等展开
+        var full = box.getAttribute('data-full');
+        if (full === null) {
+            full = textEl.textContent;
+            box.setAttribute('data-full', full);
+        }
+        textEl.textContent = full;
+        link.style.display = 'none';
+        if (box.scrollHeight <= box.clientHeight + 1) continue;   // 两行足够，不显示详细
+        link.style.display = 'inline';
+        var lo = 0, hi = full.length;
+        while (lo < hi) {
+            var mid = (lo + hi + 1) >> 1;
+            textEl.textContent = full.substring(0, mid);
+            if (box.scrollHeight <= box.clientHeight + 1) lo = mid; else hi = mid - 1;
+        }
+        textEl.textContent = full.substring(0, lo);
+    }
+}
+var clampResizeTimer = null;
+window.addEventListener('resize', function () {
+    clearTimeout(clampResizeTimer);
+    clampResizeTimer = setTimeout(clampDocDescCells, 200);
+});
+
+// 单元格全文弹层（2026-11-20 列扩展：五列两行截断，点「..详细」看全文；二期标题读 data-label）
+// data-desc 已经 htmlspecialchars 转义，getAttribute 取回解码后的原文，
+// 再过一道 escape 后交给 layer，desc 中的 HTML 不会被执行
+function showDescDetail(el) {
+    var text = el.getAttribute('data-desc') || '';
+    var esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    
+
+
+        Theme.dialog.open({
+            type: 1,
+            title: el.getAttribute('data-label') || '补充说明',
+            area: ['560px', 'auto'],
+            maxHeight: 480,
+            shadeClose: true,
+            content: '<div class="doc-desc-dialog-body">' + esc + '</div>',
+            // 弹层 body 的 24px 全局内边距会与内容自带 padding 叠成双层留白，
+            // 本弹层由 .doc-desc-dialog-wrap 归零（见 pages/api-detail.css）
+            success: function ($dialog) {
+                $dialog.find('.theme-dialog-body').addClass('doc-desc-dialog-wrap');
+            }
+        });
+    
+
+}
+
+// 容器组初始状态（九期R2，2026-11-24 用户改口径：全部默认收缩）：服务端把所有 depth>=1 子行直出 display:none，
+// 容器 toggle 不再带初始标记，无标记即收缩（兼容读保留：历史页面仍直出该标记时按标记展开）
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.param-toggle').forEach(function(toggle) {
+        var group = (toggle.getAttribute('onclick') || '').match(/toggleParamGroup\(this,'([^']+)'\)/);
+        if (group) window.paramExpanded[group[1]] = toggle.getAttribute('data-open') === '1';
+    });
+    clampDocDescCells();   // 四期：初始行数判定（隐藏行跳过，展开时补跑）
+});
+</script>
+{/block}

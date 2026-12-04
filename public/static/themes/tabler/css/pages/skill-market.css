@@ -1,0 +1,364 @@
+/*
+ * Tabler · Skill 大厅（/skill）
+ * --------------------------------------------------------------------------
+ * 自包含实现：不再依赖 public/static/cssjs/skill_index_index.css（layui 时代的
+ * #1E9FFF 硬编码色值）。头部对齐 PythonCode 版（cms/skill/index）：蓝色渐变横幅
+ * + 叠在横幅下沿的白色工具栏（搜索 + 分类/KEY/排序文字筛选），卡片网格沿用
+ * 品牌蓝卡片，全部色值取自 theme.css 的设计令牌。
+ *
+ * 横幅与 py 版一致：`.sk-banner` 本身**通栏铺满视口**（无圆角），只有文字内容
+ * 由 .skillmarket-banner-inner 收在同宽容器里，左右与下方工具栏/卡片对齐。
+ * 下方白色工具栏仍用负上边距叠在横幅下沿。
+ * ========================================================================== */
+
+/* —— 页面容器：宽度与居中由 theme.css 的 .page-shell 统一提供 —— */
+.skillmarket-wrap {
+  padding: 0 0 36px;
+}
+
+/* —— 横幅：通栏色带，与 API 大厅 Hero 同款深蓝渐变（复用 PythonCode
+   wap_market.css .wm-hero 口径 #0f172a→#1e3a8a，2026-12-03 用户要求两大厅顶部统一），
+   文字收在容器内 —— */
+.skillmarket-banner {
+  background: linear-gradient(135deg, #0f172a, #1e3a8a);
+  color: #fff;
+}
+.skillmarket-banner-inner {
+  /* 横幅本身通栏，只有文字内容收在统一容器里（模板已加 .page-shell） */
+  padding: 36px 0 60px;
+}
+.skillmarket-banner h1 {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: clamp(24px, 2.8vw, 30px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+}
+.skillmarket-banner h1 i { margin-right: 8px; font-size: .85em; opacity: .95; }
+.skillmarket-banner p {
+  margin: 0;
+  color: rgba(255, 255, 255, .85);
+  font-size: 14px;
+}
+
+/* —— 白色工具栏：搜索 + 筛选，负外边距叠在横幅下沿 —— */
+.skillmarket-toolbar {
+  position: relative;
+  z-index: 1;
+  margin: -30px 0 22px;
+  padding: 16px 20px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  box-shadow: 0 12px 30px -20px rgba(15, 23, 42, .45);
+}
+.skillmarket-search-form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.skillmarket-search-form input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14px;
+}
+.skillmarket-search-form input[type="text"]::placeholder { color: var(--faint); }
+.skillmarket-search-form input[type="text"]:focus {
+  border-color: var(--brand);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+.skillmarket-search-form .skillmarket-search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 96px;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  background: var(--brand);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.skillmarket-search-form .skillmarket-search-btn:hover { background: var(--brand-strong); }
+
+/* —— 筛选行：分类 / KEY / 排序（文字链接，与 PythonCode 版一致）—— */
+.skillmarket-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  font-size: 13px;
+}
+.skillmarket-filters + .skillmarket-filters { margin-top: 2px; }
+.skillmarket-filters .lb {
+  flex: none;
+  padding: 4px 8px 4px 0;
+  color: var(--muted-2);
+}
+/* PC 端标签冒号由 CSS 补（与 PythonCode PC 版 cms/skill/index 口径一致），
+   手机端对齐 Py wap（wsk-filters）无冒号，在 768 分支里 content: none 隐藏 */
+.skillmarket-filters .lb::after { content: '：'; }
+.skillmarket-filters .lb-gap { margin-left: 16px; }
+.skillmarket-filters a {
+  padding: 4px 11px;
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color var(--transition), background var(--transition);
+}
+.skillmarket-filters a:hover { background: var(--surface-2); color: var(--brand); }
+.skillmarket-filters a.on { background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+
+/* —— 卡片网格 —— */
+.skillmarket-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 4px;
+}
+.skillmarket-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 248px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-xs);
+  color: inherit;
+  text-decoration: none;
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+}
+.skillmarket-card:hover {
+  border-color: var(--brand-line);
+  box-shadow: var(--shadow-lg);
+  color: inherit;
+  text-decoration: none;
+  transform: translateY(-4px);
+}
+.skillmarket-card-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+.skillmarket-card-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  box-shadow: 0 10px 20px -12px rgba(37, 99, 235, .9);
+  color: #fff;
+  font-size: 20px;
+}
+.skillmarket-card:nth-child(3n + 2) .skillmarket-card-icon {
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
+  box-shadow: 0 10px 20px -12px rgba(79, 70, 229, .9);
+}
+.skillmarket-card:nth-child(3n) .skillmarket-card-icon {
+  background: linear-gradient(135deg, #0891b2, #06b6d4);
+  box-shadow: 0 10px 20px -12px rgba(8, 145, 178, .9);
+}
+.skillmarket-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.skillmarket-card-badge {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.skillmarket-card-badge.key { color: var(--warning); background: var(--warning-soft); }
+
+.skillmarket-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 24px;
+  margin-bottom: 12px;
+}
+.skillmarket-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--muted-2);
+  font-size: 11.5px;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.skillmarket-pill.classify {
+  border-color: transparent;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.skillmarket-card-desc {
+  display: -webkit-box;
+  flex: 1;
+  min-height: calc(3 * 1.7em);
+  margin: 0 0 18px;
+  overflow: hidden;
+  color: var(--muted-2);
+  font-size: 13px;
+  line-height: 1.7;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.skillmarket-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.skillmarket-card-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-2);
+  font-size: 12px;
+}
+.skillmarket-card-stat i { color: var(--faint); }
+.skillmarket-card-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--brand);
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.skillmarket-card:hover .skillmarket-card-go { color: var(--brand-strong); }
+
+/* —— 空状态 —— */
+.skillmarket-empty {
+  padding: 64px 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--muted-2);
+  font-size: 14px;
+  text-align: center;
+}
+.skillmarket-empty i { display: block; margin-bottom: 10px; color: var(--faint); font-size: 34px; }
+
+/* —— 分页 —— */
+.skillmarket-page { margin: 30px 0 8px; text-align: center; }
+.skillmarket-page .pagination { margin: 0; }
+.skillmarket-page .pagination li a,
+.skillmarket-page .pagination li span {
+  height: 38px;
+  min-width: 38px;
+  line-height: 36px;
+  border-color: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+}
+.skillmarket-page .pagination li a:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.skillmarket-page .pagination li.active span {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+.skillmarket-page .pagination li.disabled span {
+  border-color: transparent;
+  background: transparent;
+  color: var(--faint);
+}
+
+/* —— 响应式 —— */
+@media (max-width: 992px) {
+  .skillmarket-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* 手机端上半区整体对齐 PythonCode wap Skill 大厅（cms/wap/skill/index 的 wsk-*）：
+   亮蓝三段渐变紧凑横幅 + 白底通栏工具栏（不再负边距叠卡片）+ 搜索行内排列
+   + 分类 / KEY·排序各自单行药丸横滑 */
+@media (max-width: 768px) {
+  .skillmarket-banner { background: linear-gradient(135deg, #1d39c4 0%, #2563eb 60%, #0ea5e9 100%); }
+  .skillmarket-banner-inner { padding: 22px 0; }
+  .skillmarket-banner h1 { font-size: 20px; }
+  .skillmarket-banner p { font-size: 12px; }
+  /* 工具栏通栏白底（.page-shell 手机端左右各留 10px，用负边距补齐到视口边缘） */
+  .skillmarket-toolbar {
+    margin: 0 -10px 10px;
+    padding: 12px 15px 10px;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+  .skillmarket-search-form { margin-bottom: 10px; }
+  .skillmarket-search-form input[type="text"] { height: 36px; border-radius: 6px; }
+  .skillmarket-search-form .skillmarket-search-btn { min-width: 0; height: 36px; padding: 0 16px; border-radius: 6px; }
+  .skillmarket-filters {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .skillmarket-filters::-webkit-scrollbar { display: none; }
+  .skillmarket-filters + .skillmarket-filters { margin-top: 6px; }
+  .skillmarket-filters .lb { padding-right: 0; font-size: 12px; color: #8c8c8c; align-self: center; }
+  .skillmarket-filters .lb::after { content: none; }
+  .skillmarket-filters .lb-gap { margin-left: 0; }
+  .skillmarket-filters a {
+    flex: none;
+    padding: 4px 12px;
+    border-radius: 14px;
+    background: #f5f5f5;
+    color: #595959;
+    font-size: 12px;
+  }
+  .skillmarket-filters a:hover { background: #f5f5f5; color: #595959; }
+  .skillmarket-filters a.on { background: #e6f4ff; color: #2563eb; font-weight: 600; }
+  .skillmarket-grid { gap: 14px; }
+}
+@media (max-width: 640px) {
+  .skillmarket-grid { grid-template-columns: minmax(0, 1fr); }
+  .skillmarket-card { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .skillmarket-page { margin-top: 22px; }
+}

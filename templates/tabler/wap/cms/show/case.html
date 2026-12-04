@@ -1,0 +1,22 @@
+{if empty($_GET['ajax'])}
+	{include file="../../overall/wap/header" /}
+	{include file="../../overall/wap/header_ty" /}
+
+<div class="md-wrap">
+	<article class="md-art">
+		<h1 class="md-title">{$title}</h1>
+		<div class="md-meta">
+			<span><i class="ti ti-clock"></i>创建于 {$inputtime|date='Y-m-d H:i'}</span>
+			<span><i class="ti ti-refresh"></i>更新于 {$updatetime|date='Y-m-d H:i'}</span>
+		</div>
+		<div class="md-body neirong">
+			{$content|raw}
+		</div>
+		<div class="md-foot">阅读 <span id="readnum">{$hits}</span> 次</div>
+	</article>
+</div>
+	{include file="../../overall/wap/footer" /}
+	{include file="common/viewer_init" /}
+{else/}
+	{include file="common/show_ajax" /}
+{/if}

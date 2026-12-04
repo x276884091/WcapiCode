@@ -1,0 +1,42 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">账单详情</div>
+    <div class="layui-card-body">
+        <table class="layui-table" style="max-width:760px;">
+            <tbody>
+                <tr><td style="width:130px;color:#666;">账单ID</td><td>{$data.id}</td></tr>
+                <tr><td style="color:#666;">账单号</td><td style="font-family:monospace;">{$data.bill_no}</td></tr>
+                <tr><td style="color:#666;">结算状态</td><td>
+                    {if $data.settle_status == 'settled'}<span class="layui-badge layui-bg-green">已结算</span>
+                    {elseif $data.settle_status == 'failed'/}<span class="layui-badge">结算失败</span>
+                    {else/}<span class="layui-badge layui-bg-orange">未结算</span>{/if}
+                </td></tr>
+                <tr><td style="color:#666;">入账方式</td><td>
+                    {if $data.settle_way == 'pull'}<span class="layui-badge layui-bg-blue">定时查询</span>
+                    {else/}<span class="layui-badge layui-bg-gray">异步通知</span>{/if}
+                </td></tr>
+                <tr><td style="color:#666;">接口名称</td><td>{$data.product_name}</td></tr>
+                <tr><td style="color:#666;">接口标识</td><td style="font-family:monospace;">{$data.jk_mark|default='-'}</td></tr>
+                <tr><td style="color:#666;">用户</td><td>{$data.account}（UID: {$data.uid}）</td></tr>
+                <tr><td style="color:#666;">平台UID</td><td>{$data.platform_uid|default='0'}</td></tr>
+                <tr><td style="color:#666;">调用追踪ID</td><td style="font-family:monospace;">{$data.tracking_id|default='-'}</td></tr>
+                <tr><td style="color:#666;">关联intent号</td><td style="font-family:monospace;">{$data.intent_no|default='-'}</td></tr>
+                <tr><td style="color:#666;">用量说明</td><td>{$data.usage_text|default='-'}</td></tr>
+                <tr><td style="color:#666;">成本(元)</td><td>{$data.upstream_cost|default='-'}</td></tr>
+                <tr><td style="color:#666;">加价倍率</td><td>{$data.markup_ratio|default='-'}</td></tr>
+                <tr><td style="color:#666;">应付金额(元)</td><td>{$data.charge_amount|default='-'}</td></tr>
+                <tr><td style="color:#666;">实扣点数</td><td>{$data.deduct_amount|default='-'}</td></tr>
+                <tr><td style="color:#666;">扣费流水号</td><td style="font-family:monospace;">{$data.spend_order_no|default='-'}</td></tr>
+                <tr><td style="color:#666;">协议版本</td><td>v{$data.protocol_version|default='1'}</td></tr>
+                <tr><td style="color:#666;">报文哈希</td><td style="font-family:monospace;word-break:break-all;">{$data.payload_hash|default='-'}</td></tr>
+                <tr><td style="color:#666;">扣费明细</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:560px;background:#f8f8f8;padding:10px;border-radius:6px;">{$data.billing_items_pretty|htmlspecialchars}</pre></td></tr>
+                <tr><td style="color:#666;">计量原文</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:560px;background:#f8f8f8;padding:10px;border-radius:6px;">{$data.usage_json_pretty|htmlspecialchars}</pre></td></tr>
+                <tr><td style="color:#666;">出账时间</td><td>{$data.created_at|default='-'}</td></tr>
+                <tr><td style="color:#666;">结算时间</td><td>{$data.settled_at|default='-'}</td></tr>
+            </tbody>
+        </table>
+        <a href='{:url("index")}' class="layui-btn layui-btn-sm layui-btn-primary">返回列表</a>
+    </div>
+</div>
+{/block}

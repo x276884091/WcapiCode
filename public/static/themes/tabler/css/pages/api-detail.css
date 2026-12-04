@@ -1,0 +1,187 @@
+/* Tabler API 详情：文档卡片、操作区与阅读节奏。 */
+.catalog-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:24px 0 14px;color:var(--tblr-secondary-color);font-size:13px;}
+.catalog-breadcrumb a{color:var(--tblr-secondary-color);text-decoration:none;}
+.catalog-breadcrumb a:hover{color:var(--brand);}
+.catalog-breadcrumb i{font-size:12px;opacity:.55;}
+/* 宽度与居中交给 .page-shell（原来是 calc(100% - 32px)，比导航窄 8px）。
+   注意只能用 margin-block：写 margin 简写会把 .page-shell 的 margin-inline:auto 清掉，容器就贴左了。 */
+.doc-wrap{margin-block:24px 32px;padding:0;}
+.doc-header-card{margin-bottom:16px;padding:24px;border:1px solid var(--tblr-border-color);border-radius:var(--radius-lg);background:var(--tblr-card-bg);box-shadow:var(--shadow-sm);}
+.doc-header-card .doc-header{gap:18px;margin:0;padding:0;border:0;}
+.doc-header-card .doc-icon{width:60px;height:60px;border-radius:15px;font-size:30px;}
+.doc-info{flex:1;min-width:0;}
+.doc-header-card .doc-name{font-size:clamp(25px,3.5vw,34px);}
+.doc-header-card .doc-meta{gap:8px 18px;margin-top:12px;}
+.doc-header-card .doc-meta code{padding:2px 6px;border-radius:5px;background:var(--brand-soft);color:var(--brand-strong);}
+.doc-actions{align-self:flex-start;gap:8px;}
+.doc-actions .btn{border-radius:8px;white-space:nowrap;}
+.doc-related{margin:16px 0;border-color:var(--tblr-border-color);border-radius:var(--radius-md);background:var(--tblr-card-bg);box-shadow:none;}
+.doc-related>.doc-section-head{border-bottom-color:var(--tblr-border-color);background:transparent;color:var(--tblr-heading-color);}
+.doc-group-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+.doc-group-card{display:block;padding:14px;border:1px solid var(--tblr-border-color);border-radius:10px;background:var(--tblr-card-bg);color:var(--tblr-body-color);text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s;}
+.doc-group-card:hover{border-color:var(--brand);box-shadow:var(--shadow-sm);color:inherit;text-decoration:none;transform:translateY(-2px);}
+.doc-group-head{display:flex;align-items:center;gap:10px;}
+.doc-group-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:9px;background:var(--brand-soft);color:var(--brand);font-size:17px;}
+.doc-group-icon img{width:24px;height:24px;object-fit:contain;}
+.doc-group-name{color:var(--tblr-heading-color);font-size:14px;font-weight:700;}
+.doc-group-mark{margin-top:2px;color:var(--tblr-secondary-color);font-size:12px;}
+.doc-group-desc{display:-webkit-box;overflow:hidden;margin-top:9px;color:var(--tblr-secondary-color);font-size:12px;line-height:1.65;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+/* 接口介绍正文区（2026-12-04）：接口描述置于正文最上方、标签置于正文最下方，
+   均不带卡片与标题——描述用纯文本，标签沿用 /skill/* 详情的药丸规格。 */
+.doc-page .doc-intro-desc{margin:0 0 10px;color:var(--tblr-body-color);font-size:14px;line-height:1.8;}
+.doc-page .doc-intro-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+.doc-page .doc-pill{display:inline-block;padding:3px 10px;border:1px solid var(--tblr-border-color);border-radius:var(--radius-pill);background:var(--tblr-card-bg);color:var(--tblr-secondary-color);font-size:12px;font-weight:500;line-height:1.6;white-space:nowrap;text-decoration:none;}
+.doc-page .doc-pill i{margin-right:4px;}
+.doc-page .doc-pill:hover{border-color:var(--brand);color:var(--brand);text-decoration:none;}
+/* 选项卡：下划线式简单页签（theme.css 的 theme-tabs-underline 提供真值），
+   白卡壳只负责把页签条与正文收在一起：壳不加内边距，页签条底部 1px 分隔线才能铺到卡片左右边界。 */
+.doc-page .doc-tabs-card{padding:0;border:1px solid var(--tblr-border-color);border-radius:var(--radius-md);background:var(--tblr-card-bg);overflow:hidden;}
+.doc-page .doc-tabs-card>.tab-content{padding:15px;}
+/* 接口介绍页签（2026-12-04）：取消 theme.css 给 .tab-pane 统一加的 16px 顶部内距，
+   顶部留白只由 .tab-content 的 15px 提供；用 ID 选择器保证覆盖优先级 */
+.doc-page #pane-intro{padding-top:0;}
+/* 分节：默认不带壳，只靠间距分隔（原先的相邻分隔线由块化边框接管） */
+.doc-page .doc-section{padding:0;border:0;background:transparent;}
+.doc-page .doc-section+.doc-section{margin-top:16px;}
+.doc-page .doc-section-head{padding:0 0 12px;border:0;background:transparent;color:var(--tblr-heading-color);font-size:17px;}
+.doc-page .doc-section-body{padding:0;color:var(--tblr-body-color);}
+.doc-page .doc-content-body{padding-top:0;}
+/* 块化分节（2026-12-04）：接口介绍页签与接口文档页签的每个分节（含「接口介绍」正文
+   与「标签」）都是一张独立卡片，标题为表头带。规格直接沿用 theme.css 的 .card 体系
+   （--radius-card / --shadow-sm / card-header 的 surface-2 底 + 16px 20px 内距、
+   card-body 的 16px 20px、选项卡内卡片间距 16px），不另创一套观感。 */
+.doc-page .doc-section.doc-block{margin-top:16px;padding:0;border:1px solid var(--tblr-border-color);border-radius:var(--radius-card);background:var(--tblr-card-bg);box-shadow:var(--shadow-sm);overflow:hidden;}
+.doc-page .doc-section.doc-block:first-child{margin-top:0;}
+.doc-page .doc-block .doc-section-head{padding:16px 20px;margin:0;border-bottom:1px solid var(--tblr-border-color);background:var(--surface-2);color:var(--tblr-heading-color);font-size:16px;font-weight:600;line-height:1.4;}
+.doc-page .doc-block .doc-section-body{padding:16px 20px;}
+/* 卡片内正文不再额外留 10px 上内距（.md-view 自带的 padding 只给无壳正文用） */
+.doc-page .doc-block .md-view{padding-top:0;}
+/* 接口地址条：本身就是 #doc 的首块，做成同规格的浅底信息卡；下边距归零，
+   与下一块的 margin-top 不叠加 */
+.doc-page .api-info-bar{gap:16px;margin-bottom:0;padding:16px 20px;border:1px solid var(--tblr-border-color);border-radius:var(--radius-card);background:var(--surface-2);}
+.doc-page .doc-empty{padding:48px 0;color:var(--tblr-secondary-color);text-align:center;}
+.doc-page .doc-code{padding:16px;border:1px solid var(--tblr-border-color);border-radius:10px;background:hsl(var(--ink-h) 30% 12%);color:#d7e3f4;}
+/* —— 品牌冷色收敛覆盖：压制遗留 static/cssjs/getapi_api_detail.css 的 layui 硬色（迁移自模板内联 style，置于本文件末尾以保持覆盖优先级）—— */
+.doc-page .doc-header{border:0;padding:0;margin:0;}
+.doc-page .doc-icon{background:var(--brand-soft);color:var(--brand);}
+.doc-page .doc-icon .fa,.doc-page .doc-icon .ti{color:var(--brand);}
+.doc-page .doc-name{color:var(--tblr-heading-color);}
+.doc-page .doc-meta{color:var(--tblr-secondary-color);}
+.doc-page .api-info-bar{background:var(--tblr-page-bg);border-color:var(--tblr-border-color);}
+.doc-page .api-info-bar .api-label{color:var(--tblr-secondary-color);}
+.doc-page .api-info-bar .api-value{color:var(--brand-strong);font-weight:650;}
+.doc-page .api-info-bar .api-method{background:var(--brand);color:#fff;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:700;}
+.doc-page .param-toggle{background:var(--brand);border-radius:5px;}
+.doc-page .param-toggle:hover{background:var(--brand-strong);}
+.doc-page .doc-desc-more{color:var(--brand);}
+.doc-page .doc-table th{background:var(--tblr-page-bg);color:var(--tblr-secondary-color);border-color:var(--tblr-border-color);}
+.doc-page .doc-table td{border-color:var(--tblr-border-color);}
+/* 标签样式（2026-12-04）：标签已并入「接口介绍」正文最下方，样式由上方 .doc-intro-tags / .doc-pill 承担 */
+.doc-page .doc-faq-q{color:var(--tblr-heading-color);}
+.doc-page .doc-faq-a{background:var(--tblr-page-bg);color:var(--tblr-secondary-color);border-radius:10px;padding:12px 16px;}
+.api-copy-link{margin-left:6px;font-size:14px;color:var(--brand);vertical-align:middle;}
+.api-copy-link:hover{color:var(--brand-strong);}
+.doc-related{padding:0 18px 18px;border:1px solid var(--tblr-border-color);box-shadow:var(--shadow-sm);}
+.doc-related-head{padding:15px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--tblr-border-color);color:var(--tblr-heading-color);font-size:15px;font-weight:700;}
+.doc-related-head i{color:var(--brand);margin-right:6px;}
+.doc-group-meta{min-width:0;}
+.doc-hint{color:var(--tblr-secondary-color);font-size:13px;line-height:1.75;margin-bottom:12px;}
+.doc-hint a,.doc-none a{color:var(--brand);}
+.doc-sublabel{color:var(--tblr-heading-color);font-weight:700;font-size:14px;margin:8px 0;}
+.doc-sublabel.text-success{color:var(--success);}
+.doc-sublabel.text-danger{color:var(--danger);margin-top:14px;}
+.doc-none{color:var(--tblr-secondary-color);}
+.doc-warn{color:var(--warning);font-size:15px;margin-bottom:15px;}
+.doc-warn i{vertical-align:-2px;}
+.test-warn{color:var(--danger);font-size:12px;margin-left:10px;}
+/* 在线测试参数说明：从输入框 placeholder 移到输入框下方（长描述在框内会被截断，也挤压输入内容）。
+   .form-text 已自带 margin-top:6px / 12.5px / muted 色，这里只补白空格与换行的保留。 */
+.test-field-desc{white-space:pre-line;}
+/* 在线测试表单自适应：全局 .theme-form-row > .field-control 有 max-width:640px（会员中心等普通
+   表单防输入框过宽），这里参数多、描述长，640 会在选项卡右侧空出大片留白。仅对 #testForm
+   解除上限，控件列随内容区撑满；其它表单维持原 640 不变。 */
+.doc-page #testForm .theme-form-row > .field-control{max-width:none;}
+@media(max-width:992px){
+    .doc-header-card .doc-header{flex-wrap:wrap;}
+    .doc-actions{width:100%;margin-left:0;}
+}
+@media(max-width:768px){
+    .doc-wrap{margin-top:16px;}
+    .catalog-breadcrumb{margin-top:12px;}
+    .doc-header-card{padding:18px;}
+    .doc-header-card .doc-icon{width:50px;height:50px;border-radius:12px;font-size:25px;}
+    .doc-page .doc-tabs-card>.tab-content{padding:18px;}
+    .doc-page .api-info-bar{align-items:flex-start;flex-direction:column;padding:14px 16px;}
+    .doc-page .doc-block .doc-section-head{padding:14px 16px;}
+    .doc-page .doc-block .doc-section-body{padding:14px 16px;}
+}
+@media(max-width:576px){
+    .doc-actions{display:grid;grid-template-columns:1fr;}
+    .doc-actions .btn{width:100%;}
+    .doc-page .doc-tabs-card>.nav-tabs{overflow-x:auto;flex-wrap:nowrap;}
+    .doc-page .doc-tabs-card>.nav-tabs .nav-link{white-space:nowrap;}
+}
+
+/* --------------------------------------------------------------------------
+   内联样式收口后的语义类（模板已不再写 style=""）
+   -------------------------------------------------------------------------- */
+.api-fav-ic{color:var(--accent, #f59e0b);}
+
+/* 选项卡：不再用内联 color:inherit 抹平，交给 nav-tabs 自身状态色 */
+.doc-page .nav-tabs .nav-link{text-decoration:none;}
+
+/* 接口介绍正文（markdown 预览容器） */
+.doc-page .md-view{padding:10px 0;}
+.doc-page .md-view .md-src{display:none;}
+
+/* 字段表格占位与必填标记 */
+.doc-page .doc-na{color:var(--tblr-secondary-color);opacity:.65;}
+.doc-page .doc-required{color:#dc2626;font-weight:600;}
+.doc-page .doc-conditional{color:#d97706;font-weight:600;}
+
+/* 参数表下方的快捷入口 */
+.doc-page .doc-quick-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.doc-page .doc-code{margin-bottom:12px;}
+
+/* 在线测试：结果面板标题 + 表单行内距（原先靠内联 margin-left:150px 硬顶，与 flex 行重复偏移） */
+.doc-page .doc-test-result-title{margin-bottom:8px;color:var(--tblr-heading-color);font-weight:700;}
+.doc-page .theme-form-row>.field-control{margin-left:0;}
+
+/* --------------------------------------------------------------------------
+   接口介绍正文（editormd 预览）排版对齐页面体系
+   editormd 默认正文 14px、h2 24.5px，会把「接口概述」渲染得比同级的
+   「接口简介 / 接口介绍」（.doc-section-head 17px）还大。
+   行宽限 900px 曾用于收窄阅读栏，2026-12-03 按用户要求放开，正文随卡片铺满。
+   -------------------------------------------------------------------------- */
+.doc-page .md-view{/* max-width:900px; */color:var(--tblr-body-color);font-size:15px;line-height:1.9;}
+.doc-page .md-view h1,
+.doc-page .md-view h2{margin:28px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--tblr-border-color);color:var(--tblr-heading-color);font-size:17px;font-weight:700;line-height:1.5;}
+.doc-page .md-view h1:first-child,
+.doc-page .md-view h2:first-child{margin-top:0;}
+.doc-page .md-view h3{margin:24px 0 10px;color:var(--tblr-heading-color);font-size:15.5px;font-weight:700;line-height:1.55;}
+.doc-page .md-view h4,
+.doc-page .md-view h5,
+.doc-page .md-view h6{margin:20px 0 8px;color:var(--tblr-heading-color);font-size:15px;font-weight:650;line-height:1.6;}
+.doc-page .md-view p,
+.doc-page .md-view li{color:var(--tblr-body-color);font-size:15px;line-height:1.9;}
+.doc-page .md-view img{display:block;max-width:100%;margin:18px 0;border-radius:var(--radius-sm);}
+/* editormd.replenish.css 用 !important 写死 margin:16px 0 与 max-width:80%（正文图片左对齐、最宽 80%）；
+   图片不再居中，手机端在下方媒体查询里取消 80% 宽度上限 */
+.doc-page .md-view blockquote{margin:18px 0;padding:12px 16px;border-left:3px solid var(--brand);border-radius:0 var(--radius-sm) var(--radius-sm) 0;background:var(--tblr-page-bg);color:var(--tblr-secondary-color);}
+.doc-page .md-view pre{overflow-x:auto;}
+@media(max-width:768px){
+    .doc-page .md-view,
+    .doc-page .md-view p,
+    .doc-page .md-view li{font-size:14.5px;line-height:1.85;}
+    /* 手机端正文图片不受 80% 宽度限制，按可用宽度自适应 */
+    .doc-page .md-view img{max-width:100%!important;}
+}
+
+/* --------------------------------------------------------------------------
+   参数表「..详细」单元格全文弹层（#doc 页签）
+   弹层挂在 document.body 下，拿不到 .doc-page 祖先，所以由模板在弹层打开时
+   给 body 加 .doc-desc-dialog-wrap。全局 .theme-dialog-body 有 24px 内边距，
+   与内容自带 padding 叠成双层留白，这里归零，间距统一由内容类提供。
+   -------------------------------------------------------------------------- */
+.theme-dialog-body.doc-desc-dialog-wrap{padding:0;}
+.doc-desc-dialog-body{padding:14px 16px;color:var(--tblr-body-color);font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word;}

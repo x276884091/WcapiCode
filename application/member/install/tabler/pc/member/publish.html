@@ -1,0 +1,40 @@
+{include file="header" /}
+<div class="card">
+    <div class="card-header"><h5 class="mb-0"><i class="ti ti-file-plus me-1"></i> 发布文章</h5></div>
+    <div class="card-body">
+        <form class="theme-form" method="post" data-theme-form>
+                {:token()}
+                <div class="theme-form-row">
+                    <label class="form-label">栏目分类</label>
+                    <div class="field-control">
+                        <select data-form-filter="filter">
+                            <option value="{:url('publish','step=2')}">请选择发布栏目</option>
+                            {$categoryselect|raw}
+                        </select>
+                    </div>
+                    <div class="form-text">请先选择栏目(阴影的表示没有权限)，选择栏目后页面会刷新。</div>
+                </div>
+                {include file="inputItem" /}
+                {if isset($fieldList) && count($fieldList)}
+                <input type="hidden" name="modelField[catid]" value="{$catid}">
+                <div class="theme-form-row">
+                    <div class="field-control">
+                        <button class="btn btn-primary" type="submit" data-type="theme-form" data-refresh="true">立即提交</button>
+                    </div>
+                </div>
+                {/if}
+            </form>
+    </div>
+</div>
+
+<script>
+
+    var form = Theme.form;
+
+    Theme.form.listen();
+    $(document).on('change', '[data-form-filter="filter"]', function () { var data = {elem: this, value: this.value};
+        location.href = data.value
+    });
+
+</script>
+{include file="footer" /}

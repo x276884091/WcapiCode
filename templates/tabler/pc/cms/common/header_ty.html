@@ -1,0 +1,8 @@
+<!-- CMS 页面壳：统一容器 + 面包屑。与 common/footer_ty.html 成对使用（关闭两层 div） -->
+<div class="main">
+<div class="page-shell">
+	<nav class="cms-crumb" aria-label="面包屑">
+		<a href="{$siteurl}">首页</a>
+		<span class="sep">&gt;</span>
+		{:catpos(isset($catid) ? $catid : 0)}
+	</nav>

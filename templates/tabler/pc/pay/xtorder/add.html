@@ -1,0 +1,29 @@
+{include file="../../overall/header_common" /}
+{/* 只读详情（iframe 型）：改用「键值详情表」体裁（verify.mjs 表格三体裁之二）——
+   table.table.table-vcenter.theme-detail-table：字段名进 th（120px、浅灰底），值进 td，
+   没有列头 / 分页 / 行操作，因此不套 .card.table-card 卡片壳；
+   内边距仍由首层 .card-body 提供，不套无提交动作的 <form>，长单号靠 .table-responsive 横向兜底。 */}
+<div class="card-body">
+	<div class="table-responsive">
+		<table class="table table-vcenter theme-detail-table">
+			<tbody>
+				<tr><th>请求流水号</th><td>{$data.out_trade_no}</td></tr>
+				{if $data.orderno}
+				<tr><th>系统单号</th><td>{$data.orderno}</td></tr>
+				{/if}
+				<tr><th>交易单号</th><td>{$data.orderid_wx_al}</td></tr>
+				<tr><th>API单号</th><td>{$data.trade_no}</td></tr>
+				<tr><th>订单类型</th><td>{if !$data['event']}其他{elseif $data['event']=='addmoney_pay'}点数充值{elseif $data['event']=='amount_pay'}保证金充值{elseif $data['event']=='smrz_base'}实名认证{elseif $data['event']=='jinjian'}商户进件{else}其他{/if}</td></tr>
+				<tr><th>支付方式</th><td>{if $data['pay_type']=='alipay'}支付宝{elseif $data['pay_type']=='wxpay'}微信{else}其他{/if}</td></tr>
+				<tr><th>创建时间</th><td>{:date('Y-m-d H:i:s',$data['inputtime'])}</td></tr>
+				<tr><th>支付状态</th><td>{if $data['pay_status']}<span class="badge bg-success-lt">已支付</span>{else}<span class="badge bg-secondary-lt">未支付</span>{/if}</td></tr>
+				<tr><th>是否退款</th><td>{if $data['refund']}<span class="badge bg-warning-lt">有退款</span>{else}<span class="badge bg-secondary-lt">无退款</span>{/if}</td></tr>
+				{if $data.refund_amount}
+				<tr><th>累计退款</th><td>{$data.refund_amount} 元</td></tr>
+				{/if}
+				<tr><th>订单状态</th><td>{if $data.status=='1' && $data.refund=='1'}<span class="badge bg-warning-lt">部分退款</span>{elseif $data.status=='1'}<span class="badge bg-success-lt">已完成</span>{elseif $data.status=='2'}<span class="badge bg-secondary-lt">已退款</span>{elseif $data.status=='3'}<span class="badge bg-info-lt">处理中</span>{else}<span class="badge bg-secondary-lt">未知</span>{/if}</td></tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+{include file="../../overall/footer_common" /}

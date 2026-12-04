@@ -15,7 +15,7 @@ Route::group('/', function () {
     Route::rule('lists/:catid/[:condition]', 'cms/index/lists')->pattern(['catid' => '\d+', 'condition' => '[0-9_&=a-zA-Z]+']);
     Route::rule('shows/:catid/:id', 'cms/index/shows')->pattern(['catid' => '\d+', 'id' => '\d+']);
     Route::rule('edit/:catid/:id', 'cms/index/edit')->pattern(['catid' => '\d+', 'id' => '\d+']);
-    Route::rule('tag/[:tag]', 'cms/index/tags');
+    Route::rule('tag/[:tag]', 'cms/index/tagLegacy'); // 旧标签聚合页已下线（2026-12），301 到 /search?type=whole
     Route::rule('search', 'cms/index/search');
     Route::rule('feed', 'cms/sitemap/feed'); // RSS 订阅源，前台 header_common 输出的 /feed 依赖此路由
     if (isset(cache("Cms_Config")['site_url_mode']) && 2 == cache("Cms_Config")['site_url_mode']) {

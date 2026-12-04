@@ -1,0 +1,35 @@
+{include file="../../overall/wap/header" /}
+{include file="../../overall/wap/header_ty" /}
+
+<div class="ml-hd"><h1>{$catname}</h1></div>
+
+{php}
+	$lbpxff_sql = getCategory($catid,'lbpxff');
+	if ($lbpxff_sql){
+		$lbpxff =$lbpxff_sql;
+	}else{
+		$lbpxff ="inputtime DESC, id DESC";
+	}
+{/php}
+<div class="ml-list">
+	{yzn module="cms" action="lists" where="status = 1" catid="$catid" cache="3600" order="$lbpxff" num="10" page="$page" return="data"}
+	{volist name="data" id="vo" mod="4"}
+	<a class="ml-item" href="{$vo.url}">
+		{if $vo.thumb}
+		<div class="ml-item-thumb"><img src="{$vo.thumb}" alt="{$vo.title}" loading="lazy"></div>
+		{/if}
+		<div class="ml-item-body">
+			<h2 class="ml-item-title">{:str_cut($vo['vice'],13)}</h2>
+			<p class="ml-item-desc">{$vo.title|str_cut=###,34}</p>
+			<div class="ml-item-foot">
+				<span class="ml-price"><small>￥</small>{$vo['price']}</span>
+				<span>查看详情 <i class="ti ti-chevron-right"></i></span>
+			</div>
+		</div>
+	</a>
+	{/volist}
+	{/yzn}
+</div>
+
+{include file="list_page" /}
+{include file="../../overall/wap/footer" /}

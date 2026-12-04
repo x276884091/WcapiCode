@@ -1,0 +1,10 @@
+<!-- 全局文件 -->
+{php}
+	$_W = basics_overall();
+	$htm_qset = \think\facade\config::get('app.');
+	$htm_qset['web_site_jc']     = \think\facade\config::get('web_site_jc');
+	$htm_qset['web_site_xtname'] = \think\facade\config::get('web_site_xtname') ?: \think\facade\config::get('web_site_jc');
+	$htm_qset['web_site_domain'] = \think\facade\config::get('web_site_xtym', '');
+	$htm_qset['web_site_logo']   = \think\facade\config::get('web_site_logo','');
+	$htm_user = \app\member\service\User::instance()->getUserinfo();
+{/php}

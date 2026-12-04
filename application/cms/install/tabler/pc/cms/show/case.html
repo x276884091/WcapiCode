@@ -1,0 +1,51 @@
+{if empty($_GET['ajax'])}
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="cms-article">
+	<!--S 正文 -->
+	<article class="cms-article-main">
+		<div class="cms-article-card">
+			<header>
+				<h1 class="cms-article-title">{$title}</h1>
+				<div class="cms-article-meta">
+					<span><i class="ti ti-user"></i> {$username}</span>
+					<span><i class="ti ti-clock"></i> {$updatetime|date='Y-m-d H:i'}</span>
+					<span><i class="ti ti-eye"></i> {$hits} 次阅读</span>
+				</div>
+			</header>
+
+			{eq name="allow_visitor" value="1"}
+				<div class="neirong">{$content|raw}</div>
+			{else/}
+				<div class="cms-paywall">
+					<a href="{:url('cms/index/readpoint',['allow_visitor' => $allow_visitor])}"><i class="ti ti-lock"></i> 阅读此信息需要支付 <strong>{$readpoint} {if $paytype}元{else}点{/if}</strong>，点击这里支付</a>
+				</div>
+			{/eq}
+
+			<!--S 分页-->
+			{$pages|raw}
+			<!--E 分页-->
+
+			<!--S 上下篇 -->
+			<div class="cms-pager">
+				{yzn module="cms" action="pre" catid="$catid" id="$id" cache="3600" return="data"}
+				<a href="{$data.url}" {$data.target}><i class="ti ti-arrow-left"></i> 上一篇：{:str_cut($data.title,38)}</a>
+				{/yzn}
+				{yzn module="cms" action="next" catid="$catid" id="$id" cache="3600" return="data"}
+				<a href="{$data.url}" {$data.target}>下一篇：{:str_cut($data.title,38)} <i class="ti ti-arrow-right"></i></a>
+				{/yzn}
+			</div>
+			<div class="cms-pager-back"><a href="javascript:history.go(-1);" title="返回列表"><i class="ti ti-arrow-back-up"></i> 返回列表</a></div>
+			<!--E 上下篇 -->
+		</div>
+	</article>
+	<!--E 正文 -->
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_j" /}
+{include file="common/viewer_init" /}
+{else/}
+{include file="common/show_ajax" /}
+{/if}

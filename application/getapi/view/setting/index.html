@@ -10,6 +10,7 @@
 <ul class="layui-tab-title">
 	<li class="layui-this">基础设置</li>
 	<li>接口自动同步设置</li>
+	<li>同步改写配置</li>
 </ul>
 <div class="layui-tab-content">
 
@@ -46,17 +47,10 @@
 					</div>
 				</div>
 				<div class="layui-form-item">
-					<label class="layui-form-label">后付费最低点数</label>
-					<div class="layui-input-inline">
-						<input type="number" name="setting[postpaid_min_point]" autocomplete="off" value="{$setting.postpaid_min_point|default='0'}" class="layui-input" min="0" step="0.0001">
-						<div class="layui-form-mid layui-word-aux">仅对【按上游成本】计费接口生效：用户调用前点数低于此值则不允许调用（0 = 仅要求点数 &gt; 0）</div>
-					</div>
-				</div>
-				<div class="layui-form-item">
 					<label class="layui-form-label">后付费补扣窗口(小时)</label>
 					<div class="layui-input-inline">
 						<input type="number" name="setting[postpaid_pull_hours]" autocomplete="off" value="{$setting.postpaid_pull_hours|default='25'}" class="layui-input" min="1" max="168">
-						<div class="layui-form-mid layui-word-aux">定时任务主动查询 PythonCode 后付费账单的时间窗口（仅拉取最近 N 小时内未确认的账单，兜底通知丢失）。【必须 ≥ 该任务的调度周期】：本站 General 由面板 cron 每天 01:30 跑一次，窗口只填 6 会让其余 18 小时的账单永远落在窗外（改成每小时后可退回 6）</div>
+						<div class="layui-form-mid layui-word-aux">定时任务主动查询 网程聚合数据（www.phpwc.cn）后付费账单的时间窗口（仅拉取最近 N 小时内未确认的账单，兜底通知丢失）。【必须 ≥ 该任务的调度周期】：本站 General 由面板 cron 每天 01:30 跑一次，窗口只填 6 会让其余 18 小时的账单永远落在窗外（改成每小时后可退回 6）</div>
 					</div>
 				</div>
 				<div class="layui-form-item">
@@ -102,7 +96,7 @@
 					<div class="layui-input-block">
 						<input type="radio" name="setting[sync_mode]" value="0" title="增量同步" {neq name="setting.sync_mode" value="1"}checked{/neq}>
 						<input type="radio" name="setting[sync_mode]" value="1" title="全量同步" {eq name="setting.sync_mode" value="1"}checked{/eq}>
-						<div class="layui-form-mid layui-word-aux">增量=只新增本地没有的接口；全量=以 PythonCode 为准更新/新增，本地多余接口会被删除（自动同步已内置删除护栏）</div>
+						<div class="layui-form-mid layui-word-aux">增量=只新增本地没有的接口；全量=以 网程聚合数据 为准更新/新增，本地多余接口会被删除（自动同步已内置删除护栏）</div>
 					</div>
 				</div>
 				<div class="layui-form-item">
@@ -150,14 +144,88 @@
 					<div class="layui-input-block">
 						<input type="radio" name="setting[sync_price]" value="1" title="开启" {eq name="setting.sync_price" value="1"}checked{/eq}>
 						<input type="radio" name="setting[sync_price]" value="0" title="关闭" {neq name="setting.sync_price" value="1"}checked{/neq}>
-						<div class="layui-form-mid layui-word-aux">开启将覆盖本地价格相关字段（price_mode/price/markup_ratio/price_des/price_rules）</div>
 					</div>
+					<div class="layui-form-mid layui-word-aux">开启将覆盖本地价格相关字段（price_mode/price/markup_ratio/prepay_point/price_des/price_rules）</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">Skill技能</label>
+					<div class="layui-input-block">
+						<input type="radio" name="setting[sync_skill]" value="1" title="开启" {eq name="setting.sync_skill" value="1"}checked{/eq}>
+						<input type="radio" name="setting[sync_skill]" value="0" title="关闭" {neq name="setting.sync_skill" value="1"}checked{/neq}>
+					</div>
+					<div class="layui-form-mid layui-word-aux">开启后计划任务每轮跑一次 Skill 增量同步（只处理有变更的 Skill 与本地缺失的版本包）；按 mark 更新/新增，不删除本地独有 Skill，下载/浏览/复制计数不同步；与接口全量/增量方式无关。后台另有「Skill 全量同步」卡片可重下全部包并刷正历史数据</div>
 				</div>
 				<div class="layui-form-item">
 					<label class="layui-form-label">接口其他信息</label>
 					<div class="layui-input-block">
 						<input type="radio" name="setting[sync_other]" value="1" title="开启" {eq name="setting.sync_other" value="1"}checked{/eq}>
 						<input type="radio" name="setting[sync_other]" value="0" title="关闭" {neq name="setting.sync_other" value="1"}checked{/neq}>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- ========== 同步改写配置 ========== -->
+	<div class="layui-tab-item">
+		<div class="layui-card">
+		<div class="layui-card-header">改写范围与口径</div>
+			<div class="layui-card-body">
+				<div class="layui-form-item">
+					<div class="layui-input-block" style="line-height:26px;">
+						<div class="layui-word-aux" style="padding-top:10px;">
+							1. Skill 同步只负责把上游技能包原样落盘，改写（仅 manifest.json）由独立的异步批次完成（后台同步页轮询、计划任务里 while 循环跑完），不占用同步请求时间，也不会重复改写。<br>
+							2. 改写对象（2026-11-21 定稿）：只改技能包内的 manifest.json（站点名与接口域名的单一变量源，位于 site 段）；数据表字段（yzn_getapi_product / yzn_skill_list 的 description/content）与其余包文件均已去品牌，不参与改写。<br>
+							3. 总开关见下方「开启同步后改写」；关闭后本选项卡的替换词句不再生效。<br>
+							4. 选取条件就是「manifest.json 里仍含上游源串」，因此每次保存配置后的下一轮 Skill 同步会把历史未改写的包文件一并刷正。
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="layui-card">
+		<div class="layui-card-header">同步后改写开关与替换词句（上游 → 本站）</div>
+			<div class="layui-card-body">
+				<div class="layui-form-item">
+					<label class="layui-form-label">开启同步后改写</label>
+					<div class="layui-input-block">
+						<input type="radio" name="setting[rewrite_open]" value="1" title="开启" {eq name="setting.rewrite_open" value="1"}checked{/eq}>
+						<input type="radio" name="setting[rewrite_open]" value="0" title="关闭" {neq name="setting.rewrite_open" value="1"}checked{/neq}>
+						<div class="layui-form-mid layui-word-aux">总开关，决定 Skill 同步后是否执行改写：技能包内的 manifest.json 会被上游站名与接口域名换成本站的（数据表字段不参与改写）。关闭后同步只落上游原文，不再执行改写（已改写的历史文件不回退）；下面四项即为具体替换词句</div>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">上游网站名称</label>
+					<div class="layui-input-inline">
+						<input type="text" name="setting[rewrite_up_site_name]" autocomplete="off" value="{$setting.rewrite_up_site_name|default='网程聚合数据'}" class="layui-input" placeholder="示例：网程聚合数据">
+						<div class="layui-form-mid layui-word-aux">被替换的源站名，即 网程聚合数据 侧正文里出现的对方站名。上游日后改过站名，这里要同步改</div>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">本站网站名称</label>
+					<div class="layui-input-inline">
+						<input type="text" name="setting[rewrite_local_site_name]" autocomplete="off" value="{$setting.rewrite_local_site_name|default='&#123;web_site_jc&#125;'}" class="layui-input" placeholder="示例：网程聚合API">
+						<div class="layui-form-mid layui-word-aux">替换后的目标站名。支持占位符 <code>{web_site_jc}</code>（站点简称）与 <code>{web_site_xtname}</code>（系统名称），保存后留空则自动退回站点配置</div>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">上游接口域名</label>
+					<div class="layui-input-inline">
+						<input type="text" name="setting[rewrite_up_domain]" autocomplete="off" value="{$setting.rewrite_up_domain|default='www.phpwc.cn'}" class="layui-input" placeholder="示例：www.phpwc.cn">
+						<div class="layui-form-mid layui-word-aux">被替换的源域名。可带 https:// 前缀（读取时自动归一），https://、http://、裸域名三种写法会一并替换。请填完整主机名，避免与下一项互为子串</div>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">本站接口域名</label>
+					<div class="layui-input-inline">
+						<input type="text" name="setting[rewrite_local_domain]" autocomplete="off" value="{$setting.rewrite_local_domain|default='&#123;web_site_apiym&#125;'}" class="layui-input" placeholder="示例：api.example.com">
+						<div class="layui-form-mid layui-word-aux">替换后的目标域名。支持占位符 <code>{web_site_apiym}</code>（接口域名）与 <code>{web_site_xtym}</code>（系统域名），保存后留空则自动退回站点配置</div>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">说 明</label>
+					<div class="layui-input-block">
+						<div class="layui-word-aux">上游与本站填成同一个值，等于不改这一对；四项全留空时退回兼容口径（按 网程聚合数据 同步下发的站点信息改写），两者都取不到则不改写并在同步结果里告警。</div>
 					</div>
 				</div>
 			</div>

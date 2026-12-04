@@ -1,0 +1,86 @@
+{include file="../../overall/header_common" /}
+
+<br/>
+<div class="tab-pane show active">
+<h1 class="popup-title">联系客服</h1>
+<form class="theme-form" action="">
+	{if config('web_site_lxr')}
+	<div class="theme-form-row">
+		<label class="form-label">联系人</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{:config('web_site_lxr')}" disabled="true">
+		</div>
+	</div>
+	{/if}
+	{if config('web_site_qrcode')}
+	<div class="theme-form-row">
+		<label class="form-label">微信客服</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{:config('web_site_wx')}" disabled="true">
+			<img class="theme-qr" alt="二维码" src="{:config('web_site_qrcode')}">
+		</div>
+	</div>
+	{/if}
+	{if config('web_site_qq')}
+	<div class="theme-form-row">
+		<label class="form-label">客服QQ号</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{:config('web_site_qq')}" disabled="true">
+		</div>
+	</div>
+	{/if}
+	{if config('web_site_qq')}
+	<div class="theme-form-row">
+		<label class="form-label">技术QQ号</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{:config('web_site_bqq')}" disabled="true">
+		</div>
+	</div>
+	{/if}
+	{if config('web_site_qqqun')}
+	<div class="theme-form-row">
+		<label class="form-label">客户QQ群</label>
+		<div class="field-control">
+		  <input class="form-control" value="{:config('web_site_qqqun')}" disabled="true">
+		  {if config('web_site_qunurl')}
+		  <div class="field-action"><a class="btn btn-primary btn-sm" href="{:config('web_site_qunurl')}" target="_blank">一键加群</a></div>
+		  {/if}
+		</div>
+	</div>
+	{/if}
+	{if config('web_site_kfgzh')}
+	<div class="theme-form-row">
+		<label class="form-label">公众号</label>
+		<div class="field-control">
+			<input type="text" class="form-control" value="{:config('web_site_kfgzh')}" disabled="true">
+			{if config('web_site_gzhqrcode')}
+			<img class="theme-qr" alt="二维码" src="{:config('web_site_gzhqrcode')}">
+			{/if}
+		</div>
+	</div>
+	{/if}
+	{if config('web_site_mail')}
+	<div class="theme-form-row">
+		<label class="form-label">电子邮箱</label>
+		<div class="field-control">
+		  <input class="form-control" disabled=true value="{:config('web_site_mail')}">
+		</div>
+	</div>
+	{/if}
+	<!-- <div class="theme-form-row">
+		<label class="form-label">网页客服</label>
+		<div class="field-control">
+			<a class="form-text" href="{$dt.lxurl}" target="_blank"><button class="btn btn-primary btn-sm">点我打开网页</button></a>
+		</div>
+	</div> -->
+</form>
+</div>
+<script type="text/javascript">
+
+
+    
+    Theme.form.listen();
+
+
+</script>
+{include file="../../overall/footer_common" /}

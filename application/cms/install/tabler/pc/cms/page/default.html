@@ -1,0 +1,20 @@
+{if empty($_GET['ajax'])}
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="cms-article">
+	<article class="cms-article-main">
+		<div class="cms-article-card">
+			<div class="neirong">{$content|raw}</div>
+		</div>
+	</article>
+	<aside class="cms-aside">
+		{include file="sider" /}
+	</aside>
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_menu" /}
+{else/}
+{include file="common/page_ajax" /}
+{/if}

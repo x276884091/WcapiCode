@@ -1,0 +1,102 @@
+{extend name="index/layout" /}
+{block name="page_content"}
+{php}
+// 在线客服链接：按用户环境取对应链接，互为兜底
+if (isMobile_overall()) {
+    $kfurl = config('web_site_zdyh5kfurl') ?: config('web_site_zdykfurl');
+} else {
+    $kfurl = config('web_site_zdykfurl') ?: config('web_site_zdyh5kfurl');
+}
+{/php}
+
+
+{if $kfurl}
+<a class="contact-kf-banner" href="{$kfurl}" target="_blank" rel="noopener">
+    <i class="ti ti-headset"></i>
+    <div class="txt">
+        <b>在线客服</b>
+        <span>如有疑问，点击即可与客服实时沟通</span>
+    </div>
+    <span class="go">立即咨询</span>
+</a>
+{/if}
+
+<div class="contact-info-wrap">
+    <!-- 联系信息列表 -->
+    <div class="contact-info">
+        {if config('web_site_lxr')}
+        <div class="contact-item">
+            <i class="ic ti ti-user"></i>
+            <div class="info"><label>联系人</label><div class="val">{:config('web_site_lxr')}</div></div>
+        </div>
+        {/if}
+        {if config('web_site_lxdh')}
+        <div class="contact-item">
+            <i class="ic ti ti-phone"></i>
+            <div class="info"><label>联系电话</label><div class="val"><a href="tel:{:config('web_site_lxdh')}">{:config('web_site_lxdh')}</a></div></div>
+        </div>
+        {/if}
+        {if config('web_site_mail')}
+        <div class="contact-item">
+            <i class="ic ti ti-mail"></i>
+            <div class="info"><label>联系邮箱</label><div class="val"><a href="mailto:{:config('web_site_mail')}">{:config('web_site_mail')}</a></div></div>
+        </div>
+        {/if}
+        {if config('web_site_wx') || config('web_site_qrcode')}
+        <div class="contact-item">
+            <i class="ic ti ti-brand-wechat"></i>
+            <div class="info">
+                <label>联系微信</label>
+                {if config('web_site_wx')}<div class="val">{:config('web_site_wx')}</div>{/if}
+                {if config('web_site_qrcode')}
+                <img class="qr-img" src="{:config('web_site_qrcode')}" alt="微信二维码" width="140" height="140" loading="lazy" onclick="viewQr(this.src, '微信二维码')">
+                {/if}
+            </div>
+        </div>
+        {/if}
+        {if config('web_site_qq')}
+        <div class="contact-item">
+            <i class="ic ti ti-brand-qq"></i>
+            <div class="info"><label>联系QQ</label><div class="val">{:config('web_site_qq')}</div></div>
+        </div>
+        {/if}
+        {if config('web_site_qqqun')}
+        <div class="contact-item">
+            <i class="ic ti ti-users"></i>
+            <div class="info"><label>QQ群</label><div class="val">{:config('web_site_qqqun')}{if config('web_site_qunurl')}<a class="qun-btn" href="{:config('web_site_qunurl')}" target="_blank" rel="noopener">一键加群</a>{/if}</div></div>
+        </div>
+        {/if}
+        {if config('web_site_kfgzh') || config('web_site_gzhqrcode')}
+        <div class="contact-item">
+            <i class="ic ti ti-book"></i>
+            <div class="info">
+                <label>微信公众号</label>
+                {if config('web_site_kfgzh')}<div class="val">{:config('web_site_kfgzh')}</div>{/if}
+                {if config('web_site_gzhqrcode')}
+                <img class="qr-img" src="{:config('web_site_gzhqrcode')}" alt="公众号二维码" width="140" height="140" loading="lazy" onclick="viewQr(this.src, '公众号二维码')">
+                {/if}
+            </div>
+        </div>
+        {/if}
+        {if config('web_site_dz')}
+        <div class="contact-item">
+            <i class="ic ti ti-map-pin"></i>
+            <div class="info"><label>联系地址</label><div class="val">{:config('web_site_dz')}</div></div>
+        </div>
+        {/if}
+    </div>
+</div>
+
+<script>
+function viewQr(src, title) {
+    Theme.dialog.open({
+        type: 1,
+        title: title,
+        closeBtn: 1,
+        shadeClose: true,
+        area: ['auto', 'auto'],
+        content: '<img class="contact-qr-dialog-img" src="' + src + '" alt="' + title + '">'
+    });
+}
+</script>
+{/block}

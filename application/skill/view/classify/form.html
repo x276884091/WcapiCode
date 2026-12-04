@@ -1,0 +1,57 @@
+<form class="layui-form" method="post">
+    <div class="layui-form-item">
+        <label class="layui-form-label">分类名称</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[name]" lay-verify="required" maxlength="50" autocomplete="off" value="{$data.name}" placeholder="如：办公效率" class="layui-input">
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">分类标识</label>
+        <div class="layui-input-block">
+            <input type="text" name="row[mark]" lay-verify="required" maxlength="100" autocomplete="off" value="{$data.mark}" placeholder="如：office" class="layui-input">
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">全局唯一；仅小写字母与下划线，须以小写字母开头；用于前台筛选参数 classify</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">图标</label>
+        <div class="layui-input-block">
+            <div class="layui-inline" style="width:320px;"><input type="text" name="row[icon]" id="c-icon" maxlength="100" value="{$data.icon|default=''}" autocomplete="off" placeholder="Font Awesome 4.7 类名，如 fa-briefcase" class="layui-input"></div>
+            <div class="layui-inline"><span id="icon-preview" style="display:inline-flex;width:38px;height:38px;border-radius:8px;background:#2563EB;color:#fff;align-items:center;justify-content:center;font-size:18px;vertical-align:middle;"><i class="fa fa-tag"></i></span></div>
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">留空默认 fa-tag</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">排序</label>
+        <div class="layui-input-block">
+            <input type="number" name="row[listorder]" autocomplete="off" value="{$data.listorder|default='0'}" class="layui-input">
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">默认 0，越小越靠前（前台分类导航按 listorder asc, id asc）</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+            <input type="radio" name="row[status]" value="1" title="启用" {eq name="data.status" value="1"}checked{/eq}>
+            <input type="radio" name="row[status]" value="0" title="停用" {eq name="data.status" value="0"}checked{/eq}>
+        </div>
+        <div class="layui-form-mid2 layui-word-aux">停用后前台分类导航不再展示该分类（已归属 Skill 不受影响）</div>
+    </div>
+    <div class="layui-form-item layer-footer">
+        <div class="layui-input-block">
+            <button class="layui-btn" lay-submit>立即提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+    </div>
+</form>
+<script type="text/javascript">
+layui.use(['yznForm', 'form'], function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+    function renderIconPreview() {
+        var v = layui.$.trim(layui.$('#c-icon').val());
+        var cls = /^fa-[a-z0-9-]+$/.test(v) ? v : 'fa-tag';
+        layui.$('#icon-preview').html('<i class="fa ' + cls + '"></i>');
+    }
+    layui.$('#c-icon').on('input', renderIconPreview);
+    renderIconPreview();
+});
+</script>

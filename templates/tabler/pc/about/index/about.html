@@ -1,0 +1,13 @@
+{extend name="index/layout" /}
+{block name="page_content"}
+    {if $aboutData['about']}
+    <div class="about-text neirong">
+        {$aboutData['about']|raw}
+    </div>
+    {else}
+    <div class="empty-state">
+        <i class="ti ti-info-circle"></i>
+        <p>暂无内容，请在后台编辑</p>
+    </div>
+    {/if}
+{/block}

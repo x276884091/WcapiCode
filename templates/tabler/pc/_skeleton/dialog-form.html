@@ -1,0 +1,46 @@
+{include file="../../overall/form_head" /}
+{/* ==========================================================================
+   骨架 04 · 弹层表单内页（form_head / form_foot 壳，iframe 型）
+   打开方式：<a data-open="&#123;:url('add')&#125;" data-width="640" data-height="auto">新增</a>
+     · data-width / data-height 覆盖 Theme.dialog 的默认规格；
+       主题默认 960px × auto，简单表单建议 520~640，二维码 360，详情 900。
+     · 不写 data-width 就用默认 960——表单阅读列宽由 .theme-dialog-form 封顶 720px，
+       所以放宽弹层不会把字段拉成一条长线。
+   硬性约定：
+     · 本壳已自带 body.theme-form-page 与 main.theme-dialog-form（16px 外边距由它提供），
+       页面里不要再套 .card / .card-body，否则会出现「弹层边框 + 卡片边框」两层框。
+     · 标题区用 .theme-dialog-form-head（h1 + 一句说明），不要用 .card-header。
+     · form 写 method="post" data-theme-form；提交与关闭由 form_foot 里的
+       Theme.form.listen 接管（成功后关弹层并刷新父页）。
+   ========================================================================== */}
+<div class="theme-dialog-form-head">
+	<h1>新增收款账户</h1>
+	<p>请填写与银行预留信息一致的姓名与卡号，提交后 1 个工作日内完成审核。</p>
+</div>
+<form class="theme-form" method="post" action="{:url('save')}" data-theme-form>
+	<div class="theme-form-row">
+		<label class="form-label" for="skeletonPayee">收款人姓名</label>
+		<div class="field-control">
+			<input type="text" class="form-control" id="skeletonPayee" name="name" maxlength="40" required>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label" for="skeletonCard">收款账号</label>
+		<div class="field-control">
+			<input type="text" class="form-control" id="skeletonCard" name="account" inputmode="numeric" required>
+			<div class="form-text">仅支持本人名下账户，填写错误会导致打款失败。</div>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label" for="skeletonBank">开户行</label>
+		<div class="field-control">
+			<input type="text" class="form-control" id="skeletonBank" name="bank" maxlength="60" required>
+		</div>
+	</div>
+	<div class="form-actions">
+		<button type="submit" class="btn btn-primary">提交审核</button>
+		<button type="button" class="btn btn-outline-secondary" onclick="parent.Theme && parent.Theme.dialog.close(Number(window.name));">取消</button>
+	</div>
+</form>
+
+{include file="../../overall/form_foot" /}

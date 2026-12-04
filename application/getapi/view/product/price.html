@@ -14,7 +14,7 @@
                     </select>
                     <input type="hidden" name="row[price_mode]" value="{$data.price_mode}">
                 </div>
-                <div class="layui-form-mid2 layui-word-aux">计费模式由 PythonCode 同步，不支持修改</div>
+                <div class="layui-form-mid2 layui-word-aux">计费模式由 网程聚合数据（www.phpwc.cn）同步，不支持修改</div>
             </div>
             <div class="layui-form-item" id="priceRow">
                 <label class="layui-form-label">售价</label>
@@ -30,12 +30,19 @@
                 </div>
                 <div class="layui-form-mid2 layui-word-aux">实际扣费=上游成本×倍数，如 1.5 表示在上游成本基础上加价 50%</div>
             </div>
+            <div class="layui-form-item" id="prepayRow" style="display:none;">
+                <label class="layui-form-label">预扣点数金额</label>
+                <div class="layui-input-block">
+                    <input type="text" name="row[prepay_point]" autocomplete="off" value="{$data.prepay_point}" class="layui-input">
+                </div>
+                <div class="layui-form-mid2 layui-word-aux">用户调用“按量付费”接口时预先扣除的点数金额，等待收到 网程聚合数据 账单后再多退少补；空或 0 = 禁止调用该接口</div>
+            </div>
             <div class="layui-form-item" id="priceDesRow" style="display:none;">
                 <label class="layui-form-label">价格描述</label>
                 <div class="layui-input-block">
                     <input type="text" name="row[price_des]" autocomplete="off" value="{$data.price_des}" placeholder="如：1.00元/每秒" class="layui-input">
                 </div>
-                <div class="layui-form-mid2 layui-word-aux">仅供列表页等窄空间摘要；前台价格区域已固定显示“按量付费”、详情页“计费规则”表读同步自 PythonCode billing.py 的 price_rules，本框不再影响对客展示</div>
+                <div class="layui-form-mid2 layui-word-aux">仅供列表页等窄空间摘要；前台价格区域已固定显示“按量付费”、详情页“计费规则”表读同步自 网程聚合数据 billing.py 的 price_rules，本框不再影响对客展示</div>
             </div>
 
         </div>
@@ -62,6 +69,7 @@ layui.use(['yznForm', 'form'], function() {
         var isUpstream = (mode === 'per_upstream_cost');
         document.getElementById('priceRow').style.display = isUpstream ? 'none' : '';
         document.getElementById('markupRow').style.display = isUpstream ? '' : 'none';
+        document.getElementById('prepayRow').style.display = isUpstream ? '' : 'none';
         document.getElementById('priceDesRow').style.display = isUpstream ? '' : 'none';
         var tips = document.getElementById('priceTips');
         var tipsMap = {

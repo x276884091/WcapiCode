@@ -1,0 +1,58 @@
+{include file="../member/header" /}
+
+<div class="theme-tabs theme-tabs-brief">
+
+	<!-- 表格内容区 -->
+	<div class="tab-content">
+		<div class="tab-pane show active">
+			<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="barTool">
+	<a data-open="zzsq?ymid=add&id={{d.id}}" class="btn btn-primary btn-outline-primary btn-sm" title="修改授权域名">修改</a>
+</script>
+
+<script type="text/html" id="status">
+{literal}{{if d.status ==1}}{/literal}
+正常
+{literal}{{else}}{/literal}
+停用
+{literal}{{/if}}{/literal}
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+
+var table = Theme.table;
+
+    var table = Theme.table;
+	
+	var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('zzsq')}?ymid=add",
+        delete_url: "{:url('zzsq')}?ymid=del",
+    };
+
+    table.render({
+		init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        title: '授权列表',
+        toolbar: ['refresh'],
+		url: "{:url('zzsq')}?ymid=list",
+        cols: [[
+			{ field: 'cpbs', width: 150, title: '产品标识' },
+			{ field: 'title', title: '网站名称'},
+			{ field: 'ym', width: 180, title: '授权域名' },
+			{ field: 'status', width: 80, title: '状态', templet: '#status'},
+			{ fixed: 'right', width: 80, title: '操作', toolbar: '#barTool' }
+        ]],
+		page: {}
+    });
+
+</script>
+<!-- 表格内容充填 -->
+
+{include file="../member/footer" /}

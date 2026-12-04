@@ -1,0 +1,187 @@
+{include file="header" /}
+{if isMobile_overall()}
+	<!-- 用户卡 -->
+	<section class="mm-hero">
+		<div class="mm-hero-in">
+			<div class="mm-avatar"><img src="{$userinfo.avatar|get_file_path}" alt="{$userinfo.username}"></div>
+			<div>
+				<h1 class="mm-hero-name">{$userinfo.username}</h1>
+				<p class="mm-hero-meta"><i class="ti ti-users"></i>{$userinfo.groupname} · 最后登录 {$userinfo.last_login_time|time_format}</p>
+			</div>
+		</div>
+	</section>
+
+	<!-- 公告 -->
+	{yzn module="cms" action="lists" where="$where" catid="config('web_site_gglmid')" cache="3600" num="1" order="inputtime desc, id desc" return="data"}
+	{volist name="data" id="vo"}
+	<div class="mm-notice"><i class="ti ti-volume"></i><a data-open="{$vo.url}?ajax=1" data-width="850" data-height="750" title="{$vo.title}">{$vo.title}</a></div>
+	{/volist}
+	{/yzn}
+
+	<!-- 资产 -->
+	<section class="mm-assets">
+		<a class="mm-asset" href="/member/index/profile">
+			<span class="mm-asset-label">点数</span>
+			<strong class="mm-asset-value"><?php echo number_format($userinfo['point'], 2, '.', '');?><small>元</small></strong>
+		</a>
+		<a class="mm-asset" href="/member/index/profile">
+			<span class="mm-asset-label">佣金</span>
+			<strong class="mm-asset-value"><?php echo number_format($userinfo['pointcard'] / 10000, 2, '.', '');?><small>元</small></strong>
+		</a>
+		<a class="mm-asset" href="/member/index/profile">
+			<span class="mm-asset-label">余额</span>
+			<strong class="mm-asset-value">{$userinfo['amount']}<small>元</small></strong>
+		</a>
+	</section>
+
+	<!-- 常用功能 -->
+	<section class="mm-card">
+		<h2 class="mm-card-title"><i class="ti ti-layout-grid"></i>常用功能</h2>
+		<div class="mm-grid">
+			<a href="/member/index/profile" class="mm-grid-item"><i class="ti ti-id"></i><span>帐号信息</span></a>
+			<a href="/member/index/profile?ymid=wszl" class="mm-grid-item"><i class="ti ti-user-edit"></i><span>资料设置</span></a>
+			<a href="/member/index/changepwd" class="mm-grid-item"><i class="ti ti-lock"></i><span>修改密码</span></a>
+			<a href="/member/index/ext" class="mm-grid-item"><i class="ti ti-file-text"></i><span>扩展资料</span></a>
+			<a href="/member/index/tixian" class="mm-grid-item"><i class="ti ti-credit-card"></i><span>提现设置</span></a>
+			<a href="/member/index/tongzhi" class="mm-grid-item"><i class="ti ti-bell"></i><span>通知设置</span></a>
+			<a href="/member/index/loginlog" class="mm-grid-item"><i class="ti ti-login"></i><span>登录日志</span></a>
+			<a href="/message/index/inbox" class="mm-grid-item"><i class="ti ti-mail"></i><span>收件箱</span></a>
+			<a href="/message/index/group" class="mm-grid-item"><i class="ti ti-message"></i><span>系统消息</span></a>
+		</div>
+	</section>
+{else}
+	<div class="mc-notice">
+		<i class="ti ti-volume"></i>
+		{yzn module="cms" action="lists" where="$where" catid="config('web_site_gglmid')" cache="3600" num="1" order="inputtime desc, id desc" return="data"}
+		{volist name="data" id="vo" mod="4"}
+			<a data-open="{$vo.url}?ajax=1" data-width="850" data-height="750" title="{$vo.title}">{$vo.title}</a>
+		{/volist}
+		{/yzn}
+	</div>
+	<!-- 用户信息条 -->
+	<div class="mc-userbar">
+		<div class="mc-userbar-left">
+			<img class="mc-avatar" src="{$userinfo.avatar|get_file_path}" alt="{$userinfo.username}">
+			<div class="mc-userinfo">
+				<h1 class="mc-name">{$userinfo.username}<span class="mc-uid">UID:{$userinfo.id}</span></h1>
+				<p class="mc-meta">
+					<span><i class="ti ti-mail"></i> {$userinfo.email}</span>
+					<span><i class="ti ti-clock"></i> {$userinfo.reg_time} 加入</span>
+					<span><i class="ti ti-users"></i> {$userinfo.groupname}</span>
+					<span><i class="ti ti-circle-check"></i> {if $userinfo['status'] ==1}账号正常{else}账号异常{/if}</span>
+				</p>
+			</div>
+		</div>
+		<div class="mc-userbar-right">
+			<a href="/member/index/profile" class="btn btn-primary btn-sm mc-ghost-btn"><i class="ti ti-user-edit"></i> 资料</a>
+			<a href="/member/index/changepwd" class="btn btn-primary btn-sm mc-ghost-btn"><i class="ti ti-lock"></i> 修改密码</a>
+		</div>
+	</div>
+
+	<!-- 资产概览 -->
+	<div class="mc-asset">
+		<div class="mc-asset-card mc-asset-1">
+			<div class="mc-asset-icon"><i class="ti ti-coin"></i></div>
+			<div class="mc-asset-body">
+				<div class="mc-asset-label">剩余点数</div>
+				<div class="mc-asset-value"><?php echo number_format($userinfo['point'], 2, '.', '');?> <small>元</small></div>
+			</div>
+		</div>
+		<div class="mc-asset-card mc-asset-2">
+			<div class="mc-asset-icon"><i class="ti ti-credit-card"></i></div>
+			<div class="mc-asset-body">
+				<div class="mc-asset-label">账户佣金</div>
+				<div class="mc-asset-value"><?php echo number_format($userinfo['pointcard'] / 10000, 2, '.', '');?> <small>元</small></div>
+			</div>
+		</div>
+		<div class="mc-asset-card mc-asset-3">
+			<div class="mc-asset-icon"><i class="ti ti-shield"></i></div>
+			<div class="mc-asset-body">
+				<div class="mc-asset-label">余额</div>
+				<div class="mc-asset-value">{$userinfo['amount']} <small>元</small></div>
+			</div>
+		</div>
+	</div>
+
+	<!-- 快捷功能 -->
+	<div class="mc-panel">
+		<div class="mc-panel-hd">
+			<span><i class="ti ti-bolt"></i> 快捷功能</span>
+		</div>
+		<div class="mc-panel-bd">
+			<div class="mc-quick-grids">
+				<a href="/member/index/profile" class="mc-quick-item">
+					<i class="ti ti-id"></i>
+					<span>帐号信息</span>
+				</a>
+				<a href="/member/index/profile?ymid=wszl" class="mc-quick-item">
+					<i class="ti ti-settings"></i>
+					<span>资料设置</span>
+				</a>
+				<a href="/member/index/changepwd" class="mc-quick-item">
+					<i class="ti ti-lock"></i>
+					<span>修改密码</span>
+				</a>
+				<a href="/member/index/ext" class="mc-quick-item">
+					<i class="ti ti-file-text"></i>
+					<span>扩展资料</span>
+				</a>
+				<a href="/member/index/tixian" class="mc-quick-item">
+					<i class="ti ti-credit-card"></i>
+					<span>提现设置</span>
+				</a>
+				<a href="/member/index/tongzhi" class="mc-quick-item">
+					<i class="ti ti-bell"></i>
+					<span>通知设置</span>
+				</a>
+				<a href="/member/index/loginlog" class="mc-quick-item">
+					<i class="ti ti-login"></i>
+					<span>登录日志</span>
+				</a>
+				<a href="/message/index/inbox" class="mc-quick-item">
+					<i class="ti ti-mail"></i>
+					<span>收件箱</span>
+				</a>
+				<a href="/message/index/group" class="mc-quick-item">
+					<i class="ti ti-message"></i>
+					<span>系统消息</span>
+				</a>
+			</div>
+		</div>
+	</div>
+
+	<div class="row g-3">
+		<div class="col-md-6">
+			<div class="card">
+				<div class="card-header">平台协议（使用即表示同意以下协议）</div>
+				<div class="card-body mc-list">
+					{yzn module="cms" action="lists" where="$where" catid="215" cache="3600" num="10" order="inputtime desc, id desc" return="data"}
+					{volist name="data" id="vo" mod="4"}
+						<p>
+							<i class="ti ti-chevron-right"></i>
+							<a data-open="{$vo.url}?ajax=1" data-width="850" data-height="750" title="{$vo.title}">{:str_cut($vo.title,30)}。</a>
+						</p>
+					{/volist}
+					{/yzn}
+				</div>
+			</div>
+		</div>
+		<div class="col-md-6">
+			<div class="card">
+				<div class="card-header">新手指南</div>
+				<div class="card-body mc-list">
+					{yzn module="cms" action="lists" where="$where" catid="112" cache="3600" num="10" order="inputtime desc, id desc" return="data"}
+					{volist name="data" id="vo" mod="4"}
+						<p>
+							<i class="ti ti-chevron-right"></i>
+							<a data-open="{$vo.url}?ajax=1" data-width="850" data-height="750" title="{$vo.title}">{:str_cut($vo.title,30)}。</a>
+						</p>
+					{/volist}
+					{/yzn}
+				</div>
+			</div>
+		</div>
+	</div>
+{/if}
+
+{include file="footer" /}

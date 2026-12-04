@@ -1,0 +1,76 @@
+{include file="../../overall/header_menu" /}
+<link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/skill-market.css?v={$_theme_version}">
+
+<!-- 横幅：与 PythonCode Skill 大厅一致，渐变背景通栏铺满视口（无圆角），
+     文字内容收在同宽容器里与下方工具栏/卡片左对齐 -->
+<div class="skillmarket-banner">
+    <div class="skillmarket-banner-inner page-shell">
+        <h1><i class="fa fa-magic"></i> Skill 大厅</h1>
+        <p>即装即用的 AI 技能包 · 一键复制安装指令 · 共 {$total} 个技能</p>
+    </div>
+</div>
+
+<div class="skillmarket-wrap page-shell">
+
+    <!-- 白色工具栏：搜索 + 分类 / KEY / 排序，负外边距叠在横幅下沿 -->
+    <div class="skillmarket-toolbar">
+        <form class="skillmarket-search-form" method="get" action="/skill">
+            {if $classify}<input type="hidden" name="classify" value="{$classify}">{/if}
+            {if $sort}<input type="hidden" name="sort" value="{$sort}">{/if}
+            {if $keyFilter !== ''}<input type="hidden" name="key" value="{$keyFilter}">{/if}
+            <input type="text" name="kw" placeholder="搜索技能名称 / 标识..." value="{$kw}" autocomplete="off">
+            <button type="submit" class="skillmarket-search-btn"><i class="ti ti-search"></i> 搜索</button>
+        </form>
+
+        <div class="skillmarket-filters">
+            <span class="lb">分类</span>
+            <a href="/skill{if $qNoClassify}?{$qNoClassify}{/if}" class="{if $classify == ''}on{/if}">全部</a>
+            {volist name="classifyList" id="c"}
+            <a href="/skill?{if $qNoClassify}{$qNoClassify}&{/if}classify={$c.mark}" class="{if $classify == $c.mark}on{/if}">{$c.name}</a>
+            {/volist}
+        </div>
+        <div class="skillmarket-filters">
+            <span class="lb">KEY</span>
+            <a href="/skill{if $qNoKey}?{$qNoKey}{/if}" class="{if $keyFilter == ''}on{/if}">全部</a>
+            <a href="/skill?{if $qNoKey}{$qNoKey}&{/if}key=0" class="{if $keyFilter == '0'}on{/if}">无需KEY</a>
+            <a href="/skill?{if $qNoKey}{$qNoKey}&{/if}key=1" class="{if $keyFilter == '1'}on{/if}">需要KEY</a>
+            <span class="lb lb-gap">排序</span>
+            <a href="/skill{if $qBase}?{$qBase}{/if}" class="{if $sort == ''}on{/if}">综合</a>
+            <a href="/skill?{if $qBase}{$qBase}&{/if}sort=download" class="{if $sort == 'download'}on{/if}">下载量</a>
+            <a href="/skill?{if $qBase}{$qBase}&{/if}sort=new" class="{if $sort == 'new'}on{/if}">最近上新</a>
+        </div>
+    </div>
+
+    <!-- Skill 卡片网格（桌面三栏） -->
+    {if condition="count($list) > 0"}
+    <div class="skillmarket-grid">
+        {volist name="list" id="vo"}
+        <a href="/skill/{$vo.mark}" class="skillmarket-card">
+            <div class="skillmarket-card-head">
+                <div class="skillmarket-card-icon"><i class="fa {$vo.icon|default='fa-cube'}"></i></div>
+                <div class="skillmarket-card-title">{$vo.name}</div>
+                {if $vo.need_key == 1}<span class="skillmarket-card-badge key">需配置KEY</span>{/if}
+            </div>
+            <div class="skillmarket-card-pills">
+                {if $vo.classify_name}<span class="skillmarket-pill classify">{$vo.classify_name}</span>{/if}
+                {volist name="vo.tags_arr" id="t" length="3"}
+                <span class="skillmarket-pill">{$t}</span>
+                {/volist}
+            </div>
+            <div class="skillmarket-card-desc">{$vo.description|str_cut=###,66}</div>
+            <div class="skillmarket-card-foot">
+                <span class="skillmarket-card-stat"><i class="ti ti-download"></i> {$vo.download_count}</span>
+                <span class="skillmarket-card-stat"><i class="ti ti-eye"></i> {$vo.view_count}</span>
+                <span class="skillmarket-card-go">查看详情 <i class="ti ti-chevron-right"></i></span>
+            </div>
+        </a>
+        {/volist}
+    </div>
+    {else/}
+    <div class="skillmarket-empty"><i class="ti ti-search"></i>暂无匹配的 Skill</div>
+    {/if}
+
+    <!-- 分页 -->
+    <div class="skillmarket-page">{$list|raw}</div>
+</div>
+{include file="../../overall/footer_menu" /}

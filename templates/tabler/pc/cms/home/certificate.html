@@ -1,0 +1,57 @@
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="row cat-page cat-page-list">
+
+	<!--S 左侧栏目 -->
+	<div class="col-md-3">
+		{include file="sider" /}
+	</div>
+	<!--E 左侧栏目 -->
+
+	<!--S 右侧荣誉资质 -->
+	<div class="col-md-9">
+		<div class="card cat-list-card">
+			<div class="card-header cat-list-hd">
+				<h1 class="cat-list-name">{$catname}</h1>
+			</div>
+			<div class="card-body cat-list-body">
+				{php}
+					$lbpxff_sql = getCategory($catid,'lbpxff');
+					if ($lbpxff_sql){
+						$lbpxff =$lbpxff_sql;
+					}else{
+						$lbpxff ="inputtime DESC, id DESC";
+					}
+				{/php}
+				{yzn module="cms" action="lists" catid="$catid" cache="3600" order="$lbpxff" num="10" page="$page" return="data"}
+				<ul class="cat-honor-grid" id="honor">
+					{volist name="data" id="vo" mod="3"}
+					<li class="cat-honor">
+						<div class="cat-honor-img layer-photos-demo" id="{$vo.id}">
+							<img layer-pid="{$vo.id}" layer-src="{$vo.thumb}" src="{$vo.thumb}" alt="{$vo.title}" loading="lazy">
+						</div>
+						<h3 class="cat-honor-title">{$vo.title}</h3>
+						<script>
+							Theme.dialog.photos({
+								photos: "#{$vo.id}"
+								,anim: 5 //0-6的选择，指定弹出图片动画类型，默认随机（请注意，3.0之前的版本用shift参数）
+							});
+						</script>
+					</li>
+					{/volist}
+				</ul>
+				{php}
+					$honorEmpty = (empty($data) || count($data) < 1) ? 1 : 0;
+				{/php}
+				{if $honorEmpty}<div class="cat-none theme-empty"><i class="ti ti-mood-sad"></i> 本栏目暂无资质</div>{/if}
+				{$pages|raw}
+			</div>
+		</div>
+	</div>
+	<!--E 右侧荣誉资质 -->
+
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_menu" /}

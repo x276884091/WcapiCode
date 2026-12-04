@@ -1,0 +1,21 @@
+{include file="../../overall/header" /}
+
+<script type="text/javascript">
+//全局变量
+var GV = {
+    'site':{$site|raw|json_encode},
+    'image_upload_url': '{$image_upload_url ? $image_upload_url : url("attachment/upload/upload", ["dir" => "images", "module" => request()->module()])}',
+    'file_upload_url': '{$file_upload_url ? $file_upload_url : url("attachment/upload/upload", ["dir" => "files", "module" => request()->module()])}',
+    'ueditor_upload_url': '{$ueditor_upload_url ? $ueditor_upload_url : url("attachment/upload/upload", ["dir" => "images","from"=>"ueditor", "module" => request()->module()])}',
+};
+</script>
+
+<main class="fg-page page-shell">
+	<nav class="cms-crumb" aria-label="面包屑">
+		<a href="/">首页</a>
+		<span class="sep">&gt;</span>
+		<cite>{$bdset['name']}</cite>
+	</nav>
+	<div class="card">
+		<div class="card-header"><i class="ti ti-file-text"></i>{$bdset['name']}</div>
+		<div class="card-body">

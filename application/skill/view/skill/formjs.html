@@ -1,0 +1,24 @@
+<script type="text/javascript">
+layui.use(['yznForm', 'element', 'form'], function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+
+    // 图标预览（FA 4.7 类名实时渲染）
+    function renderIconPreview() {
+        var v = $.trim($('#c-icon').val());
+        var cls = /^fa-[a-z0-9-]+$/.test(v) ? v : 'fa-cube';
+        $('#icon-preview').html('<i class="fa ' + cls + '"></i>');
+    }
+    $('#c-icon').on('input', renderIconPreview);
+    renderIconPreview();
+
+    // 标签计数（逗号分隔，最多 6 个）
+    function renderTagsCount() {
+        var v = $.trim($('#c-tags').val());
+        var n = v === '' ? 0 : v.split(',').filter(function(s){ return $.trim(s) !== ''; }).length;
+        $('#tagsCount').text(n).css('color', n > 6 ? '#FF5722' : '');
+    }
+    $('#c-tags').on('input', renderTagsCount);
+    renderTagsCount();
+});
+</script>

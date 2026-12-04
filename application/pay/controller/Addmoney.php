@@ -15,33 +15,77 @@ class Addmoney extends Cmsbase {
 	protected $noNeedLogin = ['*']; //无需登陆
 	protected $noNeedRight = []; //无需鉴权
 	
-	// 充值点数
-	// https://pay.example.com//pay/addmoney/pay?uid=1
+	// 点数充值·填单页（短路由：/paypoint，见 route/route_pay.php）
+	// 不做任何后端校验，仅收集 UID + 金额，提交后跳转到确认下单页 /pay/addmoney/pay
+	// 免登录深链：https://www.phpwc.com/paypoint?uid={用户id}&money={金额}（两者均可选，money 用于预填充值金额）
+	public function paypoint() {
+		$_G = input();
+		$_W = basics_overall(); // 引入全局变量
+		// UID 预填：已登录则锁定为本人 UID 且不可改；未登录时回填 URL uid（可编辑）
+		$loginUid = $this->auth->id;
+		if ($loginUid) {
+			$uid    = intval($loginUid);
+			$locked = 1;
+		} else {
+			$uid    = !empty($_G['uid']) ? intval($_G['uid']) : '';
+			$locked = 0;
+		}
+		// 金额预填：URL 带 money 时回填（floatval 净化，非法值视为未填）
+		$money = isset($_G['money']) ? floatval($_G['money']) : '';
+		// 模版赋值
+		$seo = [
+			'title' => "点数充值 - ", //SEO标题
+			'keyword' => "", //SEO关键词
+			'description' => "", //SEO描述
+		];
+		$this->assign([
+			'_G' => $_G, //URL地址中的参数
+			'_W' => $_W, //全局变量
+			'SEO' => $seo, //SEO标题
+			'uid' => $uid, //预填账号ID
+			'uid_locked' => $locked, //已登录时 UID 锁定不可改
+			'money' => $money, //预填充值金额
+		]);
+		return $this->fetch(); //模版：pay/addmoney/paypoint.html
+	}
+
+	// 点数充值·确认下单页：由填单页 /paypoint 携带 uid+money 跳转而来
+	// 长链接 /pay/addmoney/pay（未绑定短路由，可直接访问，但缺 uid/money 会被 301 回 /paypoint）
 	public function pay() {
 		$_G = input(); 
 		$_P = $this->request->post(); //获取表单参数
 		$_W = basics_overall(); // 引入全局变量
-		$cookei_uid = $this->auth->id;
-		if ($_G['uid']) {
-			$uid = $_G['uid'];
-		}elseif ($cookei_uid) {
-			$uid = $cookei_uid;
-		}else{
-			header("Location: /member/index/login");
-			exit;
-		}
-		$member = Db::name('member')->where('id',$uid)->find();
-		// 如果支付回来了
-		if ($_G['out_trade_no']) {
-			$out_trade_no = $_G['out_trade_no'];
-			$xt_order = Db::name('xt_order')->where("out_trade_no",$out_trade_no)->find();
-			if($xt_order['status']==1){
-				// 充值成功后跳回个人中心
+		// 1) 支付结果回跳（网关同步跳转由 PayNotify::callback 追加 out_trade_no）
+		if (!empty($_G['out_trade_no'])) {
+			$xt_order = Db::name('xt_order')->where('out_trade_no', $_G['out_trade_no'])->find();
+			if ($xt_order && $xt_order['status'] == 1) {
 				$this->success("点数充值成功", url('member/index/index'));
-			}else{
+			} else {
 				$this->error('点数充值失败，请尽快联系平台客服！', url('member/index/index'));
 			}
+			exit;
 		}
+		// 2) 防绕过：必须经填单页携带 uid + money 进入，裸访问 301 回 /paypoint
+		if (empty($_G['uid']) || !isset($_G['money']) || $_G['money'] === '') {
+			$redirect = url('/paypoint', !empty($_G['uid']) ? ['uid' => intval($_G['uid'])] : [], true, true);
+			header('Location: ' . $redirect, true, 301);
+			exit;
+		}
+		$uid_input = intval($_G['uid']);
+		$money     = $_G['money'];
+		// 3) 校验 UID 是否存在（含未登录场景：查不到账号一律弹层提示后跳登录）
+		$member = Db::name('member')->where('id', $uid_input)->find();
+		if (!$member) {
+			$this->assign([
+				'_G' => $_G,
+				'_W' => $_W,
+				'SEO' => ['title' => "点数充值 - ", 'keyword' => "", 'description' => ""],
+				'uid_invalid' => 1, //模板据此弹出「UID不存在」层
+				'uid_input' => $uid_input,
+			]);
+			return $this->fetch(); //复用 pay.html 弹层分支
+		}
+		// 4) 最终拉起支付
 		if ($this->request->isPost()) {
 			// 检查金额
 			$cz_money = number_format($_P['money'],2, '.', '');
@@ -56,19 +100,19 @@ class Addmoney extends Cmsbase {
 			}
 			// 通过统一收款服务发起支付
 			PayService::create([
-				'uid'         => $uid,
+				'uid'         => $member['id'],
 				'username'    => $member['username'],
 				'amount'      => $cz_money,
 				'event'       => 'addmoney_pay',
-				'description' => "点数充值(uid:{$uid})",
+				'description' => "点数充值(uid:{$member['id']})",
 				'pay_type'    => $_P['pay_type'],
-				'return_url'  => url("pay/addmoney/pay", ['uid' => $uid], true, true),
+				'return_url'  => url('/pay/addmoney/pay', ['uid' => $member['id']], true, true),
 			]);
 			exit;
 		}
-		// 模版赋值
+		// 5) 渲染确认下单页（UID、账号、剩余点数、金额只读 + 支付方式）
 		$seo = [
-			'title' => "在线充值点数 - ", //SEO标题
+			'title' => "确认充值点数 - ", //SEO标题
 			'keyword' => "", //SEO关键词
 			'description' => "", //SEO描述
 		];
@@ -77,10 +121,9 @@ class Addmoney extends Cmsbase {
 			'_W' => $_W, //URL地址中的参数
 			'SEO' => $seo, //SEO标题
 			'member' => $member,
-			'uid' => $uid,
+			'uid' => $member['id'],
+			'money' => number_format((float)$money, 2, '.', ''), //本次充值金额（只读展示）
 		]);
-		$module = $this->request->module();
-		$this->view->config('view_path', TEMPLATE_PATH . $Theme . DIRECTORY_SEPARATOR . 'default/pc/' .$module. DIRECTORY_SEPARATOR);
 		return $this->fetch(); //模版文件
 	}
 	
@@ -165,8 +208,6 @@ class Addmoney extends Cmsbase {
 			'member' => $member,
 			'uid' => $uid,
 		]);
-		$module = $this->request->module();
-		$this->view->config('view_path', TEMPLATE_PATH . $Theme . DIRECTORY_SEPARATOR . 'default/pc/' .$module. DIRECTORY_SEPARATOR);
-		return $this->fetch(); //模版文件
+		return $this->fetch();
 	}
 }

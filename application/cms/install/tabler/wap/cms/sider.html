@@ -1,0 +1,7 @@
+<nav class="ml-nav" aria-label="栏目导航">
+	{yzn module="cms" action="category" catid="$top_parentid" cache="3600" order="listorder ASC" num="10" return="data"}
+	{foreach $data as $key=>$vo }
+	<a href="{$vo.url}"{if strstr($vo['url'],'http')} target="_blank" rel="noopener"{/if} class="ml-chip{if $vo['id']==$catid} on{/if}">{$vo.catname}</a>
+	{/foreach}
+	{/yzn}
+</nav>

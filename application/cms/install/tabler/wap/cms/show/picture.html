@@ -1,0 +1,47 @@
+{include file="../../overall/wap/header" /}
+{include file="../../overall/wap/header_ty" /}
+
+<div class="md-wrap">
+	<article class="md-art">
+		{if $thumb}
+		<div class="md-thumb"><img src="{$thumb}" alt="{$title}"></div>
+		{/if}
+		<h1 class="md-title">{$title|str_cut=###,60}</h1>
+		{if $description}<p class="md-desc">{$description|clear_text=###,100}</p>{/if}
+
+		<div class="md-facts">
+			<div class="md-fact">
+				<span class="md-fact-label">产品类型</span>
+				<div class="md-fact-value">{if $type=='1'}实物类商品{/if}{if $type=='2'}业务类商品{/if}{if $type=='3'}虚拟类商品{/if}</div>
+			</div>
+			<div class="md-fact">
+				<span class="md-fact-label">{if $style}规格价格{else}产品价格{/if}</span>
+				<div class="md-fact-value">
+					{if $style}
+					{php}$fg_style = explode("\n", $style);{/php}
+					{volist name="$fg_style" id="vo"}<span class="md-price-tag">{$vo} 元</span>{/volist}
+					{else}
+					<strong class="md-price">￥{$price}</strong>
+					{/if}
+				</div>
+			</div>
+		</div>
+
+		<div class="md-paywall">商品下单功能已停止，如需购买请联系客服。</div>
+
+		<div class="md-body neirong">
+			{$content|raw}
+		</div>
+	</article>
+
+	<div class="md-nav">
+		{if config('web_site_aifanfan')}
+		<a id="aifanfanzdy" href="javascript:void(0);"><i class="ti ti-headset"></i> 在线客服</a>
+		{else}
+		<a data-open="{:config('web_site_zdykfurl')}?ajax=1" data-width="350" data-height="450"><i class="ti ti-headset"></i> 在线客服</a>
+		{/if}
+	</div>
+</div>
+
+{include file="../../overall/wap/footer_j" /}
+{include file="common/viewer_init" /}

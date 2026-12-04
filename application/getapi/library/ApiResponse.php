@@ -50,7 +50,7 @@ class ApiResponse
 
     /**
      * 业务错误码 → HTTP状态码映射
-     * 码段约定: 400xx参数 401xx鉴权 402xx余额 403xx权限 429xx限流
+     * 码段约定: 400xx参数 401xx鉴权 402xx余额 403xx权限 404xx资源不存在 429xx限流
      *          500xx平台系统 501xx上游鉴权配额 502xx上游业务 503xx通道停用
      *
      * 401xx 段内有一处刻意例外：40104（该 key 已关闭）与 40106（IP 不在白名单）
@@ -75,6 +75,7 @@ class ApiResponse
             case 401: return 401;
             case 402: return 402;
             case 403: return 403;
+            case 404: return 404; // 40404 等，与 PythonCode error_not_found 的 HTTP 404 同口径
             case 429: return 429;
             case 500: return 500;
             case 501: return 502;

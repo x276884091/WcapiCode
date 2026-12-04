@@ -15,7 +15,7 @@
 					</div>
 					<div class="layui-card-body">
 						<p style="color:#666;font-size:13px;margin-bottom:12px;">
-							仅新增 PythonCode 有但 PhpCode 没有的接口。PhpCode 独有字段（价格、免费额度等）使用默认值。
+							仅新增 网程聚合数据（www.phpwc.cn）有但本网站没有的接口。本网站独有字段（价格、免费额度等）使用默认值。
 						</p>
 						<button class="layui-btn layui-btn-warm" id="btn-sync-product-incr">
 							<i class="layui-icon layui-icon-refresh"></i> 增量同步接口
@@ -33,7 +33,7 @@
 					</div>
 					<div class="layui-card-body">
 						<p style="color:#666;font-size:13px;margin-bottom:12px;">
-							以 PythonCode 数据为准：已有则更新，没有则新增。PhpCode 有但 PythonCode 无的接口将被<strong style="color:#FF5722;">删除</strong>。
+							以 网程聚合数据 数据为准：已有则更新，没有则新增。本网站有但 网程聚合数据 无的接口将被<strong style="color:#FF5722;">删除</strong>。
 						</p>
 						<button class="layui-btn layui-btn-danger" id="btn-sync-product-full">
 							<i class="layui-icon layui-icon-refresh"></i> 全量同步接口
@@ -51,7 +51,7 @@
 					</div>
 					<div class="layui-card-body">
 						<p style="color:#666;font-size:13px;margin-bottom:12px;">
-							从 PythonCode 侧拉取全部接口分类，按 <code>code</code> 匹配：已存在则更新，不存在则新增。
+							从 网程聚合数据 侧拉取全部接口分类，按 <code>code</code> 匹配：已存在则更新，不存在则新增。
 						</p>
 						<button class="layui-btn layui-btn-normal" id="btn-sync-category">
 							<i class="layui-icon layui-icon-refresh"></i> 开始同步分类
@@ -69,7 +69,7 @@
 					</div>
 					<div class="layui-card-body">
 						<p style="color:#666;font-size:13px;margin-bottom:12px;">
-							从 PythonCode 侧拉取全部关联接口组，按 <code>name</code> 匹配：已存在则更新，不存在则新增。
+							从 网程聚合数据 侧拉取全部关联接口组，按 <code>name</code> 匹配：已存在则更新，不存在则新增。
 						</p>
 						<button class="layui-btn" id="btn-sync-group" style="background-color:#9B59B6;color:#fff;">
 							<i class="layui-icon layui-icon-refresh"></i> 同步关联组
@@ -97,6 +97,42 @@
 				</div>
 			</div>
 
+			<!-- Skill 全量同步 -->
+			<div class="layui-col-md6">
+				<div class="layui-card">
+					<div class="layui-card-header">
+						<i class="layui-icon layui-icon-component" style="color:#2563EB;"></i> Skill 全量同步
+					</div>
+					<div class="layui-card-body">
+						<p style="color:#666;font-size:13px;margin-bottom:12px;">
+							从 网程聚合数据 拉取 Skill 列表/分类/技能包，按 <code>mark</code> 匹配：已有则更新，没有则新增，不删除本地独有 Skill。包内站点名与接口域名在同步后异步改写为本站配置；下载/浏览/复制计数不同步。此处重下全部包并刷正历史数据，兼作失败包重试入口。
+						</p>
+						<button class="layui-btn" id="btn-sync-skill" style="background-color:#2563EB;color:#fff;">
+							<i class="layui-icon layui-icon-refresh"></i> 全量同步 Skill
+						</button>
+						<div class="sync-result" id="result-skill" style="margin-top:10px;"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Skill 增量同步 -->
+			<div class="layui-col-md6">
+				<div class="layui-card">
+					<div class="layui-card-header">
+						<i class="layui-icon layui-icon-circle-dot" style="color:#009688;"></i> Skill 增量同步
+					</div>
+					<div class="layui-card-body">
+						<p style="color:#666;font-size:13px;margin-bottom:12px;">
+							只处理有变更的 Skill 与本地缺失的版本包：表行按 <code>update_time</code> 跳过未变更项，包只下本地缺 <code>SKILL.md</code> 的版本，省带宽、避免每天重下全部包。补历史数据或重试失败的包请用「全量同步 Skill」。
+						</p>
+						<button class="layui-btn" id="btn-sync-skill-incr" style="background-color:#009688;color:#fff;">
+							<i class="layui-icon layui-icon-refresh"></i> 增量同步 Skill
+						</button>
+						<div class="sync-result" id="result-skill-incr" style="margin-top:10px;"></div>
+					</div>
+				</div>
+			</div>
+
 		</div>
 
 	</div>
@@ -114,17 +150,17 @@ layui.use(['layer'], function() {
     var localizeRunning = false;
 
     function setSyncButtonsDisabled(dis) {
-        $('#btn-sync-product-incr,#btn-sync-product-full,#btn-localize')
+        $('#btn-sync-product-incr,#btn-sync-product-full,#btn-localize,#btn-sync-skill,#btn-sync-skill-incr')
             .prop('disabled', dis).toggleClass('layui-btn-disabled', dis);
     }
 
-    function startLocalize(resultId) {
-        if (localizeRunning) { return; }   // 防并发：同一时刻只跑一个本地化轮询
+    function startLocalize(resultId, onDone) {
+        if (localizeRunning) { if (onDone) onDone(); return; }   // 防并发：同一时刻只跑一个本地化轮询
         localizeRunning = true;
         setSyncButtonsDisabled(true);
         var $result = $('#' + resultId);
         var done = 0, files = 0, reused = 0, failed = 0;
-        function finish() { localizeRunning = false; setSyncButtonsDisabled(false); }
+        function finish() { localizeRunning = false; setSyncButtonsDisabled(false); if (onDone) onDone(); }
         function step() {
             $.post(localizeUrl, function(res) {
                 if (res.code === 1 && res.data) {
@@ -154,6 +190,91 @@ layui.use(['layer'], function() {
         step();
     }
 
+    // ===== Skill 技能包：分批轮询（表同步同步完成，包下载+改写独立消费 skill_sync_pending 队列）=====
+    var skillPkgUrl = "{:url('syncSkillPackages')}";
+    var skillPkgRunning = false;
+
+    function startSkillPackages(resultId, onDone) {
+        if (skillPkgRunning) { if (onDone) onDone(); return; }   // 防并发：同一时刻只跑一个包轮询
+        skillPkgRunning = true;
+        setSyncButtonsDisabled(true);
+        var $result = $('#' + resultId);
+        var done = 0, failed = 0;
+        function finish() { skillPkgRunning = false; setSyncButtonsDisabled(false); if (onDone) onDone(); }
+        function step() {
+            $.post(skillPkgUrl, function(res) {
+                if (res.code === 1 && res.data) {
+                    done += (res.data.processed || 0);
+                    failed += (res.data.failed || 0);
+                    var remaining = res.data.remaining || 0;
+                    var warn = res.data.rewrite_warning ? '<br><span style="color:#FF5722;">' + res.data.rewrite_warning + '</span>' : '';
+                    if (remaining > 0 && (res.data.processed || 0) > 0) {
+                        $result.html('<span style="color:#1E9FFF;">Skill 包同步中… 已处理 ' + done + ' 个，剩余 ' + remaining + ' 个</span>' + warn);
+                        setTimeout(step, 800);
+                    } else if (remaining > 0) {
+                        // 本批零成功但队列非空：失败项保留队列，停止轮询防死循环，可点卡片重试
+                        $result.html('<span style="color:#FFB800;">Skill 包同步暂停：已处理 ' + done + ' 个，失败 ' + failed + ' 个，剩余 ' + remaining + ' 个（保留队列，可再次点击同步重试）</span>' + warn);
+                        finish();
+                    } else {
+                        var color = failed > 0 ? '#FFB800' : '#5FB878';
+                        var tail = failed > 0 ? ('，失败 ' + failed + ' 个') : '';
+                        $result.html('<span style="color:' + color + ';">Skill 包同步完成：共处理 ' + done + ' 个' + tail + '</span>' + warn);
+                        finish();
+                    }
+                } else {
+                    $result.html('<span style="color:#FF5722;">' + (res.msg || 'Skill 包同步失败') + '</span>');
+                    finish();
+                }
+            }).fail(function() {
+                $result.html('<span style="color:#FF5722;">Skill 包同步请求失败</span>');
+                finish();
+            });
+        }
+        $result.html('<span style="color:#1E9FFF;">Skill 包同步中…</span>');
+        step();
+    }
+
+    // ===== 同步后改写：分批轮询（2026-11-21 定稿：只改写刚下载技能包内的 manifest.json，数据表字段不改写）=====
+    var rewriteUrl = "{:url('syncRewrite')}";
+    var rewriteRunning = false;
+
+    function startRewrite(resultId, onDone) {
+        if (rewriteRunning) { if (onDone) onDone(); return; }   // 防并发：同一时刻只跑一个改写轮询
+        rewriteRunning = true;
+        setSyncButtonsDisabled(true);
+        var $result = $('#' + resultId);
+        var done = 0;
+        function finish() { rewriteRunning = false; setSyncButtonsDisabled(false); if (onDone) onDone(); }
+        function step() {
+            $.post(rewriteUrl, function(res) {
+                if (res.code === 1 && res.data) {
+                    done += (res.data.processed || 0);
+                    var remaining = res.data.remaining || 0;
+                    var warn = res.data.warning ? '<br><span style="color:#FFB800;">' + res.data.warning + '</span>' : '';
+                    if (remaining > 0 && (res.data.processed || 0) > 0) {
+                        $result.html('<span style="color:#1E9FFF;">同步后改写中… 已改写 ' + done + ' 条，剩余约 ' + remaining + ' 条</span>' + warn);
+                        setTimeout(step, 800);
+                    } else if (remaining > 0) {
+                        // 本批零成功但仍有剩余（开关刚关/配置异常）：停轮询防死循环
+                        $result.html('<span style="color:#FFB800;">同步后改写暂停：已改写 ' + done + ' 条，剩余约 ' + remaining + ' 条（本批无进展，可重试）</span>' + warn);
+                        finish();
+                    } else {
+                        $result.html('<span style="color:#5FB878;">同步后改写完成：共改写 ' + done + ' 条</span>' + warn);
+                        finish();
+                    }
+                } else {
+                    $result.html('<span style="color:#FF5722;">' + (res.msg || '改写失败') + '</span>');
+                    finish();
+                }
+            }).fail(function() {
+                $result.html('<span style="color:#FF5722;">改写请求失败</span>');
+                finish();
+            });
+        }
+        $result.html('<span style="color:#1E9FFF;">同步后改写中…</span>');
+        step();
+    }
+
     function doSync(url, btnId, resultId) {
         var $btn = $('#' + btnId);
         var $result = $('#' + resultId);
@@ -167,9 +288,24 @@ layui.use(['layer'], function() {
 
             if (res.code === 1) {
                 $result.html('<span style="color:#5FB878;">' + res.msg + '</span>');
-                // 同步只写库；若存在待本地化媒体，自动启动分批本地化轮询
-                if (res.data && res.data.pending_localize > 0) {
-                    startLocalize(resultId);
+                // 阶段链：同步只落库落盘→包下载→同步后改写→媒体本地化（顺序不可颠倒：改写会把域名改成本站，本地化必须在改写后）
+                var d = res.data || {};
+                // 改写只针对刚下载的技能包内 manifest.json（数据表字段不改写，2026-11-21 定稿），
+                // 因此仅在本轮下载过包时才启改写轮询；startRewrite 走状态驱动消费端，
+                // 文件已干净时只空转一轮、不会重复改。
+                function thenRewrite(afterPackages) {
+                    if (afterPackages) {
+                        startRewrite(resultId, function() {
+                            if (d.pending_localize > 0) { startLocalize(resultId); }
+                        });
+                    } else if (d.pending_localize > 0) {
+                        startLocalize(resultId);
+                    }
+                }
+                if (d.pending_packages > 0) {
+                    startSkillPackages(resultId, function() { thenRewrite(true); });
+                } else {
+                    thenRewrite(false);
                 }
             } else {
                 $result.html('<span style="color:#FF5722;">' + (res.msg || '同步失败') + '</span>');
@@ -186,7 +322,7 @@ layui.use(['layer'], function() {
         doSync("{:url('syncCategory')}", 'btn-sync-category', 'result-category');
     });
 
-    // 字段分组选择弹窗
+    // 字段分组选择弹窗（Skill 不属于 basic/seo/price/other 四组，已收敛为独立卡片入口）
     function showGroupPicker(title, callback) {
         var html = '<div style="padding:20px 30px;">'
             + '<p style="margin-bottom:12px;color:#666;font-size:13px;">选择要同步的字段分组（不选则同步全部）：</p>'
@@ -196,13 +332,13 @@ layui.use(['layer'], function() {
             + '<label style="margin-right:20px;"><input type="checkbox" name="sync_group" value="price"> 价格信息</label>'
             + '<label><input type="checkbox" name="sync_group" value="other"> 其他信息</label>'
             + '</div>'
-            + '<p style="margin-top:10px;color:#FF5722;font-size:12px;">⚠ 勾选"价格信息"将覆盖本地成本价和销售价</p>'
-            + (title.indexOf('全量') >= 0 ? '<p style="margin-top:4px;color:#FF5722;font-size:12px;">⚠ 全量同步：PhpCode 有但 PythonCode 无的接口将被删除！</p>' : '')
+            + '<p style="margin-top:10px;color:#FF5722;font-size:12px;">⚠ 勾选"价格信息"将覆盖本地成本价、销售价和预扣点数金额（按量接口未配预扣点数将被禁调）</p>'
+            + (title.indexOf('全量') >= 0 ? '<p style="margin-top:4px;color:#FF5722;font-size:12px;">⚠ 全量同步：本网站有但 网程聚合数据 无的接口将被删除！</p>' : '')
             + '</div>';
         layer.open({
             type: 1,
             title: title + ' — 字段分组',
-            area: ['480px', '280px'],
+            area: ['480px', '260px'],
             content: html,
             btn: ['确认同步', '取消'],
             yes: function(index) {
@@ -218,9 +354,9 @@ layui.use(['layer'], function() {
     $('#btn-sync-product-incr').on('click', function() {
         showGroupPicker('接口增量同步', function(groups) {
             var url = "{:url('syncProductIncremental')}";
-            if (groups.length > 0 && groups.length < 4) {
-                url += '?groups=' + groups.join(',');
-            }
+            var qs = [];
+            if (groups.length > 0 && groups.length < 4) { qs.push('groups=' + groups.join(',')); }
+            if (qs.length > 0) { url += '?' + qs.join('&'); }
             doSync(url, 'btn-sync-product-incr', 'result-product-incr');
         });
     });
@@ -229,9 +365,9 @@ layui.use(['layer'], function() {
     $('#btn-sync-product-full').on('click', function() {
         showGroupPicker('接口全量同步', function(groups) {
             var url = "{:url('syncProductFull')}";
-            if (groups.length > 0 && groups.length < 4) {
-                url += '?groups=' + groups.join(',');
-            }
+            var qs = [];
+            if (groups.length > 0 && groups.length < 4) { qs.push('groups=' + groups.join(',')); }
+            if (qs.length > 0) { url += '?' + qs.join('&'); }
             doSync(url, 'btn-sync-product-full', 'result-product-full');
         });
     });
@@ -244,6 +380,16 @@ layui.use(['layer'], function() {
     // 手动本地化媒体（补做/重试失败项）
     $('#btn-localize').on('click', function() {
         startLocalize('result-localize');
+    });
+
+    // Skill 全量同步（独立入口，兼作包批次失败重试入口）
+    $('#btn-sync-skill').on('click', function() {
+        doSync("{:url('syncSkill')}", 'btn-sync-skill', 'result-skill');
+    });
+
+    // Skill 增量同步（只处理有变更的 Skill 与本地缺失的版本包）
+    $('#btn-sync-skill-incr').on('click', function() {
+        doSync("{:url('syncSkill')}?mode=incr", 'btn-sync-skill-incr', 'result-skill-incr');
     });
 });
 </script>

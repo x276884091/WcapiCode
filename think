@@ -15,6 +15,10 @@ namespace think;
 define('ROOT_PATH', __DIR__ . DIRECTORY_SEPARATOR);
 define('APP_PATH', ROOT_PATH . 'application' . DIRECTORY_SEPARATOR);
 
+// 双侧切换期间暂停全部 CLI 周期任务；标记不存在时零行为变化。
+require APP_PATH . 'common' . DIRECTORY_SEPARATOR . 'postpaid_cutover.php';
+postpaidCutoverGuard(ROOT_PATH);
+
 // 加载基础文件
 require __DIR__ . '/thinkphp/base.php';
 

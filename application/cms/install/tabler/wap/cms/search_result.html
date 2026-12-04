@@ -1,0 +1,202 @@
+{include file="../../overall/wap/header" /}
+<!-- SearchAction 结构化数据 -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "{$htm_qset['web_site_jc']}",
+  "url": "https://{$htm_qset['web_site_domain']}",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": "https://{$htm_qset['web_site_domain']}/search?type=whole&keyword={search_term_string}",
+    "query-input": "required name=search_term_string"
+  }
+}
+</script>
+<link rel="stylesheet" href="__STATIC__/cssjs/cms_tag.css?v={$_theme_version}">
+<div class="main">
+<div class="tag-page search-page">
+
+	<!--S 面包屑-->
+	<div class="tag-crumb">
+		<a href="{$siteurl}"><i class="ti-home"></i> 首页</a><span class="sep">&gt;</span>
+		<span class="tag-crumb-cur">搜索：{$keyword}</span>
+	</div>
+	<!--E 面包屑-->
+
+	<h1 class="tag-h1">搜索：<span class="tag-name">{$keyword}</span><span class="tag-sum">共 {$totalAll} 条结果</span></h1>
+
+	<!--S 搜索条-->
+	<div class="search_box">
+		<form class="search" method="get" action="/search">
+			<input type="hidden" name="type" value="whole">
+			<input class="inp_srh" name="keyword" value="{$keyword}" placeholder="请输入搜索关键词" autocomplete="off">
+			<button class="btn_srh" type="submit"><i class="ti-search"></i></button>
+		</form>
+	</div>
+	<!--E 搜索条-->
+
+	<div class="tag-layout">
+		<!--S 类型（小屏靠 CSS 塌成横向滑动条，排在结果前面）-->
+		<aside class="tag-side">
+			<div class="tag-panel">
+				<div class="tag-panel-hd"><i class="ti ti-filter"></i>类型</div>
+				<div class="tag-panel-bd">
+					<ul class="tag-cats sg-types">
+						{volist name="typeNav" id="t"}
+						<li>
+							<a href="{$t.url}"{if $t.active} class="on"{/if}><span class="tag-cname">{$t.label}</span><span class="tag-cnt">{$t.count}</span></a>
+						</li>
+						{/volist}
+					</ul>
+				</div>
+			</div>
+		</aside>
+		<!--E 类型-->
+
+		<!--S 结果区：API接口 + Skill技能 + 文章，统一卡片式（手机一列）-->
+		<main class="tag-main">
+			{if $hasApi}
+			<section class="tag-sec">
+				<div class="tag-sec-hd">
+					<span><i class="ti ti-api-app"></i>API接口</span>
+					<span class="tag-total">共 {$apiSet.total} 个</span>
+				</div>
+				<ul class="tag-arts">
+					{volist name="apiSet.list" id="vo"}
+					<li class="tag-art sg-row">
+						<span class="sg-ico">{if condition="$vo.icon && strpos($vo['icon'], 'fa-') === 0"}<i class="fa {$vo.icon}"></i>{elseif condition="$vo.icon"}<img src="{$vo.icon|get_file_path}" alt="{$vo.name}">{else/}<i class="ti ti-api-app"></i>{/if}</span>
+						<div class="tag-art-bd">
+							<h3 class="tag-art-title">
+								<a href="/docs/api/{$vo.jk_mark}" title="{$vo.name}">{$vo.name|str_ireplace=$keyword,"<em class='search-hit'>$keyword</em>",###|raw}</a>
+								<span class="tag-api-badge {if $vo.is_async}async{else/}sync{/if}">{if $vo.is_async}异步{else/}同步{/if}</span>
+							</h3>
+							{if $vo.desc_text}<p class="tag-art-desc">{$vo.desc_text|str_ireplace=$keyword,"<em class='search-hit'>$keyword</em>",###|raw}</p>{/if}
+							<div class="tag-art-meta">
+								<span class="sg-price">{$vo.price_text}</span>
+								{if $vo.cat_name}<span><i class="ti-folder"></i>{$vo.cat_name}</span>{/if}
+								<span class="sg-mark">{$vo.jk_mark}</span>
+							</div>
+						</div>
+					</li>
+					{/volist}
+				</ul>
+				{if condition="$type == 'whole'"}
+				{if $apiSet.remain > 0}
+				<div class="tag-more"><a href="{$apiSet.more_url}">查看剩余 {$apiSet.remain} 条结果<i class="ti ti-arrow-right"></i></a></div>
+				{/if}
+				{else/}
+				{if $apiSet.last_page > 1}
+				<div class="tag-pager">
+					{if $apiSet.urls.prev}<a rel="nofollow" href="{$apiSet.urls.prev}">上一页</a>{else/}<span class="tag-off">上一页</span>{/if}
+					<span class="tag-cur">{$apiSet.page} / {$apiSet.last_page}</span>
+					{if $apiSet.urls.next}<a rel="nofollow" href="{$apiSet.urls.next}">下一页</a>{else/}<span class="tag-off">下一页</span>{/if}
+				</div>
+				{/if}
+				{/if}
+			</section>
+			{/if}
+
+			{if $hasSkill}
+			<section class="tag-sec">
+				<div class="tag-sec-hd">
+					<span><i class="ti ti-cube"></i>Skill技能</span>
+					<span class="tag-total">共 {$skillSet.total} 个</span>
+				</div>
+				<ul class="tag-arts">
+					{volist name="skillSet.list" id="vo"}
+					<li class="tag-art sg-row">
+						<span class="sg-ico"><i class="fa {$vo.icon|default='fa-cube'}"></i></span>
+						<div class="tag-art-bd">
+							<h3 class="tag-art-title">
+								<a href="/skill/{$vo.mark}" title="{$vo.name}">{$vo.name|str_ireplace=$keyword,"<em class='search-hit'>$keyword</em>",###|raw}</a>
+								{if $vo.need_key}<span class="tag-api-badge async">需KEY</span>{/if}
+							</h3>
+							{if $vo.description}<p class="tag-art-desc">{$vo.description|clear_text=###,80|str_ireplace=$keyword,"<em class='search-hit'>$keyword</em>",###|raw}</p>{/if}
+							<div class="tag-art-meta">
+								{if $vo.classify_name}<span><i class="ti-folder"></i>{$vo.classify_name}</span>{/if}
+								<span><i class="ti-download"></i>{$vo.download_count}</span>
+								<span><i class="ti-eye"></i>{$vo.view_count}</span>
+								<span class="sg-mark">{$vo.mark}</span>
+							</div>
+						</div>
+					</li>
+					{/volist}
+				</ul>
+				{if condition="$type == 'whole'"}
+				{if $skillSet.remain > 0}
+				<div class="tag-more"><a href="{$skillSet.more_url}">查看剩余 {$skillSet.remain} 条结果<i class="ti ti-arrow-right"></i></a></div>
+				{/if}
+				{else/}
+				{if $skillSet.last_page > 1}
+				<div class="tag-pager">
+					{if $skillSet.urls.prev}<a rel="nofollow" href="{$skillSet.urls.prev}">上一页</a>{else/}<span class="tag-off">上一页</span>{/if}
+					<span class="tag-cur">{$skillSet.page} / {$skillSet.last_page}</span>
+					{if $skillSet.urls.next}<a rel="nofollow" href="{$skillSet.urls.next}">下一页</a>{else/}<span class="tag-off">下一页</span>{/if}
+				</div>
+				{/if}
+				{/if}
+			</section>
+			{/if}
+
+			{if $hasArt}
+			<section class="tag-sec">
+				<div class="tag-sec-hd">
+					<span><i class="ti-file-text"></i>文章/文档</span>
+					<span class="tag-total">共 {$artSet.total} 篇</span>
+				</div>
+				<ul class="tag-arts">
+					{volist name="artSet.list" id="vo"}
+					<li class="tag-art">
+						{if $vo.thumb}<a class="tag-art-thumb" href="{$vo.url}" title="{$vo.title}"><img src="{$vo.thumb}" alt="{$vo.title}" loading="lazy"></a>{/if}
+						<div class="tag-art-bd">
+							<h3 class="tag-art-title"><a href="{$vo.url}" title="{$vo.title}">{$vo.title|str_ireplace=$keyword,"<em class='search-hit'>$keyword</em>",###|raw}</a></h3>
+							{if $vo.description}<p class="tag-art-desc">{$vo.description|clear_text=###,80|str_ireplace=$keyword,"<em class='search-hit'>$keyword</em>",###|raw}</p>{/if}
+							<div class="tag-art-meta">
+								{if $vo.catname}<span><a href="{$vo.caturl}"><i class="ti-folder"></i>{$vo.catname}</a></span>{/if}
+								<span><i class="ti-clock"></i>{$vo.date_text}</span>
+								<span><i class="ti-eye"></i>{$vo.hits}</span>
+							</div>
+						</div>
+					</li>
+					{/volist}
+				</ul>
+				{if condition="$type == 'whole'"}
+				{if $artSet.remain > 0}
+				<div class="tag-more"><a href="{$artSet.more_url}">查看剩余 {$artSet.remain} 条结果<i class="ti ti-arrow-right"></i></a></div>
+				{/if}
+				{else/}
+				{if $artSet.last_page > 1}
+				<div class="tag-pager">
+					{if $artSet.urls.prev}<a rel="nofollow" href="{$artSet.urls.prev}">上一页</a>{else/}<span class="tag-off">上一页</span>{/if}
+					<span class="tag-cur">{$artSet.page} / {$artSet.last_page}</span>
+					{if $artSet.urls.next}<a rel="nofollow" href="{$artSet.urls.next}">下一页</a>{else/}<span class="tag-off">下一页</span>{/if}
+				</div>
+				{/if}
+				{/if}
+			</section>
+			{/if}
+
+			{if !$hasResult}
+			<section class="tag-sec">
+				<div class="search-empty">
+					<i class="ti ti-search"></i>
+					<p class="search-empty-txt">未找到与 “{$keyword}” 相关的内容</p>
+					<p class="search-empty-tip">换个关键词试试，或从下面的热门搜索里挑一个</p>
+				</div>
+				{if !empty($hotKeywords)}
+				<div class="tag-cloud">
+					{foreach $hotKeywords as $kw}
+					<a href="/search?type=whole&keyword={$kw.keyword|urlencode}" class="tag-item tag-w{$kw.weight}" title="搜索：{$kw.keyword}">{$kw.keyword}</a>
+					{/foreach}
+				</div>
+				{/if}
+			</section>
+			{/if}
+		</main>
+		<!--E 结果区-->
+	</div>
+
+</div>
+</div>
+{include file="../../overall/wap/footer" /}

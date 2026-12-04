@@ -7,13 +7,14 @@ use think\facade\Request;
  * 智能域名路由行为（双域名模式，可选）
  *
  * 主域名（web_site_xtym）：页面访问（SEO、文档、会员中心等）
- * API域名（web_site_apiym）：API 接口调用（/api/*、/mcp）
+ * API域名（web_site_apiym）：API 接口调用（/api/*、/mcp、/tool/*）
  *
  * 规则：
  * 1. 域名未配置（为空）→ 不做任何跳转，站点按当前访问域名正常运行
- * 2. API 端点请求（/api/*、/mcp）→ 应在 API 域名，否则 301 到 API 域名
+ * 2. API 端点请求（/api/*、/mcp、/tool/*）→ 应在 API 域名，否则 301 到 API 域名
  * 3. 非 API 请求 → 应在主域名，否则 301 到主域名
  * 不会死循环：跳到目标域名后命中对应分支的 return 条件即停止
+ * /tool/* 为免鉴权公共 GET 元查询（与上游 PythonCode 同构），属 API 侧端点
  */
 class DomainRoute
 {
@@ -45,26 +46,26 @@ class DomainRoute
     }
 
     /**
-     * 检测是否为 API 端点请求（/api/* 或 /mcp）
+     * 检测是否为 API 端点请求（/api/*、/mcp 或 /tool/*）
      */
     protected static function isApiEndpoint($request)
     {
         // 1. ThinkPHP 解析后的 pathinfo
         $pathInfo = strtolower((string) $request->pathinfo());
-        if (strpos($pathInfo, 'api/') === 0 || $pathInfo === 'mcp') {
+        if (strpos($pathInfo, 'api/') === 0 || $pathInfo === 'mcp' || strpos($pathInfo, 'tool/') === 0) {
             return true;
         }
 
         // 2. 原始请求 URI（覆盖未 rewrite 场景）
         $requestUri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
         $uriPath    = strtolower(explode('?', $requestUri)[0]);
-        if (strpos($uriPath, '/api/') === 0 || $uriPath === '/mcp') {
+        if (strpos($uriPath, '/api/') === 0 || $uriPath === '/mcp' || strpos($uriPath, '/tool/') === 0) {
             return true;
         }
 
         // 3. s 参数（Nginx rewrite 后 s=/api/... 场景）
         $sParam = strtolower((string) $request->param('s', ''));
-        if (strpos($sParam, '/api/') === 0 || $sParam === '/mcp') {
+        if (strpos($sParam, '/api/') === 0 || $sParam === '/mcp' || strpos($sParam, '/tool/') === 0) {
             return true;
         }
 

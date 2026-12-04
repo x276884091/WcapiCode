@@ -1,0 +1,225 @@
+{include file="../../overall/header" /}
+
+{php}
+$fg_cpjszlm = explode(",", $zlmarr); //获取栏目下的子栏目并分割
+{/php}
+
+<link rel="stylesheet" href="<?php echo htmlspecialchars(url('cms/index/categoryCss', ['catid' => $fg_cpjszlm['1']]), ENT_QUOTES, 'UTF-8'); ?>">
+<script src="__JS_PATH__/base.js?v={$_theme_version}"></script>
+
+<div class="dy">
+
+	<!-- 首屏 -->
+	<section class="dy-hero">
+		<div class="dy-hero-in">
+			<h1>{:getCategory($catid,'catname')}</h1>
+			{if getCategory($catid,'description')}
+			<p>{:getCategory($catid,'description')}</p>
+			{/if}
+		</div>
+	</section>
+
+	<!-- 同级栏目 -->
+	<nav class="dy-tabs" aria-label="栏目导航">
+		{yzn module="cms" action="category" catid="$top_parentid" cache="3600" order="listorder ASC" num="10" return="data"}
+		{foreach $data as $key=>$vo }
+		<a href="{$vo.url}" class="dy-tab{if $vo['id']==$catid} is-active{/if}">{$vo.catname}</a>
+		{/foreach}
+		{/yzn}
+	</nav>
+
+	<!-- 0-产品简介 -->
+	{if '1'== getCategory($fg_cpjszlm['0'],'status')}
+	<section class="dy-band">
+		<div class="dy-sec dy-intro page-shell">
+			{if getCategory($fg_cpjszlm['0'],'image')}
+			<div class="dy-intro-media">
+				<img src="{:getCategory($fg_cpjszlm['0'],'image')}" alt="{:getCategory($fg_cpjszlm['0'],'catname')}">
+			</div>
+			{/if}
+			<div class="dy-intro-body">
+				<h2>{:getCategory($fg_cpjszlm['0'],'catname')}</h2>
+				<div class="neirong">{:getCategory($fg_cpjszlm['0'],'description')}</div>
+				<div class="dy-cta">
+					{yzn module="cms" action="lists" catid="$fg_cpjszlm['0']" cache="3600" order="listorder" limit="4" return="data"}
+					{volist name="data" id="vo"}
+					<a class="btn btn-primary" data-open="{$vo.url}?ajax=1" data-width="850" data-height="750" title="{$vo.vice}">{$vo.vice}</a>
+					{/volist}
+					{/yzn}
+				</div>
+			</div>
+		</div>
+	</section>
+	{/if}
+
+	<!-- 1-产品购买 -->
+	{if '1'== getCategory($fg_cpjszlm['1'],'status')}
+	<section class="dy-band dy-band--alt">
+		<div class="dy-sec page-shell">
+			<header class="dy-sec-hd">
+				<h2>{:getCategory($fg_cpjszlm['1'],'catname')}</h2>
+				{if config('web_site_yhcxsm')}
+				<p>{:config('web_site_yhcxsm')} <a href="{:config('web_site_yhcxsmurl')}" target="_blank" rel="noopener">查看详情 <i class="ti ti-arrow-up-right"></i></a></p>
+				{/if}
+			</header>
+			<div class="dy-plans">
+				{yzn module="cms" action="lists" catid="$fg_cpjszlm['1']" cache="3600" order="listorder" limit="12" return="data"}
+				{volist name="data" id="vo"}
+				<article class="dy-plan">
+					<h3 class="dy-plan-title">{$vo.vice}</h3>
+					{if $vo['description']}<p class="dy-plan-desc">{$vo['description']}</p>{/if}
+					<div class="dy-plan-price"><small>￥</small>{$vo.price}</div>
+					<div class="dy-plan-feat"><pre>{$vo.set}</pre></div>
+					{if getCategory($fg_cpjszlm['7'],'catname')}
+					<div class="dy-plan-foot">
+						<a class="btn btn-outline-primary w-100" data-open="{:getCategory($fg_cpjszlm['7'],'url')}?ajax=1" data-width="950" data-height="850" title="{:getCategory($fg_cpjszlm['7'],'catname')}"><i class="ti ti-eye"></i> {:getCategory($fg_cpjszlm['7'],'catname')}</a>
+					</div>
+					{/if}
+				</article>
+				{/volist}
+				{/yzn}
+			</div>
+		</div>
+	</section>
+	{/if}
+
+	<!-- 2-能带来什么 -->
+	{if '1'== getCategory($fg_cpjszlm['2'],'status')}
+	<section class="dy-band">
+		<div class="dy-sec page-shell">
+			<header class="dy-sec-hd">
+				<h2>{:getCategory($fg_cpjszlm['2'],'catname')}</h2>
+			</header>
+			<div class="dy-feats">
+				{yzn module="cms" action="lists" catid="$fg_cpjszlm['2']" cache="3600" order="listorder" limit="4" return="data"}
+				{volist name="data" id="vo"}
+				<div class="dy-feat">
+					{if $vo.thumb}<div class="dy-feat-icon"><img src="{$vo.thumb}" alt="{$vo.title}"></div>{/if}
+					<h3>{$vo.title}</h3>
+				</div>
+				{/volist}
+				{/yzn}
+			</div>
+		</div>
+	</section>
+	{/if}
+
+	<!-- 3-为什么选我？ -->
+	{if '1'== getCategory($fg_cpjszlm['3'],'status')}
+	<section class="dy-band dy-band--alt">
+		<div class="dy-sec dy-why page-shell">
+			{if getCategory($fg_cpjszlm['3'],'image')}
+			<div class="dy-why-media">
+				<img src="{:getCategory($fg_cpjszlm['3'],'image')}" alt="{:getCategory($fg_cpjszlm['3'],'catname')}">
+			</div>
+			{/if}
+			<div>
+				<header class="dy-sec-hd">
+					<h2>{:getCategory($fg_cpjszlm['3'],'catname')}</h2>
+				</header>
+				<ul class="dy-why-list">
+					{yzn module="cms" action="lists" catid="$fg_cpjszlm['3']" cache="3600" order="listorder" limit="12" return="data"}
+					{volist name="data" id="vo"}
+					<li><i class="ti ti-circle-check-filled"></i><div>{$vo.description|raw}</div></li>
+					{/volist}
+					{/yzn}
+				</ul>
+			</div>
+		</div>
+	</section>
+	{/if}
+
+	<!-- 4-特色功能 -->
+	{if '1'== getCategory($fg_cpjszlm['4'],'status')}
+	<section class="dy-band">
+		<div class="dy-sec page-shell">
+			<header class="dy-sec-hd">
+				<h2>{:getCategory($fg_cpjszlm['4'],'catname')}</h2>
+			</header>
+			<div class="dy-feats">
+				{yzn module="cms" action="lists" catid="$fg_cpjszlm['4']" cache="3600" order="listorder" limit="16" return="data"}
+				{volist name="data" id="vo"}
+				<div class="dy-feat">
+					{if $vo.thumb}<div class="dy-feat-icon"><img src="{$vo.thumb}" alt="{$vo.title}"></div>{/if}
+					<h3>{$vo.title}</h3>
+					{if $vo.description}<p>{:clear_text($vo.description,60)}</p>{/if}
+				</div>
+				{/volist}
+				{/yzn}
+			</div>
+		</div>
+	</section>
+	{/if}
+
+	<!-- 5-客户案例 -->
+	{if '1'== getCategory($fg_cpjszlm['5'],'status')}
+	<section class="dy-band dy-band--alt">
+		<div class="dy-sec page-shell">
+			<header class="dy-sec-hd">
+				<h2>{:getCategory($fg_cpjszlm['5'],'catname')}</h2>
+			</header>
+			<div class="dy-cases">
+				{yzn module="cms" action="lists" catid="getCategory($fg_cpjszlm['5'],'gllmid')" cache="3600" order="inputtime DESC, id DESC" num="10" return="data"}
+				{volist name="data" id="vo"}
+				<a class="dy-case" href="{$vo.url}">
+					{if $vo.thumb}<div class="dy-case-thumb"><img src="{$vo.thumb}" alt="{$vo.title}" loading="lazy"></div>{/if}
+					<div class="dy-case-body">
+						<h3>{$vo.title}</h3>
+						{if $vo.description}<p>{$vo.description|clear_text=###,80}</p>{/if}
+					</div>
+				</a>
+				{/volist}
+				{/yzn}
+			</div>
+			{php}
+				$kgmllmid=getCategory($fg_cpjszlm['5'],'gllmid');
+			{/php}
+			<div class="dy-cta is-center">
+				<a href="{:getCategory($kgmllmid,'url')}" class="btn btn-outline-primary">查看全部案例 <i class="ti ti-arrow-right"></i></a>
+			</div>
+		</div>
+	</section>
+	{/if}
+
+	<!-- 6-售后服务 -->
+	{if '1'== getCategory($fg_cpjszlm['6'],'status')}
+	<section class="dy-band">
+		<div class="dy-sec page-shell">
+			<header class="dy-sec-hd">
+				<h2>{:getCategory($fg_cpjszlm['6'],'catname')}</h2>
+			</header>
+			{php}
+				$gllmid6 = getCategory($fg_cpjszlm['6'],'gllmid');
+				if ($gllmid6){
+					$lmid6 = $gllmid6;
+				}else{
+					$lmid6 = $fg_cpjszlm['6'];
+				}
+			{/php}
+			<div class="dy-team">
+				{yzn module="cms" action="lists" catid="$lmid6" cache="3600" order="listorder" limit="4" return="data"}
+				{volist name="data" id="vo"}
+				<div class="dy-team-item">
+					{if $vo.thumb}<div class="dy-team-avatar"><img src="{$vo.thumb}" alt="{$vo.title}" loading="lazy"></div>{/if}
+					<p class="dy-team-name">{$vo.title}</p>
+					{if $vo.description}<p class="dy-team-desc">{$vo.description}</p>{/if}
+				</div>
+				{/volist}
+				{/yzn}
+			</div>
+		</div>
+	</section>
+	{/if}
+
+	<!-- 联系客服 -->
+	<div class="dy-foot">
+		{if config('web_site_aifanfan')}
+		<a id="aifanfanzdy" href="javascript:void(0);" class="btn btn-primary btn-lg"><i class="ti ti-headset"></i> 联系客服</a>
+		{else}
+		<a class="btn btn-primary btn-lg" data-open="{:config('web_site_zdykfurl')}?ajax=1" data-width="350" data-height="450"><i class="ti ti-headset"></i> 联系在线客服</a>
+		{/if}
+	</div>
+
+</div>
+
+{include file="../../overall/footer_menu" /}

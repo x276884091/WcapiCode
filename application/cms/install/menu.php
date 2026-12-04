@@ -135,51 +135,6 @@ return [
                             ],
                         ],
                     ],
-                    [
-                        "route"  => "cms/tags/index",
-                        "type"   => 1,
-                        "status" => 1,
-                        "name"   => "Tags管理",
-                        "icon"   => "icon-label",
-                        "child"  => [
-                            [
-                                "route"  => "cms/tags/index",
-                                "type"   => 1,
-                                "status" => 0,
-                                "name"   => "列表",
-                            ],
-                            [
-                                "route"  => "cms/tags/add",
-                                "type"   => 1,
-                                "status" => 0,
-                                "name"   => "添加",
-                            ],
-                            [
-                                "route"  => "cms/tags/edit",
-                                "type"   => 1,
-                                "status" => 0,
-                                "name"   => "编辑",
-                            ],
-                            [
-                                "route"  => "cms/tags/del",
-                                "type"   => 1,
-                                "status" => 0,
-                                "name"   => "删除",
-                            ],
-                            [
-                                "route"  => "cms/tags/create",
-                                "type"   => 1,
-                                "status" => 0,
-                                "name"   => "数据重建",
-                            ],
-                            [
-                                "route"  => "cms/tags/multi",
-                                "type"   => 1,
-                                "status" => 0,
-                                "name"   => "批量更新",
-                            ],
-                        ],
-                    ],
                 ],
             ],
             [

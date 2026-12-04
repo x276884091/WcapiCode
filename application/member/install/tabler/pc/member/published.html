@@ -1,0 +1,44 @@
+{include file="header" /}
+<table class="d-none" id="dataTable" data-tabs="dataTable"></table>
+<script type="text/html" id="barTool">
+    <a href='{:url("edit")}?id={{ d.id }}' class="btn btn-outline-primary btn-sm">编辑</a>
+    <a href='{:url("del")}?id={{ d.id }}' class="btn btn-outline-danger btn-sm">删除</a>
+</script>
+<script type="text/html" id="status">
+    {literal}{{if d.status==-1}}{/literal}
+<button class="btn btn-status-danger btn-sm">已退稿</button>
+    {{ else if d.status==0 }}
+<button class="btn btn-status-warn btn-sm">待审核</button>
+    {{ else if d.status==1 }}
+<button class="btn btn-status-ok btn-sm">已通过</button>
+    {literal}{{/if}}{/literal}
+</script>
+
+<script>
+
+var table = Theme.table;
+
+    var table = Theme.table,
+        $ = window.jQuery,
+        form = Theme.form;
+    table.render({
+        elem: '#dataTable',
+        title: '我的稿件',
+        toolbar: ['refresh'],
+        url: '{:url("published")}',
+        cols: [
+            [
+                { field: 'id', width: 60, title: 'ID' },
+                { field: 'title', title: '标题'},
+                { field: 'catname',width: 120, title: '所属栏目'},
+                { field: 'create_time', width: 180, title: '发布时间' },
+                { field: 'url',width: 60,align:"center", title: 'URL',templet:'<div><a href="{{ d.url }}" target="_blank"><i class="iconfont icon-lianjie"></i></a></div>'},
+                { field: 'status', width: 80, title: '状态',align: "center", templet: '#status' },
+                { fixed: 'right', width: 120, title: '操作', toolbar: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+
+</script>
+{include file="footer" /}

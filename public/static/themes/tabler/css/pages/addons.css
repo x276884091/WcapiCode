@@ -1,0 +1,73 @@
+/* addons/signin/index.html */
+
+.table[lay-size=lg] td, .table[lay-size=lg] th {
+    padding: 15px 0px;
+}
+.table tbody tr:hover {
+    background: none;
+}
+.calendar {
+    width: 100%;
+    table-layout: fixed;
+    border: 1px solid #d2d2d2;
+    box-shadow: 0 2px 4px rgba(0,0,0,.12);
+    background-color: #fff;
+    color: #666;
+}
+.calendar-title{
+    border-bottom: 1px solid #e2e2e2;
+}
+.calendar-title th {
+    text-align: center;
+    text-transform: uppercase;
+}
+.calendar-header th {
+    padding: 10px;
+    text-align: center;
+}
+.calendar-title th {
+    font-weight: normal;
+}
+.calendar-title th a:hover i{
+    color: #5FB878;
+}
+.calendar-title th span {
+    margin: 0 5px;
+    color: #666;
+}
+.calendar-title th a {
+    margin: 0 5px;
+    color: #666;
+}
+.calendar tbody tr td.pad {
+    background: rgba(255, 255, 255, 0.1);
+}
+.calendar tbody tr td.day {}
+.calendar tbody tr td.day:hover div:first-child{
+    background-color: #eaeaea;
+    color: #333;
+}
+.calendar tbody tr td.day div:first-child {
+    text-align: center;
+    height: 40px;
+    display: block;
+    width: 40px;
+    margin: 0 auto;
+    cursor: pointer;
+    line-height: 40px;
+    border-radius: 50%;
+}
+.calendar tbody tr td.signed div:first-child {
+    background: #f7b82e !important;
+    color: #fff !important;
+}
+.calendar tbody tr td.today > div:first-child {
+    background: #17bc9b !important;
+    color: #fff !important;
+}
+.signin-rank-table>tbody>tr>td {
+    vertical-align: middle;
+}
+.mb-3 p{
+        margin-bottom: 5px;
+}

@@ -1,0 +1,30 @@
+{include file="../../overall/wap/header" /}
+{include file="../../overall/wap/header_ty" /}
+
+<div class="ml-hd"><h1>{$catname}</h1></div>
+
+{php}
+	$lbpxff_sql = getCategory($catid,'lbpxff');
+	if ($lbpxff_sql){
+		$lbpxff =$lbpxff_sql;
+	}else{
+		$lbpxff ="inputtime DESC, id DESC";
+	}
+{/php}
+<div class="ml-list">
+	{yzn module="cms" action="lists" where="status = 1" catid="$catid" cache="3600" order="$lbpxff" num="6" page="$page" return="data"}
+	{volist name="data" id="vo" mod="4"}
+	<a class="ml-card" href="{$vo.url}">
+		<h2 class="ml-card-title">{$vo.title|str_cut=###,18}</h2>
+		<p class="ml-card-desc">{$vo.description|clear_text=###,46}</p>
+		<div class="ml-card-meta">
+			<span><i class="ti ti-eye"></i>{$vo.hits}</span>
+			<span><i class="ti ti-clock"></i>{$vo.updatetime|date="Y-m-d H:i"}</span>
+		</div>
+	</a>
+	{/volist}
+	{/yzn}
+</div>
+
+{include file="list_page" /}
+{include file="../../overall/wap/footer" /}

@@ -1,0 +1,38 @@
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="cms-single">
+	<article class="cms-article-card">
+		{if $thumb}
+		<div class="cms-thumb"><img src="{$thumb}" alt="{$title}"></div>
+		{/if}
+		<h1 class="cms-article-title">{$title|str_cut=###,60}</h1>
+		{if $description}<p class="cms-lead">{$description|clear_text=###,100}</p>{/if}
+
+		<div class="cms-facts">
+			<div class="cms-fact">
+				<span class="cms-fact-label">产品类型</span>
+				<div class="cms-fact-value">{if $type=='1'}实物类商品{/if}{if $type=='2'}业务类商品{/if}{if $type=='3'}虚拟类商品{/if}</div>
+			</div>
+			<div class="cms-fact">
+				<span class="cms-fact-label">{if $style}规格价格{else}产品价格{/if}</span>
+				<div class="cms-fact-value">
+					{if $style}
+					{php}$fg_style = explode("\n", $style);{/php}
+					{volist name="$fg_style" id="vo"}<span class="cms-price-tag">{$vo} 元</span>{/volist}
+					{else}
+					<strong class="cms-price">￥{$price}</strong>
+					{/if}
+				</div>
+			</div>
+		</div>
+
+		<div class="cms-paywall">商品下单功能已停止，如需购买请联系客服。</div>
+
+		<div class="neirong">{$content|raw}</div>
+	</article>
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_j" /}
+{include file="common/viewer_init" /}

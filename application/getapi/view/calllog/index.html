@@ -35,10 +35,17 @@
 {/block}
 {block name="script"}
 <script>
-layui.use(['yznTable', 'layer'], function() {
+layui.use(['yznTable', 'layer', 'util'], function() {
     var table = layui.yznTable;
     var layer = layui.layer;
+    var util = layui.util;
     var $ = layui.$;
+
+    // 日志内容含用户可控入参与上游原始返回，一律当纯文本转义后再拼 HTML。
+    // JSON.stringify 并不转义 < >，直接拼进 layer content 就是后台存储型 XSS。
+    function escHtml(s) {
+        return $('<i>').text(s === null || s === undefined ? '' : String(s)).html();
+    }
 
     // 点击返回码弹出调用详情
     $(document).on('click', '.code-click', function() {
@@ -51,12 +58,12 @@ layui.use(['yznTable', 'layer'], function() {
             // 请求参数
             var reqObj = {};
             if (d.params) { try { reqObj = JSON.parse(d.params); } catch(e) { reqObj = d.params; } }
-            var reqHtml = '<pre style="' + preStyle + '">' + JSON.stringify(reqObj, null, 2) + '</pre>';
+            var reqHtml = '<pre style="' + preStyle + '">' + escHtml(JSON.stringify(reqObj, null, 2)) + '</pre>';
             // 响应结果
             var respObj = { code: d.code, desc: d.response_desc || '' };
             if (d.response_data) { try { respObj.data = JSON.parse(d.response_data); } catch(e) { respObj.data = d.response_data; } }
             respObj.request_id = d.request_id;
-            var respHtml = '<pre style="' + preStyle + '">' + JSON.stringify(respObj, null, 2) + '</pre>';
+            var respHtml = '<pre style="' + preStyle + '">' + escHtml(JSON.stringify(respObj, null, 2)) + '</pre>';
             var html = '<div style="' + labelStyle + '">请求参数</div>' + reqHtml
                      + '<div style="' + labelStyle + '">响应结果</div>' + respHtml;
             layer.open({
@@ -105,7 +112,10 @@ layui.use(['yznTable', 'layer'], function() {
                 { field: 'point_cost', width: 90, title: '扣点' },
                // { field: 'count_cost', width: 90, title: '消耗次数' },
                 { field: 'latency_ms', width: 90, title: '耗时(ms)' },
-                { field: 'create_time', width: 160, title: '调用时间' },
+                { field: 'create_time', width: 160, title: '调用时间', templet: function(d){
+                    // create_time 是 int 秒（模型已声明 integer），不要再直接输出裸时间戳
+                    return d.create_time > 0 ? util.toDateString(d.create_time * 1000, 'yyyy-MM-dd HH:mm:ss') : '';
+                } },
                 { fixed: 'right', width: 120, title: '操作', toolbar: '#barTool' }
             ]
         ],

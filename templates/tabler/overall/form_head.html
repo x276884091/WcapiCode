@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>用户中心</title>
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler.min.css?v={$_theme_version}">
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler-icons.min.css?v={$_theme_version}">
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/theme.css?v={$_theme_version}">
+    {if condition="file_exists(ROOT_PATH . 'public/static/themes/tabler/css/pages/' . request()->module() . '.css')"}
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/{:request()->module()}.css?v={$_theme_version}">
+    {/if}
+    <script src="__STATIC__/libs/jquery/jquery.min.js"></script>
+    <script src="__STATIC__/themes/tabler/js/tabler.min.js?v={$_theme_version}"></script>
+    <script src="__STATIC__/themes/tabler/js/theme.js?v={$_theme_version}"></script>
+    <script>
+    var GV = {
+        image_upload_url: '{$image_upload_url ? $image_upload_url : url("attachment/upload/upload", ["dir" => "images", "module" => request()->module()])}',
+        file_upload_url: '{$file_upload_url ? $file_upload_url : url("attachment/upload/upload", ["dir" => "files", "module" => request()->module()])}'
+    };
+    </script>
+</head>
+<body class="theme-form-page">
+<main class="theme-dialog-form">

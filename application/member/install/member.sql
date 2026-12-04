@@ -52,23 +52,13 @@ DROP TABLE IF EXISTS `yzn_member_api`;
 CREATE TABLE `yzn_member_api` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `uid` int(10) unsigned NOT NULL COMMENT '用户ID',
-  `appkey` varchar(64) DEFAULT NULL COMMENT '主key密钥值',
-  `appkey_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '主key调用开关:1=开,0=关',
+  `appkey` varchar(64) NOT NULL DEFAULT '' COMMENT 'API密钥',
   `api_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT 'API调用开关:1开启0关闭',
-  `ip_whitelist` text COMMENT '主key IP白名单(一行一个IP或CIDR)',
-  `ip_whitelist_enabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '主key IP白名单开关:1开启0关闭',
-  `appkey_sign` tinyint(1) NOT NULL DEFAULT '0' COMMENT '已废弃:原安全签名开关,签名通道取消后代码零引用',
-  `dep_key` varchar(64) DEFAULT NULL COMMENT '副key密钥值',
-  `dep_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '副key调用开关:1=开,0=关',
-  `dep_ip_whitelist_enabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '副key IP白名单开关:1=启用,0=关闭',
-  `dep_ip_whitelist` text COMMENT '副key IP白名单(每行一个IP或CIDR)',
-  `mcp_enabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '已废弃:原副key是否已生成标记,改由入口非空+长度校验兜底',
-  `adj_api_open` tinyint(1) NOT NULL DEFAULT '0' COMMENT '自动添加接口开关:0关闭1开启',
+  `ip_whitelist` text COMMENT 'IP白名单(一行一个)',
+  `ip_whitelist_enabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'IP白名单开关:1开启0关闭',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uid` (`uid`),
-  UNIQUE KEY `uk_appkey` (`appkey`),
-  UNIQUE KEY `uk_dep_key` (`dep_key`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员API配置表(主key/副key两把平权凭证)';
+  UNIQUE KEY `uid` (`uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员API配置表';
 
 DROP TABLE IF EXISTS `yzn_member_group`;
 CREATE TABLE `yzn_member_group` (

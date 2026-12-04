@@ -1,0 +1,9 @@
+{include file="../../overall/form_head" /}
+<form class="theme-form" action="{:url('member/index/setoppwd')}" method="post" data-theme-form autocomplete="off">
+    <div class="theme-dialog-form-head"><h1>设置操作密码</h1><p>操作密码用于退款、重置 AppKey 等敏感操作的二次验证。</p></div>
+    <input type="text" hidden autocomplete="username"><input type="password" hidden autocomplete="new-password">
+    <div class="form-row"><label for="set-op-password">操作密码</label><div class="form-control-wrap"><input id="set-op-password" class="form-control" type="password" name="newpwd" required pattern="^\d{6}$" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="6 位纯数字"></div></div>
+    <div class="form-row"><label for="set-op-password-confirm">确认密码</label><div class="form-control-wrap"><input id="set-op-password-confirm" class="form-control" type="password" name="renewpwd" required pattern="^\d{6}$" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="再次输入操作密码"></div></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">确认设置</button></div>
+</form>
+{include file="../../overall/form_foot" /}

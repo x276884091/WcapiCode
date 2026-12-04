@@ -1,0 +1,233 @@
+/* skill - Detail控制器 - detail方法（Skill详情页，风格参照 getapi_api_detail.css） */
+
+/* ===== 布局容器 ===== */
+.skill-wrap{max-width:1200px;margin:30px auto;padding:0 15px;}
+
+/* ===== Skill 头部 ===== */
+.skill-header{display:flex;align-items:center;margin-bottom:20px;padding-bottom:15px;border-bottom:1px solid #e6e6e6;}
+.skill-cover{width:72px;height:72px;border-radius:8px;overflow:hidden;background:var(--skill-cover-bg, var(--brand-soft, #f0f7ff));display:flex;align-items:center;justify-content:center;margin-right:15px;flex-shrink:0;}
+.skill-cover img{width:100%;height:100%;object-fit:cover;}
+.skill-cover .fa{font-size:32px;color:var(--brand, #1E9FFF);}
+.skill-info{flex:1;min-width:0;}
+.skill-name{font-size:22px;color:#333;font-weight:bold;margin:0 0 6px;}
+.skill-meta{font-size:13px;color:#999;margin-bottom:6px;}
+.skill-meta code{background:#f5f5f5;padding:2px 6px;border-radius:3px;color:#c7254e;font-size:12px;}
+.skill-copy-mark{color:var(--brand, #1E9FFF);text-decoration:none;margin-left:6px;font-size:12px;}
+.skill-copy-mark:hover{text-decoration:underline;}
+
+/* ===== 简介横幅（选项卡上方：简介 + 标签，蓝色系渐变底 + 引号角标） ===== */
+.skill-intro-band{position:relative;overflow:hidden;margin-bottom:20px;padding:16px 56px 16px 20px;border:1px solid #d6e9ff;border-left:4px solid var(--brand, #1E9FFF);border-radius:8px;background:linear-gradient(120deg,var(--brand-soft, #f0f7ff) 0%,#e8f4ff 55%,#f4faff 100%);box-shadow:0 2px 10px rgba(30,159,255,.07);}
+.skill-intro-band:before{content:"";position:absolute;top:-46px;right:-30px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(30,159,255,.14) 0%,rgba(30,159,255,0) 70%);pointer-events:none;}
+.skill-intro-band:after{content:"\f10d";font-family:FontAwesome;position:absolute;top:8px;right:16px;font-size:30px;color:rgba(30,159,255,.16);pointer-events:none;}
+.skill-intro-desc{position:relative;font-size:14px;color:#3d5a80;line-height:1.8;}
+.skill-intro-tags{position:relative;margin-top:10px;}
+.skill-intro-tags .skill-pill{margin:0 8px 6px 0;background:#fff;border:1px solid #bcd9ff;color:#0b6fb8;box-shadow:0 1px 3px rgba(30,159,255,.10);}
+
+/* ===== 区块 ===== */
+.skill-section{background:#fff;border:1px solid #e6e6e6;border-radius:4px;margin-bottom:20px;}
+.skill-section-head{padding:12px 16px;border-bottom:1px solid #e6e6e6;font-size:16px;color:#333;font-weight:bold;background:#fafafa;}
+.skill-section-body{padding:16px;}
+
+/* ===== 下载区 ===== */
+.skill-download-box{display:flex;flex-wrap:wrap;align-items:center;gap:16px;}
+.skill-download-btn{flex-shrink:0;}
+.skill-download-tip{width:100%;font-size:12px;color:#999;line-height:1.6;}
+
+/* ===== 关联接口卡片（列数由模板的 --skill-api-cols 自定义属性控制：1 个占满行、2 个两列、≥3 个三列封顶） ===== */
+.skill-api-grid{display:grid;grid-template-columns:repeat(var(--skill-api-cols, 3),minmax(0,1fr));gap:12px;}
+.skill-api-card{display:block;min-width:0;padding:14px 18px;border:1px solid #e6e6e6;border-radius:6px;text-decoration:none;color:#333;transition:all .2s;}
+.skill-api-card:hover{border-color:var(--brand, #1E9FFF);box-shadow:0 2px 8px rgba(30,159,255,.12);color:#333;}
+.skill-api-name{font-weight:bold;font-size:14px;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.skill-api-mark{font-size:12px;color:#999;margin-top:2px;}
+.skill-api-mark code{background:#f5f5f5;padding:1px 5px;border-radius:3px;color:#c7254e;font-size:12px;}
+.skill-api-desc{font-size:12px;color:#888;margin-top:8px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.skill-api-tip{font-size:12px;color:#999;margin-top:12px;}
+
+/* ===== 副key 提示条（指令框上方） ===== */
+.skill-key-tip{padding:12px 16px;margin-bottom:16px;background:#fff7e6;border:1px solid #ffd591;border-radius:4px;color:#d46b08;font-size:13px;line-height:1.6;}
+.skill-key-tip i{margin-right:6px;}
+.skill-key-tip a{color:var(--brand, #1E9FFF);font-weight:bold;text-decoration:none;}
+.skill-key-tip a:hover{text-decoration:underline;}
+
+/* ===== 安装指令 ===== */
+.skill-cmd{background:#2d2d2d;color:#f8f8f2;padding:16px;border-radius:6px;font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-all;margin:0 0 12px;font-family:Consolas,Monaco,'Courier New',monospace;}
+.skill-cmd-tip{font-size:12px;color:#999;margin-left:10px;}
+
+/* ===== 兼容工具墙 ===== */
+.skill-tool-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.skill-tool-card{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #e6e6e6;border-radius:6px;background:#fafafa;}
+.skill-tool-icon{width:36px;height:36px;border-radius:50%;background:var(--brand, #1E9FFF);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:bold;flex-shrink:0;}
+.skill-tool-info{min-width:0;}
+.skill-tool-name{font-size:14px;color:#333;font-weight:600;}
+.skill-tool-desc{font-size:12px;color:#999;margin-top:2px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.skill-tool-tip{font-size:12px;color:#999;margin-top:12px;}
+
+/* ===== 安全提示 ===== */
+.skill-security ul{margin:0;padding-left:20px;}
+.skill-security li{font-size:13px;color:#666;line-height:1.9;}
+.skill-security b{color:#d46b08;}
+
+/* ===== 文件预览：代码/纯文本块（主从浏览器预览区复用） =====
+   tabler 全局 pre 是「近白字 + 深色底」(color:var(--tblr-light))，本类把底色改成浅色，
+   必须显式覆盖文字色，否则浅底近白字（如 manifest.json 预览）肉眼不可见 */
+.skill-script{background:#f8f8f8;border:1px solid #e6e6e6;border-radius:6px;padding:16px;font-size:13px;line-height:1.7;overflow-x:auto;margin:0;color:#333;font-family:Consolas,Monaco,'Courier New',monospace;}
+
+/* ===== 下载/安装：手动 vs AI 自动 双路径横幅 ===== */
+.skill-path-banner{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:14px 16px;border-radius:6px;margin:0 0 14px;border:1px solid;}
+.skill-path-title{font-size:16px;font-weight:bold;}
+.skill-path-title i{margin-right:6px;}
+.skill-path-desc{font-size:12px;opacity:.85;}
+.skill-path-rec{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:normal;background:#d46b08;color:#fff;vertical-align:2px;}
+.skill-path-manual{background:var(--brand-soft, #f0f7ff);border-color:#bcd9ff;color:#0b6fb8;}
+.skill-path-ai{background:#fff7e6;border-color:#ffd591;color:#d46b08;}
+.skill-download-tip a{color:var(--brand, #1E9FFF);text-decoration:none;}
+.skill-download-tip a:hover{text-decoration:underline;}
+.skill-download-tip code{background:#f5f5f5;padding:1px 5px;border-radius:3px;color:#c7254e;font-size:12px;}
+
+/* ===== 响应式 ===== */
+@media(max-width:992px){
+    .skill-tool-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:768px){
+    .skill-wrap{margin:16px auto;}
+    .skill-header{flex-wrap:wrap;}
+    .skill-cover{width:56px;height:56px;}
+    .skill-name{font-size:18px;}
+    .skill-intro-band{padding:14px 40px 14px 14px;margin-bottom:16px;}
+    .skill-intro-band:after{font-size:22px;top:6px;right:12px;}
+    .skill-intro-desc{font-size:13px;}
+    .skill-download-box{flex-direction:column;align-items:flex-start;}
+    .skill-cmd-tip{display:block;margin:8px 0 0;}
+}
+@media(max-width:576px){
+    .skill-tool-grid{grid-template-columns:1fr;}
+    /* 窄屏回落单列（覆盖模板内联列数），保持原移动端单列体验；关联接口与相关推荐共用 skill-api-grid */
+    .skill-api-grid{grid-template-columns:1fr !important;}
+}
+
+/* ===== 头部徽标/标签胶囊 ===== */
+.skill-pill{display:inline-block;padding:2px 10px;margin-left:8px;font-size:12px;color:#666;background:#f5f5f5;border-radius:10px;line-height:1.6;white-space:nowrap;vertical-align:1px;}
+.skill-pill i{margin-right:3px;}
+.skill-pill.classify{color:var(--brand, #1E9FFF);background:#e8f4ff;}
+.skill-pill.key{color:#ff9800;background:#fff3e0;}
+.skill-pill.free{color:#52c41a;background:#f0fff0;}
+
+/* ===== 左右分栏布局 ===== */
+.skill-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;}
+.skill-main{min-width:0;}
+.skill-side{min-width:0;}
+.skill-side-card{margin-bottom:16px;}
+.skill-side-card .skill-section-head{font-size:14px;padding:10px 14px;}
+.skill-side-card .skill-section-body{padding:14px;}
+.skill-side-btn{display:block;width:100%;margin:0 0 10px;box-sizing:border-box;}
+/* 抵消 layui .layui-btn+.layui-btn{margin-left:10px}：侧栏按钮独占了行，相邻不追加左距（否则 width:100% 整体右移溢出） */
+.skill-side-btn+.skill-side-btn{margin-left:0;}
+.skill-side .skill-cmd{font-size:12px;padding:12px;margin-bottom:10px;}
+.skill-side .skill-cmd-tip{display:block;margin:0 0 12px;}
+.skill-side .skill-tool-grid{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;}
+.skill-side .skill-tool-card{padding:8px 10px;gap:8px;}
+.skill-side .skill-tool-icon{width:28px;height:28px;font-size:13px;}
+.skill-side .skill-tool-name{font-size:12px;}
+.skill-side .skill-tool-desc{display:none;}
+.skill-side .skill-security ul{padding-left:16px;}
+.skill-side .skill-security li{font-size:12px;line-height:1.7;}
+.skill-side .skill-key-tip{padding:10px 12px;font-size:12px;margin-bottom:10px;}
+
+/* ===== 统计行（头部标识/徽标下方：浏览 / 下载含复制 / 发布 / 更新，chip 式展示） =====
+   2026-11-21 由页面底部通宽数据条上移至此：不再参与桌面网格，从根本上消除数据条与内容之间的大片空白 */
+.skill-stats-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;}
+/* 左栏末卡片去下边距，避免与网格行距叠加致末卡下方留白过宽 */
+.skill-main .layui-tab-content .skill-section:last-child{margin-bottom:0;}
+.skill-stats-item{display:inline-flex;align-items:center;gap:5px;padding:3px 12px;background:#f7f9fc;border:1px solid #eef1f5;border-radius:12px;font-size:12px;color:#8c8c8c;line-height:1.7;}
+.skill-stats-item b{font-weight:600;color:#333;}
+.skill-stats-item em{font-style:normal;color:#bfbfbf;}
+.skill-stats-item i{font-size:12px;color:var(--brand, #1E9FFF);}
+.skill-stats-item.pub i{color:#52c41a;}
+.skill-stats-item.upd i{color:#ff9800;}
+
+/* ===== 相关推荐列表（2026-11-22 起详情页改用 skill-api-grid/card 卡片网格，下列行式规则仅供安装镜像模板 skill-card-related 兜底展示） ===== */
+.skill-rel-list{display:flex;flex-direction:column;gap:10px;}
+.skill-rel-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #f0f0f0;border-radius:6px;text-decoration:none;color:#333;transition:all .2s;}
+.skill-rel-item:hover{border-color:var(--brand, #1E9FFF);box-shadow:0 2px 8px rgba(30,159,255,.12);color:#333;}
+.skill-rel-icon{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.skill-rel-icon .fa{color:#fff;font-size:14px;}
+.skill-rel-info{flex:1;min-width:0;display:flex;flex-direction:column;}
+.skill-rel-name{font-size:13px;font-weight:600;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.skill-rel-desc{font-size:12px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.skill-rel-down{font-size:12px;color:#999;flex-shrink:0;}
+.skill-rel-down i{margin-right:3px;color:#bbb;}
+
+/* ===== 版本历史时间线 ===== */
+.skill-ver-list{display:flex;flex-direction:column;gap:12px;}
+.skill-ver-item{border:1px solid #e6e6e6;border-radius:6px;padding:12px 14px;background:#fafafa;}
+.skill-ver-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.skill-ver-badge{display:inline-block;padding:2px 10px;border-radius:10px;background:var(--brand, #1E9FFF);color:#fff;font-size:12px;font-weight:600;}
+.skill-ver-time{font-size:12px;color:#999;}
+.skill-ver-time i{margin-right:3px;}
+.skill-ver-size{font-size:12px;color:#999;}
+.skill-ver-log{margin-top:8px;font-size:13px;color:#666;line-height:1.7;white-space:pre-wrap;word-break:break-all;}
+
+/* ===== 包文件主从式浏览器（左清单右预览，懒加载 GET /skill/{mark}/file；与 PythonCode 侧 skd-file-* 同语义） ===== */
+.skill-fb{display:flex;align-items:stretch;min-height:660px;}
+.skill-fb-list{width:262px;flex-shrink:0;border-right:1px solid #e6e6e6;max-height:930px;overflow:auto;}
+.skill-fb-fl-title{position:sticky;top:0;z-index:1;padding:8px 12px;font-size:12px;color:#999;background:#fafafa;border-bottom:1px solid #f0f0f0;font-family:Consolas,Monaco,'Courier New',monospace;}
+.skill-fb-item{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;color:#666;cursor:pointer;border-bottom:1px solid #f7f7f7;transition:background .15s;}
+.skill-fb-item:hover{background:var(--brand-soft, #f0f7ff);}
+.skill-fb-item.on{background:#e8f4ff;color:#0b6fb8;border-right:2px solid var(--brand, #1E9FFF);font-weight:600;}
+.skill-fb-item.on .fa{color:var(--brand, #1E9FFF);}
+.skill-fb-item .fa{color:#999;width:16px;text-align:center;flex-shrink:0;}
+.skill-fb-name{flex:1;min-width:0;white-space:normal;word-break:break-all;}
+.skill-fb-size{color:#bbb;font-size:12px;flex-shrink:0;}
+.skill-fb-preview{flex:1;min-width:0;display:flex;flex-direction:column;}
+.skill-fb-head{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #f0f0f0;background:#fafafa;font-size:12px;}
+.skill-fb-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Consolas,Monaco,'Courier New',monospace;color:#333;}
+.skill-fb-psize{color:#999;flex-shrink:0;}
+.skill-fb-body{flex:1;padding:14px 16px;overflow:auto;max-height:870px;}
+.skill-fb-body .skill-script{border:none;background:none;padding:0;margin:0;max-height:none;white-space:pre-wrap;word-break:break-all;}
+.skill-fb-empty{padding:60px 0;text-align:center;color:#bbb;font-size:13px;}
+.skill-fb-note{margin:0 0 12px;padding:8px 12px;background:#fff7e6;border:1px solid #ffd591;border-radius:4px;color:#d46b08;font-size:12px;}
+/* 目录树（前端按 data-file 分层重排）：文件夹可折叠、子级缩进；与 PythonCode 侧 tv-* 同构 */
+.skill-fb-list .tv-dir{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;color:#666;cursor:pointer;border-bottom:1px solid #f7f7f7;transition:background .15s;}
+.skill-fb-list .tv-dir:hover{background:var(--brand-soft, #f0f7ff);}
+.skill-fb-list .tv-caret{width:14px;text-align:center;color:#999;font-size:12px;flex-shrink:0;transition:transform .15s;}
+.skill-fb-list .tv-ic{color:#999;width:16px;text-align:center;flex-shrink:0;}
+.skill-fb-list .tv-node.open>.tv-dir .tv-caret{transform:rotate(90deg);}
+.skill-fb-list .tv-kids{display:none;padding-left:16px;}
+.skill-fb-list .tv-node.open>.tv-kids{display:block;}
+
+/* ===== 桌面分栏（≥993px）：选项卡标题横跨两栏，左内容与右栏卡片顶边对齐 =====
+   display:contents 将 title/content 提升为 grid 项（stats 2026-11-21 已移入头部，不再参与网格）；仅桌面生效，避免旧版规则泄漏到移动端把右栏挤到幻影第二列 */
+@media(min-width:993px){
+    .skill-main{display:contents;}
+    .skill-main>.layui-tab{display:contents;}
+    .skill-main .layui-tab-title{grid-column:1/-1;grid-row:1;}
+    .skill-main .layui-tab-content{grid-column:1;grid-row:2;min-width:0;padding:0;}
+    .skill-layout>.skill-side{grid-column:2;grid-row:2;}
+}
+
+/* ===== H5 分栏（≤992px）：改用 flex+order 朴素堆叠 =====
+   右栏 aside 用 display:contents 把两张静态卡片提升为 flex 项（无 JS 依赖，安全），
+   按 安装→下载→正文选项卡 排序，让安装 CTA 在手机首屏即可触及（相关推荐已入概述尾部） */
+@media(max-width:992px){
+    .skill-layout{display:flex;flex-direction:column;align-items:stretch;}
+    .skill-side{display:contents;}
+    .skill-side>.skill-card-install{order:1;}
+    .skill-side>.skill-card-download{order:2;}
+    .skill-main{order:3;min-width:0;}
+    /* 内容区上内边距 12px：恢复标题与内容块之间的缝隙（layui 默认靠 .layui-tab-content{padding:10px 0} 提供，
+       而下方把 .layui-tab 的 margin 归零后若此处也归零，选项卡会与内容贴死）；下边距保持 0 避免双重留白 */
+    .skill-main .layui-tab-content{padding:12px 0 0;}
+    /* 抵消 layui 默认 .layui-tab{margin:10px 0}：避免与上张卡 margin-bottom 叠加致卡片→选项卡间距过宽 */
+    .skill-main>.layui-tab{margin:0;}
+    .skill-side-card{margin-bottom:12px;width:100%;box-sizing:border-box;}
+}
+@media(max-width:768px){
+    .skill-ver-head{gap:6px;}
+    .skill-stats-row{gap:6px;}
+    .skill-stats-item{padding:2px 10px;}
+    /* 窄屏：主从浏览器改纵向堆叠（上清单下预览），与 PythonCode WAP 端同语义 */
+    .skill-fb{flex-direction:column;min-height:0;}
+    .skill-fb-list{width:100%;max-height:230px;border-right:none;border-bottom:1px solid #e6e6e6;}
+    .skill-fb-item.on{border-right:none;border-bottom:2px solid var(--brand, #1E9FFF);}
+    .skill-fb-body{max-height:630px;}
+}

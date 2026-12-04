@@ -1,0 +1,41 @@
+/* ==========================================================================
+   表单指南（formguide）：header / margindeposit / show / show_xu
+   ========================================================================== */
+
+/* 宽度与居中交给 .page-shell（header.html 输出 .fg-page.page-shell），
+   这里只留纵向留白；表单阅读宽度另由 .field-control 的 max-width 控制。 */
+.fg-page{margin-block:24px 56px;}
+
+/* 说明块 */
+.fg-hint{margin:0 0 20px;padding:14px 16px;border:1px solid var(--brand-line);border-left:3px solid var(--brand);
+    border-radius:var(--radius-md);background:var(--brand-soft);color:var(--muted);font-size:14px;line-height:1.8;}
+.fg-hint p{margin:0;}
+.fg-hint p + p{margin-top:8px;}
+
+/* 余额 / 关键数值 */
+.fg-amount{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:0 0 22px;padding:14px 16px;
+    border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);}
+.fg-amount span{color:var(--muted-2);font-size:13px;}
+.fg-amount strong{color:#dc2626;font-size:22px;font-weight:800;letter-spacing:-.01em;}
+.fg-amount em{font-style:normal;color:var(--muted-2);font-size:12.5px;}
+
+/* 表单区 */
+.fg-form .theme-form-row{padding:14px 0;border-bottom:1px dashed var(--line);}
+.fg-form .theme-form-row:last-of-type{border-bottom:0;}
+.fg-form .form-label{width:auto;}
+.fg-form .field-control{margin-left:0;max-width:640px;}
+.fg-form .form-text{padding-left:0 !important;padding-right:0 !important;}
+.fg-form .theme-form-row > label.form-label::after{content:"";}
+
+/* 提交 */
+.fg-actions{padding-top:22px;}
+.fg-actions .btn{min-height:44px;}
+
+/* 验证码输入框：只比正文控件窄一截，给右侧图片留位置。 */
+.fg-captcha-input{max-width:200px;}
+
+@media (max-width:768px){
+    .fg-page{margin-block:18px 40px;}
+    .fg-form .theme-form-row{display:block;}
+    .fg-form .theme-form-row > label.form-label{margin-bottom:8px;}
+}

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>编辑文章 - {:config('web_site_jc')}</title>
+    <meta name="csrf-token" content="{:think\\facade\\Request::token('__token__')}">
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler.min.css?v={$_theme_version}">
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler-icons.min.css?v={$_theme_version}">
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/theme.css?v={$_theme_version}">
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/cms.css?v={$_theme_version}">
+    <script src="__STATIC__/libs/jquery/jquery.min.js?v={$_theme_version}"></script>
+    <script src="__STATIC__/themes/tabler/js/tabler.min.js?v={$_theme_version}"></script>
+    <script src="__STATIC__/themes/tabler/js/theme.js?v={$_theme_version}"></script>
+    <script src="__STATIC__/themes/tabler/js/cms-fields.js?v={$_theme_version}"></script>
+    <script src="__STATIC__/themes/tabler/js/cms-markdown.js?v={$_theme_version}"></script>
+    
+    <script type="text/javascript">
+    //全局变量
+    var GV = {
+        'site':{$site|raw|json_encode},
+        'image_upload_url': '{$image_upload_url ? $image_upload_url : url("attachment/upload/upload", ["dir" => "images", "module" => request()->module()])}',
+        'file_upload_url': '{$file_upload_url ? $file_upload_url : url("attachment/upload/upload", ["dir" => "files", "module" => request()->module()])}',
+        'ueditor_upload_url': '{$ueditor_upload_url ? $ueditor_upload_url : url("attachment/upload/upload", ["dir" => "images","from"=>"ueditor", "module" => request()->module()])}',
+        'editormd_upload_url': '{$editormd_upload_url ? $editormd_upload_url : url("attachment/upload/upload", ["dir" => "images", "from" => "editormd", "module" => request()->module()])}',
+        'editormd_video_upload_url': '{:url("attachment/upload/upload", ["dir" => "videos", "from" => "editormd", "module" => request()->module()])}',
+        'area_data': {:json_encode(getAreaData())},
+    };
+    </script>
+</head>
+
+<body class="childrenBody">
+    <div class="page-container page-container-narrow">
+    {block name="main"}主内容{/block}
+    {block name="script"}{/block}
+    </div>
+</body>
+
+</html>

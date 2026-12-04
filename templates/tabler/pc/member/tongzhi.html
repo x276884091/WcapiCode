@@ -1,0 +1,201 @@
+{include file="header" /}
+
+<nav class="nav nav-tabs theme-tabs theme-tabs-underline" aria-label="会员资料设置">
+    <a class="nav-link" href="/member/index/profile">账号设置</a>
+    <a class="nav-link" href="/member/index/ext">资料设置</a>
+    <a class="nav-link" href="/member/index/tixian">提现设置</a>
+    <a class="nav-link active" href="/member/index/tongzhi">通知设置</a>
+</nav>
+<div class="card">
+		<div class="card-header"><h5 class="mb-0"><i class="ti ti-bell me-1"></i> 通知方式</h5></div>
+		<div class="card-body">
+			<form class="theme-form" method="post" action="/member/index/tongzhi">
+				<div class="theme-form-row">
+					<label class="form-label">通知手机号</label>
+					<div class="field-control">
+						<input type="text" name="tz_mobile" placeholder="支持修改，填写您任意可接受到短信的手机号码" class="form-control" value="{$userinfo.tz_mobile ?: $userinfo.mobile}" inputmode="tel" autocomplete="off">
+					</div>
+					<div class="field-action"><button type="button" class="btn btn-primary" id="btn_tz_save">确定</button></div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label">通知邮箱</label>
+					<div class="field-control">
+						<input type="text" name="tz_email" placeholder="支持修改，填写您任意可接受邮件的电子邮箱" class="form-control" value="{$userinfo.tz_email ?: $userinfo.email}">
+					</div>
+					<div class="field-action"><button type="button" class="btn btn-primary" id="btn_tz_save_email">确定</button></div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label">点数预警阈值</label>
+					<div class="field-control">
+						<input type="number" step="0.0001" min="0" name="point_yjz" placeholder="默认 10；当剩余点数 ≤ 此值时触发预警，填 0 关闭预警" class="form-control" value="{if condition="isset($userinfo['point_yjz'])"}{$userinfo.point_yjz}{/if}">
+					</div>
+					<div class="field-action"><button type="button" class="btn btn-primary" id="btn_tz_save_point_yjz">确定</button></div>
+				</div>
+				<div class="theme-form-row">
+					<div class="field-control theme-muted-sm">
+						剩余点数低于预警阈值时，系统会同时向上述邮箱及已绑定的公众号推送预警；未设置时默认阈值为 10，填 0 代表关闭预警。阈值单位与账户点数一致（点数，无小数换算）。
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label">公众号通知</label>
+					<div class="field-control field-wide">
+						{if $userinfo.tz_openid}
+							<div class="wxbind-status wxbind-status-bound">
+								{if $gzh_fans && $gzh_fans.headimgurl}
+								<img class="wxbind-avatar" src="{$gzh_fans.headimgurl}" onerror="this.style.display='none'" />
+								{else}
+								<div class="wxbind-avatar wxbind-avatar-default">微</div>
+								{/if}
+								<div class="wxbind-info">
+									<div class="wxbind-line1">
+										<span class="wxbind-badge wxbind-badge-ok">已绑定</span>
+										<span class="wxbind-nickname">{if $gzh_fans && $gzh_fans.nickname}{$gzh_fans.nickname}{else}微信用户_{:substr($userinfo.tz_openid,-6)}{/if}</span>
+										{if $gzh_fans && $gzh_fans.subscribe}
+										<span class="wxbind-tag wxbind-tag-ok">已关注</span>
+										{else}
+										<span class="wxbind-tag wxbind-tag-warn">未关注</span>
+										{/if}
+										{if !$gzh_fans || !$gzh_fans.nickname}
+										<span class="wxbind-help" title="微信平台限制：未走 snsapi_userinfo 授权的粉丝，公众号后台无法获取昵称头像。"><i class="ti-help"></i></span>
+										{/if}
+									</div>
+									<div class="wxbind-line2">openid: {$userinfo.tz_openid}</div>
+								</div>
+								<button type="button" class="btn btn-primary btn-sm wxbind-btn" id="btn_wxbind_change"><i class="ti ti-refresh"></i> 换绑</button>
+							</div>
+						{else}
+							<div class="wxbind-status wxbind-status-empty">
+								<i class="ti-info-circle theme-warn"></i>
+								<span class="wxbind-empty-text">尚未绑定公众号，重要通知将无法推送到微信</span>
+								<button type="button" class="btn btn-primary btn-sm wxbind-btn" id="btn_wxbind_open"><i class="ti ti-qrcode"></i> 扫码绑定</button>
+							</div>
+						{/if}
+					</div>
+				</div>
+			</form>
+		</div>
+</div>
+
+<script type="text/javascript">
+
+
+    
+    Theme.form.listen();
+
+
+</script>
+<script>
+// tz_mobile / tz_email 单字段 AJAX 保存
+(function(){
+	function saveField(name, $input){
+		var val = ($.trim($input.val()));
+		var data = {};
+		data[name] = val;
+		$.post('/member/index/tongzhi', data, function(resp){
+			if (resp && typeof resp.code !== 'undefined') {
+				if (resp.code == 1) {
+					Theme.dialog.msg(resp.msg || '保存成功', {icon: 1});
+				} else {
+					Theme.dialog.msg(resp.msg || '保存失败', {icon: 2});
+				}
+			} else {
+				Theme.dialog.msg('保存完成');
+			}
+		}, 'json').fail(function(){
+			Theme.dialog.msg('网络异常，请重试', {icon: 2});
+		});
+	}
+	$('#btn_tz_save').on('click', function(){
+		saveField('tz_mobile', $('input[name=tz_mobile]'));
+	});
+	$('#btn_tz_save_email').on('click', function(){
+		saveField('tz_email', $('input[name=tz_email]'));
+	});
+	$('#btn_tz_save_point_yjz').on('click', function(){
+		saveField('point_yjz', $('input[name=point_yjz]'));
+	});
+})();
+</script>
+<script>
+// [B 方案] 公众号扫码绑定（当 tongzhi 页处于 iframe 弹层内时，二维码弹层自动升级到父窗口显示，避免被 iframe 尺寸裁剪）
+(function(){
+	var wxbindTimer = null;
+	var wxbindLayer = null;
+	var wxbindScene = '';
+	var wxbindPrevOpenid = '';
+	// 检测是否嵌在 iframe 中，如果是则将弹层升级到父窗口
+	var inIframe = (window.parent && window.parent !== window && window.parent.layer);
+	var L = inIframe ? window.parent.layer : layer;
+	var $P = inIframe ? (window.parent.jQuery || window.parent.$ || $) : $;
+
+	function stopPoll(){
+		if (wxbindTimer) { clearInterval(wxbindTimer); wxbindTimer = null; }
+	}
+
+	function openQrDialog(){
+		Theme.dialog.load(2);
+		// 先拿一次当前 openid 作为 baseline（兜底用）
+		$.get('/member/wxoauth/check_bind', {}, function(base){
+			wxbindPrevOpenid = (base && base.openid) ? base.openid : '';
+			$.post('/member/wxoauth/create_bind_qr', {}, function(resp){
+				Theme.dialog.closeAll('loading');
+				if (!resp || resp.code !== 0) {
+					Theme.dialog.msg((resp && resp.msg) || '生成二维码失败');
+					return;
+				}
+				wxbindScene = resp.scene || '';
+				// 弹层内容样式取自 pages/member.css 的 .wxbind-qr-* 四件套（会员中心页始终加载 member.css），
+				// 不再内联尺寸/颜色；弹层尺寸沿用模板自定义的 340×400
+				var html = '<div class="wxbind-qr-box">'
+					+ '<img class="wxbind-qr-img" src="' + resp.qr_url + '" />'
+					+ '<div class="wxbind-qr-tip">请使用微信APP扫码绑定通知微信</div>'
+					+ '<div id="wxbind_qr_status" class="wxbind-qr-status">' + (wxbindPrevOpenid ? '当前已绑定，扫码后将重新绑定新微信）' : '等待扫码中…') + '</div>'
+					+ '</div>';
+				wxbindLayer = L.open({
+					type: 1,
+					title: wxbindPrevOpenid ? '扫码换绑公众号' : '扫码绑定公众号',
+					area: ['340px', '400px'],
+					shadeClose: false,
+					content: html,
+					end: function(){ stopPoll(); wxbindScene = ''; }
+				});
+				startPoll();
+			}, 'json').fail(function(){
+				Theme.dialog.closeAll('loading');
+				Theme.dialog.msg('请求异常，请重试');
+			});
+		}, 'json');
+	}
+
+	function startPoll(){
+		stopPoll();
+		var tries = 0;
+		var maxTries = 120; // 120 * 3s = 6 分钟
+		wxbindTimer = setInterval(function(){
+			tries++;
+			if (tries > maxTries) {
+				stopPoll();
+				$P('#wxbind_qr_status').text('二维码已过期，请关闭后重试');
+				return;
+			}
+			// 带 scene 查询，服务端命中 wx_bind_done:{scene} 即返回 done=1
+			$.get('/member/wxoauth/check_bind', { scene: wxbindScene }, function(resp){
+				if (!resp || resp.code !== 0) return;
+				var nowOpenid = (resp.openid || '');
+				var ok = (resp.done == 1) || (resp.bound && nowOpenid && nowOpenid !== wxbindPrevOpenid);
+				if (ok) {
+					stopPoll();
+					$P('#wxbind_qr_status').text(resp.subscribed ? '✓ 绑定成功，即将刷新…' : '绑定成功（尚未关注），即将刷新…');
+					setTimeout(function(){
+						if (wxbindLayer) L.close(wxbindLayer);
+						window.location.reload();
+					}, 1500);
+				}
+			}, 'json');
+		}, 3000);
+	}
+
+	$('#btn_wxbind_open, #btn_wxbind_change').on('click', openQrDialog);
+})();
+</script>
+{include file="footer" /}

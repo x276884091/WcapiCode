@@ -1,0 +1,66 @@
+<h2>AI智能体指令接入（MCP）</h2>
+<p>把下面这段【指令】复制到你使用的 AI 智能体会话中发送（Qoder、Cursor、Claude、Cherry Studio、Coze、Dify 等），AI 会自动把平台添加为 MCP 连接器并拉取全部工具，之后你直接提需求，AI 通过 <b>MCP + Bearer 鉴权</b>帮你调用接口，无需写一行代码。</p>
+
+<ol class="doc-steps">
+    <li>
+        <b>获取key</b><br>
+        按 <a href="/doc?page=get_key">如何获取key凭证</a> 生成key，并在 <a href="/member/settings/appkey" target="_blank">用户中心 → API设置</a> 点击「查看全部」复制完整密钥（主key 需验证操作密码，副key 免验证）。
+    </li>
+    <li>
+        <b>复制指令并替换密钥</b><br>
+        复制下方整段指令（含 JSON 配置），把其中的 <code class="inline">你的key</code> 替换为你的 key（主key 或副key）。
+    </li>
+    <li>
+        <b>发送给AI智能体</b><br>
+        一次性发送。如平台区分「对话模式」与「工作模式」，请先切换到<b>工作模式</b>。AI 将自动添加 MCP 连接器、列出全部工具，之后按你的需求自动匹配并调用。
+    </li>
+</ol>
+
+<h3>接入指令（复制后替换「你的key」）</h3>
+<pre data-code-type="text">{literal}帮我添加【{/literal}{:config('web_site_jc')}{literal}】MCP工具包到你的MCP连接器（必要时可控制键盘/鼠标直接进行操作）：
+{
+  "mcpServers": {
+    "{/literal}{:config('web_site_jc')}{literal}": {
+      "type": "streamable-http",
+      "url": "https://{/literal}{:config('web_site_apiym')}{literal}/mcp",
+      "headers": {
+        "Authorization": "Bearer 你的key"
+      }
+    }
+  }
+}
+帮我获取{/literal}{:config('web_site_jc')}{literal}支持的所有工具/接口，今后我将直接发送需求，比如“帮我生成一个24位数的密码”，你来帮我找到{/literal}{:config('web_site_jc')}{literal}支持的工具并调用接口。{/literal}</pre>
+
+<div class="doc-tip">
+    <b>安全提示</b>：指令中的 key 只发给你自己的会话，不要分享到公开场合；如怀疑泄露，立即到配置页重置。
+    若客户端不支持自定义请求头，可改用 URL 形态 <code class="inline">https://{:config('web_site_apiym')}/mcp?token=你的key</code>（key 会进 URL，仅临时调试用），详见 <a href="/doc?page=mcp_ide">在IDE/编辑器中接入MCP</a>。
+</div>
+
+<h3>接入后这样用</h3>
+<div class="doc-demo">
+    <div class="doc-demo-label">💬 示例对话</div>
+    <p class="doc-demo-q">帮我查一下 IP 114.114.114.114 的归属地。</p>
+    <div class="doc-demo-flow">
+        <div class="doc-demo-label">🤖 AI 将会：</div>
+        <ol class="doc-demo-list">
+            <li>通过 MCP 连接平台并发现工具列表；</li>
+            <li>调用 ipquery 工具，传入 ip=114.114.114.114；</li>
+            <li>把归属地结果整理后回复你。</li>
+        </ol>
+    </div>
+</div>
+<table>
+    <tr><th>场景</th><th>你可以这样说</th></tr>
+    <tr><td>身份证识别</td><td>帮我识别这张身份证图片，提取姓名和身份证号</td></tr>
+    <tr><td>发票识别</td><td>识别这张发票，提取金额和开票日期</td></tr>
+    <tr><td>文档翻译</td><td>把这份 PDF 文档从中文翻译成英文</td></tr>
+    <tr><td>组合调用</td><td>先识别这张营业执照，再查询该公司的工商信息</td></tr>
+</table>
+
+<div class="doc-tip">
+    <b>计费说明</b>：MCP 调用与 API 调用共用同一套计费，按接口定价扣点；可在 <a href="/getapi/console/index" target="_blank">开发者中心</a> 查看消费明细（来源标记 mcp）。异步任务类工具提交后需轮询 taskresult，详见 <a href="/doc?page=auth">key鉴权方法介绍</a>。
+</div>
+
+<h3>下一步</h3>
+<a href="/doc?page=mcp_ide" class="doc-btn">在IDE/编辑器中接入MCP</a>
+<a href="/doc?page=api_agent" class="doc-btn gray">在AI智能体会话中调用API接口</a>

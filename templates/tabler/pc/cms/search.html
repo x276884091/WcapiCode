@@ -1,0 +1,168 @@
+{include file="../../overall/header" /}
+<div class="main">
+    <div class="search-top-box">
+        <div class="page-shell">
+            <!-- 标题 + 描述：说明一次搜索覆盖的范围 -->
+            <div class="search-hero">
+                <h1 class="search-hero-title">全站搜索</h1>
+                <p class="search-hero-desc">一次搜索，同时检索 API 接口、Skill 技能与文章教程</p>
+            </div>
+
+            <!-- 搜索框：一次搜索同时覆盖 API接口 / Skill技能 / 文章文档，无类型下拉 -->
+            <div class="search_box">
+                <form class="search radius6" method="get" name="search" action="/search">
+                    <input type="hidden" name="type" value="whole">
+                    <input class="inp_srh" name="keyword" placeholder="请输入搜索关键词" autocomplete="off">
+                    <button class="btn_srh" type="submit">
+                        <i class="ti-search"></i> 搜索
+                    </button>
+                </form>
+            </div>
+
+            <!-- 搜索历史：纯浏览器本地存储（localStorage），不写库也不写服务端 cookie，最多 13 个词 -->
+            <div class="search-history-wrap">
+                <div class="search-history-header">
+                    <span class="history-icon"><i class="ti-clock"></i></span>
+                    <span class="history-title">搜索历史</span>
+                    <a class="history-clear" href="javascript:;" title="清空搜索历史"><i class="ti ti-trash"></i></a>
+                </div>
+                <div class="search-history-list"></div>
+            </div>
+
+            <!-- 热门搜索（近 N 天内真实搜索词，按窗口内次数排名） -->
+            {if !empty($hotKeywords)}
+            <div class="tag-cloud-wrap">
+                <div class="tag-cloud-header">
+                    <span class="tag-cloud-icon"><i class="ti-flame"></i></span>
+                    <span class="tag-cloud-title">热门搜索</span>
+                </div>
+                <div class="tag-cloud">
+                    {foreach $hotKeywords as $kw}
+                    <a href="/search?type=whole&keyword={$kw.keyword|urlencode}" 
+                       class="tag-item tag-w{$kw.weight}"
+                       data-keyword="{$kw.keyword}"
+                       title="搜索：{$kw.keyword}（近 {$hotWindowDays} 天 {$kw.count} 次搜索）">
+                        {$kw.keyword}
+                    </a>
+                    {/foreach}
+                </div>
+            </div>
+            {/if}
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+$(function() {
+    /* 标签云 hover 高级效果 */
+    $(".tag-item").hover(
+        function() {
+            $(this).siblings(".tag-item").css("opacity", "0.4");
+        },
+        function() {
+            $(this).siblings(".tag-item").css("opacity", "");
+        }
+    );
+
+    /* ===== 搜索历史：纯客户端（localStorage），不写库、不写服务端 cookie，最多保留 13 个词 ===== */
+    (function() {
+        var KEY    = 'wc_search_history';
+        var MAX    = 13;
+        var LEGACY = 'think_shistory';
+        var $wrap  = $(".search-history-wrap");
+        var $list  = $wrap.find(".search-history-list");
+
+        function load() {
+            try {
+                var arr = JSON.parse(window.localStorage.getItem(KEY) || '[]');
+                return $.isArray(arr) ? arr : [];
+            } catch (e) {
+                return [];
+            }
+        }
+        function save(arr) {
+            try {
+                window.localStorage.setItem(KEY, JSON.stringify(arr));
+            } catch (e) {}
+        }
+        /* 清掉旧版服务端 cookie 历史（迁移后即删，不再让它在每个请求里上传） */
+        function clearLegacyCookie() {
+            document.cookie = LEGACY + "=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        }
+        /* 旧版历史存放在 think_shistory cookie（think:["词",...]）：本机首次打开时迁入 localStorage */
+        function migrate() {
+            if (load().length) {
+                clearLegacyCookie();
+                return;
+            }
+            var m = document.cookie.match(/(?:^|;\s*)think_shistory=([^;]*)/);
+            if (!m) {
+                return;
+            }
+            try {
+                var raw = decodeURIComponent(m[1] || '');
+                if (raw.indexOf('think:') === 0) {
+                    var arr = JSON.parse(raw.slice(6));
+                    if ($.isArray(arr)) {
+                        var list = [];
+                        $.each(arr, function(i, v) {
+                            try {
+                                list.push(decodeURIComponent(v));
+                            } catch (e) {}
+                        });
+                        save(list.slice(0, MAX));
+                    }
+                }
+            } catch (e) {}
+            clearLegacyCookie();
+        }
+        function render() {
+            var arr = load();
+            $list.empty();
+            if (!arr.length) {
+                $wrap.removeClass('is-on');
+                return;
+            }
+            $.each(arr, function(i, kw) {
+                $("<a>", {
+                    "class": "history-item",
+                    href: "/search?type=whole&keyword=" + encodeURIComponent(kw),
+                    title: "搜索：" + kw
+                }).text(kw).appendTo($list);
+            });
+            $wrap.addClass('is-on');
+        }
+        /* 记录一个搜索词：去重后置顶，最多保留 MAX 个 */
+        function remember(kw) {
+            kw = $.trim(kw || '');
+            if (!kw) {
+                return;
+            }
+            var arr = $.grep(load(), function(v) {
+                return v !== kw;
+            });
+            arr.unshift(kw);
+            save(arr.slice(0, MAX));
+        }
+
+        migrate();
+        render();
+
+        /* 发起搜索时记入历史 */
+        $(".search_box form").on("submit", function() {
+            remember($(this).find("input[name=keyword]").val());
+        });
+
+        /* 清空搜索历史 */
+        $(".history-clear").on("click", function(e) {
+            e.preventDefault();
+            try {
+                window.localStorage.removeItem(KEY);
+            } catch (err) {}
+            clearLegacyCookie();
+            $wrap.fadeOut(300, function() { $(this).remove(); });
+        });
+    })();
+});
+</script>
+{include file="footer" /}

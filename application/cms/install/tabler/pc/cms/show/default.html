@@ -1,0 +1,126 @@
+{if empty($_GET['ajax'])}
+	{php}
+		// 公告栏目（站点配置 web_site_gglmid，线上为 31 平台公告）下的文章是正式公告，
+		// 只保留标题、发布时间与正文，问答对/相关文章/评论/标签一律不显示，页面更简洁正规。
+		$is_notice_article = (string) config('web_site_gglmid') !== '' && (string) config('web_site_gglmid') === (string) (isset($catid) ? $catid : '');
+		{/php}
+		{include file="../../overall/header" /}
+	{include file="common/header_ty" /}
+	<link rel="stylesheet" href="__STATIC__/addons/editormd/editormd.replenish.css?v={$_theme_version}">
+	
+
+	<div class="row cat-page cat-page-detail">
+
+		<!--S 左侧栏目树（与列表页同款样式） -->
+		<div class="col-md-3">
+			<div class="card">
+				<div class="card-header"><i class="ti ti-list"></i> 文章栏目</div>
+				<div class="card-body cat-side">
+					{volist name="catTree" id="c"}
+					<a href="{$c.url}" class="cat-side-item{if $c.id == $catid} active{/if}" title="{$c.catname}">
+						<span class="cat-side-name text-truncate">{$c.catname}</span>
+						{if $c.count}<span class="badge bg-primary bg-secondary-lt">{$c.count}</span>{/if}
+					</a>
+					{/volist}
+					{if !$catTree}<div class="cat-none">暂无栏目</div>{/if}
+				</div>
+			</div>
+		</div>
+		<!--E 左侧栏目树 -->
+
+		<!--S 右侧内容 -->
+		<div class="col-md-9">
+			<article class="card cat-detail">
+				<div class="card-body">
+					<div class="about">
+						<div class="newsshow">
+							<header class="new_til cat-detail-header">
+								<h1>{$title}</h1>
+								<div class="cms-article-meta">
+									<span class="s3">创建于：{$inputtime|date='Y-m-d H:i'}</span>
+									{if condition="!empty($article['author'])"}<span>作者：{$article.author}</span>{/if}
+									<!-- <span class="s1">更新于：{$updatetime|date='Y-m-d H:i'}</span> -->
+									<!-- <span class="s2">访问：{$hits}</span> -->
+								</div>
+							</header>
+							<div class="cat-detail-summary">
+							{eq name="allow_visitor" value="1"}
+								<div class="neirong">{$content|raw}</div>
+							{else/}
+								<div class="allow_visitor">
+									<a href="{:url('cms/index/readpoint',['allow_visitor' => $allow_visitor])}"><span>阅读此信息需要您支付 <strong>{$readpoint} {if $paytype}元{else}点{/if}</strong>，点击这里支付</span></a>
+								</div>
+							{/eq}
+							<!--S 分页-->
+							{$pages|raw}
+							<!--E 分页-->
+							</div>
+							{if !$is_notice_article}
+							{include file="common/faq" /}
+							<!--S 标签 -->
+							{notempty name="tags"}
+							<div class="cat-tags">
+								<div class="detaLabels">
+									<span>标签：</span>
+									{volist name=":explode(',',$tags)" id="vo"}
+									<a class="labelList" href="/search?type=article&keyword={$vo|trim|urlencode}">{$vo}</a>
+									{/volist}
+								</div>
+							</div>
+							{/notempty}
+							<!--E 标签 -->
+							{/if}
+							
+						</div>
+
+						{if !$is_notice_article}
+						<!--S 相关文章 -->
+						<section class="cat-related" aria-labelledby="cat-related-title">
+							<h2 id="cat-related-title">相关文章</h2>
+							{yzn module="cms" action="lists" catid="$catid" cache="3600" order="updatetime DESC" num="5" return="data"}
+							{volist name="data" id="vo"}
+							<div class="cat-related-item"><a href="{$vo.url}" title="{$vo.title}">{:str_cut($vo.title,50)}</a><time>{$vo.updatetime|date='Y-m-d'}</time></div>
+							{/volist}
+							{/yzn}
+						</section>
+						<!--E 相关文章 -->
+
+						{include file="common/comments" /}
+						{/if}
+					</div>
+				</div>
+			</article>
+		</div>
+		<!--E 右侧内容 -->
+
+	</div>
+	{include file="common/footer_ty" /}
+	{include file="../../overall/footer_j" /}
+	{include file="common/viewer_init" /}
+<script>
+// 强制下载附件
+$(document).on('click', 'a#download', function(e) {
+    e.preventDefault();
+    var url = $(this).attr('href');
+    var filename = $(this).attr('download') || url.split('/').pop() || 'download';
+    fetch(url)
+        .then(function(response) { return response.blob(); })
+        .then(function(blob) {
+            var blobUrl = window.URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(blobUrl);
+        })
+        .catch(function(err) {
+            console.error('下载失败:', err);
+            window.location.href = url;
+        });
+});
+</script>
+{else/}
+	{include file="common/show_ajax" /}
+{/if}

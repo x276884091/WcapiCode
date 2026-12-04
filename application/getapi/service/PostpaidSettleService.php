@@ -7,312 +7,413 @@
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
-// | 按量后付费结算服务（per_upstream_cost 唯一扣费入口）
+// | 按量后付费 v2 强事务结算服务（通知与主动查账的唯一扣费入口）。
 // |
-// | 【为什么要有这个服务】被动通知（Acceptnotice::cost）与主动查询（cron
-// |   postpaid_bill_pull）是两条触发路径，但「扣费」这件事只能有一套实现，
-// |   否则两套逻辑迟早漂移，导致多扣/少扣。故把结算核心抽到本服务，两条路径
-// |   共用 settle()——这是「不重复造轮子」的关键落点。
+// | 本地扣费主体只来自调用前 intent；通知体 uid 是 PythonCode 平台 UID，
+// | 仅用于留痕。getapi_log 只保存 call_log_id，可写入失败或按留存策略清理，
+// | 不能成为结算主体的真源。
 // |
-// | 【扣费主体】永远是本站 getapi_log.uid（PhpCode 会员），不是 PythonCode
-// |   回传的 uid（那是对方站内的会员ID，与本站无关）。调用方负责先用
-// |   findCallLog() 按 tracking_id 定位到本站流水与 uid，再传入 settle()。
+// | 冲正语义：转发前已按 intent.prepay_point 原子预扣，账单到达后按
+// | delta = 实扣(deduct_amount) − 预扣 多退少补：>0 补扣 pay_spend，
+// | <0 返还 pay_account（零成本天然全额退），=0 不动；补扣允许透支为负。
+// | 历史无预扣行 prepay_point=0 → delta=实扣全额扣，与旧行为一致。
 // |
-// | 【防重扣闸口】yzn_getapi_postpaid_bill.uk_bill_no + settle_status 条件更新。
-// |   通知重放、通知与主动查询双触发，都靠这道闸口天然幂等。
+// | nonce、intent、账单、会员、pay_spend/pay_account、调用日志与 intent 终态同事务。
+// | 任一步失败整体回滚，绝不留下已扣点/已结算/已消耗 nonce 的假成功。
 // +----------------------------------------------------------------------
 namespace app\getapi\service;
 
-use app\getapi\model\GetapiSetting;
+use app\getapi\library\PostpaidMoney;
 use think\Db;
 use think\facade\Log;
 
 class PostpaidSettleService
 {
-    /** 结算结果状态 */
-    const ST_SETTLED    = 'settled';    // 本次真正扣费成功（含零成本入账）
-    const ST_DUPLICATED = 'duplicated'; // 已结算过，幂等直接返回（对调用方等价于成功）
-    const ST_FAILED     = 'failed';     // 真错误，调用方应让对方重试
+    const ST_SETTLED    = 'settled';
+    const ST_DUPLICATED = 'duplicated';
+    const ST_FAILED     = 'failed';
 
     /**
-     * 结算一笔后付费账单（通知路径与主动查询路径共用）
+     * v2 协议入口：通知与主动查账共用同一强事务，并映射为逐项回写状态。
+     */
+    public static function settleV2(array $ctx): array
+    {
+        try {
+            $result = self::settle($ctx);
+        } catch (\InvalidArgumentException $e) {
+            return ['status' => 'rejected', 'code' => (int) $e->getCode(), 'message' => $e->getMessage()];
+        }
+        if ($result['status'] === self::ST_FAILED) {
+            return [
+                'status' => !empty($result['reject']) ? 'rejected' : 'retryable',
+                'code' => (int) ($result['error_code'] ?? 50001),
+                'message' => $result['msg'],
+                'bill_no' => $result['bill_no'],
+                'deduct_amount' => $result['deduct_amount'],
+            ];
+        }
+        return [
+            'status' => 'success', 'code' => 0, 'message' => $result['msg'],
+            'bill_no' => $result['bill_no'], 'deduct_amount' => $result['deduct_amount'],
+            'uid' => $result['uid'], 'charge_amount' => $result['charge_amount'],
+            'order_no' => $result['order_no'],
+        ];
+    }
+
+    /**
+     * 结算一笔 v2 后付费账单。
      *
-     * @param array $ctx 结算上下文，调用方解析后传入：
-     *   - bill_no       string  必填，PythonCode 侧账单号（幂等键）
-     *   - jk_mark       string  必填，接口标识
-     *   - tracking_id   string  必填，= 本站 getapi_log.request_id
-     *   - uid           int     必填，本站扣费主体（getapi_log.uid）
-     *   - log_id        int     选填，getapi_log.id（用于同步 point_status/point_cost）
-     *   - upstream_cost float   上游实际成本（元）
-     *   - markup_ratio  float   加价倍数
-     *   - charge_amount float   选填，应付金额；缺省时按 upstream_cost*markup_ratio 计算
-     *   - billing_items array   选填，档位明细（落库供前台展示）
-     *   - usage_text    string  选填，用量文案
-     *   - product_name  string  选填，产品名（写消费流水备注）
-     *   - cx_code       string  选填，渠道码
-     *   - settle_way    string  选填，notice / pull，默认 notice
-     *   - settle_note   string  选填，写进消费流水备注的结算留痕（如网关超时照扣）
-     * @return array ['status'=>self::ST_*, 'msg'=>string, 'charge_amount'=>float,
-     *                'bill_no'=>string, 'order_no'=>string, 'uid'=>int]
+     * 入参金额必须是固定精度字符串：成本/应收 6 位，倍数/实扣 4 位。
+     * tracking_id + jk_mark 用于锁定 intent；product_id 仅作可选身份线索，
+     * 本地 uid 不接受调用方指定。
+     *
+     * @return array status/msg/bill_no/uid/charge_amount/deduct_amount/order_no/reject
      */
     public static function settle(array $ctx)
     {
-        $billNo       = isset($ctx['bill_no']) ? trim((string) $ctx['bill_no']) : '';
-        $jkMark       = isset($ctx['jk_mark']) ? trim((string) $ctx['jk_mark']) : '';
-        $trackingId   = isset($ctx['tracking_id']) ? trim((string) $ctx['tracking_id']) : '';
-        $uid          = isset($ctx['uid']) ? (int) $ctx['uid'] : 0;
+        $billNo       = self::textField($ctx, 'bill_no', 32);
+        $jkMark       = self::textField($ctx, 'jk_mark', 64);
+        $trackingId   = self::textField($ctx, 'tracking_id', 64);
+        $productId    = isset($ctx['product_id']) ? (int) $ctx['product_id'] : 0;
+        $platformUid  = isset($ctx['platform_uid']) ? (int) $ctx['platform_uid'] : (int) ($ctx['uid'] ?? 0);
+        $upstreamCost = self::fixedField($ctx, 'upstream_cost', 6, 'parseMicros', 'formatMicros');
+        $markupRatio  = self::fixedField($ctx, 'markup_ratio', 4, 'parseRatio', 'formatRatio');
+        $chargeAmount = self::fixedField($ctx, 'charge_amount', 6, 'parseMicros', 'formatMicros');
+        $deductAmount = self::fixedField($ctx, 'deduct_amount', 4, 'parseDeduct', 'formatDeduct');
+        $payloadHash  = self::textField($ctx, 'payload_hash', 64);
+        $nonce        = self::textField($ctx, 'nonce', 64);
+        $purpose      = self::textField($ctx, 'purpose', 24);
+        $settleWay    = self::textField($ctx, 'settle_way', 16) ?: 'notice';
+        $upstreamTask = self::textField($ctx, 'upstream_task_id', 64);
         $logId        = isset($ctx['log_id']) ? (int) $ctx['log_id'] : 0;
-        $upstreamCost = isset($ctx['upstream_cost']) ? (float) $ctx['upstream_cost'] : 0.0;
-        $markupRatio  = isset($ctx['markup_ratio']) ? (float) $ctx['markup_ratio'] : 1.0;
-        $billingItems = (isset($ctx['billing_items']) && is_array($ctx['billing_items'])) ? $ctx['billing_items'] : [];
-        // 上游原始计量用量：仅供「上游通道-百炼账单明细」页逐字展示，不参与扣费金额。
-        $usageJson    = (isset($ctx['usage_json']) && is_array($ctx['usage_json'])) ? $ctx['usage_json'] : [];
-        $usageText    = isset($ctx['usage_text']) ? trim((string) $ctx['usage_text']) : '';
         $productName  = isset($ctx['product_name']) ? (string) $ctx['product_name'] : '';
         $cxCode       = isset($ctx['cx_code']) ? (string) $ctx['cx_code'] : '';
-        $settleWay    = isset($ctx['settle_way']) ? (string) $ctx['settle_way'] : 'notice';
-        // 结算备注（典型场景：本站流水 code!=0 的网关超时）。金额照扣，但必须在
-        // 消费流水里留一行痕，否则客服面对「用户那一次报错却被扣了钱」无从解释。
+        $usageText    = isset($ctx['usage_text']) ? trim((string) $ctx['usage_text']) : '';
         $settleNote   = isset($ctx['settle_note']) ? trim((string) $ctx['settle_note']) : '';
+        $billingItems = isset($ctx['billing_items']) && is_array($ctx['billing_items']) ? $ctx['billing_items'] : [];
+        $usageJson    = isset($ctx['usage_json']) && is_array($ctx['usage_json']) ? $ctx['usage_json'] : [];
+        $base = [
+            'bill_no' => $billNo, 'uid' => 0, 'charge_amount' => $chargeAmount,
+            'deduct_amount' => $deductAmount, 'order_no' => '', 'reject' => false,
+        ];
 
-        // 应付金额：以 PythonCode 传来的 charge_amount 为准，不重算（对方已按其 markup 计算）；
-        // 缺省（如老通知未带该字段）才用 upstream_cost*markup_ratio 兜底。
-        $chargeAmount = isset($ctx['charge_amount']) && $ctx['charge_amount'] !== null && $ctx['charge_amount'] !== ''
-            ? round((float) $ctx['charge_amount'], 4)
-            : round($upstreamCost * $markupRatio, 4);
-
-        $base = ['bill_no' => $billNo, 'uid' => $uid, 'charge_amount' => $chargeAmount, 'order_no' => ''];
-
-        if ($billNo === '' || $uid <= 0) {
-            return $base + ['status' => self::ST_FAILED, 'msg' => 'missing bill_no or uid'];
-        }
-
-        // ── 1. bill_no 查重：已结算 → 幂等返回 duplicated ──
-        $exists = Db::name('getapi_postpaid_bill')->where('bill_no', $billNo)->find();
-        if ($exists && $exists['settle_status'] === self::ST_SETTLED) {
-            Log::info('postpaid/settle: [duplicated] 账单已结算, bill_no=' . $billNo . ', tracking_id=' . $trackingId);
-            return $base + ['status' => self::ST_DUPLICATED, 'msg' => 'already settled',
-                'order_no' => (string) $exists['spend_order_no']];
-        }
-
-        // ── 2. 落 yzn_getapi_postpaid_bill（settle_status=unsettled）──
-        if (!$exists) {
-            try {
-                Db::name('getapi_postpaid_bill')->strict(false)->insert([
-                    'bill_no'       => $billNo,
-                    'jk_mark'       => $jkMark,
-                    'uid'           => $uid,
-                    'cx_code'       => $cxCode,
-                    'tracking_id'   => $trackingId,
-                    'usage_text'    => mb_substr($usageText, 0, 255),
-                    'billing_items' => $billingItems ? json_encode($billingItems, JSON_UNESCAPED_UNICODE) : null,
-                    'usage_json'    => $usageJson ? json_encode($usageJson, JSON_UNESCAPED_UNICODE) : null,
-                    'upstream_cost' => $upstreamCost,
-                    'markup_ratio'  => $markupRatio,
-                    'charge_amount' => $chargeAmount,
-                    'settle_status' => 'unsettled',
-                    'settle_way'    => $settleWay,
-                    'spend_order_no'=> '',
-                ]);
-            } catch (\Exception $e) {
-                // uk_bill_no 冲突 = 并发下另一请求已抢先落库，重新读取继续走结算闸口
-                $exists = Db::name('getapi_postpaid_bill')->where('bill_no', $billNo)->find();
-                if (!$exists) {
-                    Log::error('postpaid/settle: 落账单失败, bill_no=' . $billNo . ', error=' . $e->getMessage());
-                    return $base + ['status' => self::ST_FAILED, 'msg' => 'insert bill failed: ' . $e->getMessage()];
-                }
-                if ($exists['settle_status'] === self::ST_SETTLED) {
-                    return $base + ['status' => self::ST_DUPLICATED, 'msg' => 'already settled',
-                        'order_no' => (string) $exists['spend_order_no']];
-                }
-            }
-        }
-
-        $orderNo = BillingService::makeOrderNo('PB');
-
-        // ── 零成本（上游成本 0 / 任务失败零用量）：入账标记为已结算但不扣任何点数 ──
-        if ($chargeAmount <= 0) {
-            Db::name('getapi_postpaid_bill')->where('bill_no', $billNo)
-                ->where('settle_status', '<>', self::ST_SETTLED)
-                ->update(['settle_status' => self::ST_SETTLED, 'settled_at' => date('Y-m-d H:i:s'),
-                    'charge_amount' => 0, 'spend_order_no' => '']);
-            if ($logId > 0) {
-                $zeroLogUpdate = ['point_cost' => 0, 'upstream_cost' => $upstreamCost, 'point_status' => 1];
-                if ($usageText !== '') {
-                    $zeroLogUpdate['upstream_dosage'] = $usageText;
-                }
-                Db::name('getapi_log')->where('id', $logId)->where('point_status', 0)->update($zeroLogUpdate);
-            }
-            Log::info('postpaid/settle: [zero-cost] 上游成本为 0，不扣费, bill_no=' . $billNo
-                . ', tracking_id=' . $trackingId);
-            return $base + ['status' => self::ST_SETTLED, 'msg' => 'zero cost', 'order_no' => ''];
-        }
-
-        // ── postpaid_min_point 审计（仅告警，绝不阻断扣费）──
-        // 门槛是「调用前」的准入闸（GatewayService 已校验）；结算时若因扣费跌破门槛，
-        // 只记日志供追缴，若在此阻断就会造成「少扣」，违背总目标。
-        $minPoint = (float) GetapiSetting::get('postpaid_min_point', 0);
-
-        // ── 3~8. 事务扣费：抢账单锁 → 行锁扣点数（可透支）→ 写消费流水 → 同步调用流水 ──
-        Db::startTrans();
         try {
-            // 抢锁：账单从未结算改为已结算。抢不到 = 已被并发请求结算过。
+            if ((int) ($ctx['origin_protocol_version'] ?? 2) !== 2) {
+                throw new \InvalidArgumentException('历史 v1 账单禁止进入 v2 结算', 40901);
+            }
+            if ($billNo === '' || $jkMark === '' || $trackingId === '' || $platformUid <= 0) {
+                throw new \InvalidArgumentException('v2 账单身份字段不完整', 42201);
+            }
+            if (!preg_match('/^[0-9a-f]{64}$/D', $payloadHash) || !preg_match('/^[0-9a-f]{32}$/D', $nonce)) {
+                throw new \InvalidArgumentException('payload_hash 或 nonce 格式无效', 42201);
+            }
+            if (!in_array($purpose, ['bill-notice', 'bill-pull'], true)
+                || !in_array($settleWay, ['notice', 'pull'], true)
+                || ($purpose === 'bill-notice' && $settleWay !== 'notice')
+                || ($purpose === 'bill-pull' && $settleWay !== 'pull')) {
+                throw new \InvalidArgumentException('结算用途与方式不一致', 42201);
+            }
+            $costMicros = PostpaidMoney::parseMicros($upstreamCost);
+            $ratioScaled = PostpaidMoney::parseRatio($markupRatio);
+            $chargeMicros = PostpaidMoney::parseMicros($chargeAmount);
+            $deductScaled = PostpaidMoney::parseDeduct($deductAmount);
+            if ($chargeMicros !== PostpaidMoney::chargeMicros($costMicros, $ratioScaled)
+                || $deductScaled !== PostpaidMoney::deduct1e4($chargeMicros)) {
+                throw new \InvalidArgumentException('成本、倍数、应收或实扣金额关系不一致', 42201);
+            }
+        } catch (\InvalidArgumentException $e) {
+            return self::failure($base, $e->getMessage(), true, (int) $e->getCode());
+        }
+
+        // ThinkPHP 5.1 的 startTrans() 返回 void；启动异常由连接层抛出，不能把返回值当布尔门。
+        Db::startTrans();
+
+        try {
+            // 1. nonce 必须与资金操作同事务；重复 nonce 是协议重放，不是账单幂等命中。
+            try {
+                Db::name('getapi_postpaid_nonce')->insert([
+                    'nonce' => $nonce, 'purpose' => $purpose,
+                    'platform_uid' => $platformUid, 'created_at' => time(),
+                ]);
+            } catch (\Throwable $e) {
+                if (self::isDuplicateKey($e)) {
+                    throw new \InvalidArgumentException('nonce 已使用，拒绝重放', 40901);
+                }
+                throw $e;
+            }
+
+            // 2. 锁定调用前意图；不得回退到 getapi_log 或报文 uid 推断扣费主体。
+            $intent = Db::name('getapi_postpaid_intent')
+                ->where('request_id', $trackingId)
+                ->where('jk_mark', $jkMark)
+                ->lock(true)->find();
+            if (!$intent) {
+                throw new \InvalidArgumentException('找不到匹配的后付费调用意图', 40401);
+            }
+            if ($productId > 0 && (int) $intent['product_id'] !== $productId) {
+                throw new \InvalidArgumentException('产品标识与 intent 快照不一致', 40901);
+            }
+            if ((string) $intent['price_mode'] !== 'per_upstream_cost') {
+                throw new \InvalidArgumentException('intent 计费模式不一致', 40901);
+            }
+            $intentStatus = (string) $intent['status'];
+            $intentTask = (string) $intent['upstream_task_id'];
+            // intent 的任务号来自网关提交响应（本站内部 task_id）；账单任务号来自供应商，
+            // 部分同步包装接口还天然为空。二者不是同一命名空间，不能做相等校验；
+            // 结算身份由 request_id + jk_mark + product_id + platform_uid 唯一锁定。
+            $recoveredTask = $intentTask !== '' ? $intentTask : $upstreamTask;
+            if (in_array($intentStatus, ['created', 'upstream_started', 'failed'], true)) {
+                // 有效账单证明上游调用已经发生；崩溃或失败残留在行锁内恢复为 unknown。
+                $changed = Db::name('getapi_postpaid_intent')->where('intent_no', (string) $intent['intent_no'])
+                    ->where('status', 'IN', ['created', 'upstream_started', 'failed'])
+                    ->update([
+                        'status' => 'unknown', 'upstream_task_id' => $recoveredTask,
+                        'last_error' => 'billed upstream recovered from unfinished intent', 'updated_at' => time(),
+                    ]);
+                if ($changed !== 1) {
+                    throw new \RuntimeException('intent unknown 状态转换失败', 50001);
+                }
+                $intentStatus = 'unknown';
+            } elseif (!in_array($intentStatus, ['upstream_finished', 'unknown', 'settled'], true)) {
+                throw new \InvalidArgumentException('intent 状态不允许直接结算', 40901);
+            }
+
+            $uid = (int) $intent['uid'];
+            $intentNo = (string) $intent['intent_no'];
+            $base['uid'] = $uid;
+            $logId = $logId > 0 ? $logId : (int) $intent['call_log_id'];
+            if ($uid <= 0) {
+                throw new \InvalidArgumentException('intent 本地用户无效', 40901);
+            }
+            // 预扣真源在 intent（行锁内读）；交付失败/安全网已退的行此处为 0，按全额结算
+            $prepayStr = (string) ($intent['prepay_point'] ?? '0.0000');
+            $prepayScaled = PostpaidMoney::parseDeduct($prepayStr);
+            $deltaScaled = $deductScaled - $prepayScaled;
+            // v2 通知/拉取 ctx 不带产品名，按 intent.product_id 反查兜底，保证冲正流水文案完整（仅展示，不影响账务）。
+            if ($productName === '') {
+                $productName = (string) Db::name('getapi_product')->where('id', (int) $intent['product_id'])->value('name');
+            }
+
+            // 3. 锁定或创建账单，并逐字段拒绝同 bill_no 下的身份/金额冲突。
+            $bill = Db::name('getapi_postpaid_bill')->where('bill_no', $billNo)->lock(true)->find();
+            if (!$bill) {
+                Db::name('getapi_postpaid_bill')->strict(false)->insert([
+                    'bill_no' => $billNo, 'jk_mark' => $jkMark, 'uid' => $uid,
+                    'platform_uid' => $platformUid, 'cx_code' => mb_substr($cxCode, 0, 64),
+                    'tracking_id' => $trackingId, 'intent_no' => $intentNo,
+                    'usage_text' => mb_substr($usageText, 0, 255),
+                    'billing_items' => $billingItems ? json_encode($billingItems, JSON_UNESCAPED_UNICODE) : null,
+                    'usage_json' => $usageJson ? json_encode($usageJson, JSON_UNESCAPED_UNICODE) : null,
+                    'upstream_cost' => $upstreamCost, 'markup_ratio' => $markupRatio,
+                    'charge_amount' => $chargeAmount, 'deduct_amount' => $deductAmount,
+                    'payload_hash' => $payloadHash, 'protocol_version' => 2,
+                    'settle_status' => 'unsettled', 'settle_way' => $settleWay,
+                    'spend_order_no' => '', 'created_at' => date('Y-m-d H:i:s'),
+                ]);
+                $bill = Db::name('getapi_postpaid_bill')->where('bill_no', $billNo)->lock(true)->find();
+            }
+            if (!$bill) {
+                throw new \RuntimeException('账单写入后读取失败', 50001);
+            }
+            self::assertBillIdentity($bill, $base + [
+                'jk_mark' => $jkMark, 'platform_uid' => $platformUid, 'tracking_id' => $trackingId,
+                'intent_no' => $intentNo, 'upstream_cost' => $upstreamCost, 'markup_ratio' => $markupRatio,
+                'payload_hash' => $payloadHash,
+            ]);
+
+            if ((string) $bill['settle_status'] === self::ST_SETTLED) {
+                if ((string) $intent['status'] !== 'settled' || (string) $intent['bill_no'] !== $billNo) {
+                    throw new \RuntimeException('账单与 intent 结算状态不一致', 50001);
+                }
+                $base['order_no'] = (string) $bill['spend_order_no'];
+                Db::commit();
+                return $base + ['status' => self::ST_DUPLICATED, 'msg' => 'already settled'];
+            }
+            if ((string) $intent['status'] === 'settled') {
+                throw new \RuntimeException('intent 已结算但账单未结算', 50001);
+            }
+            if (!in_array($intentStatus, ['upstream_finished', 'unknown'], true)) {
+                throw new \InvalidArgumentException('intent 尚未完成上游调用，禁止结算', 40901);
+            }
+
+            // 4. 条件抢占账单；影响 0 行一律回滚，不能继续扣点。
+            $orderNo = BillingService::makeOrderNo('PB');
             $claimed = Db::name('getapi_postpaid_bill')
                 ->where('bill_no', $billNo)
-                ->where('settle_status', '<>', self::ST_SETTLED)
+                ->where('settle_status', 'IN', ['unsettled', 'failed'])
                 ->update([
-                    'settle_status'  => self::ST_SETTLED,
-                    'settled_at'     => date('Y-m-d H:i:s'),
-                    'spend_order_no' => $orderNo,
-                    'charge_amount'  => $chargeAmount,
+                    'settle_status' => self::ST_SETTLED, 'settled_at' => date('Y-m-d H:i:s'),
+                    'spend_order_no' => ($deductScaled > 0 || $prepayScaled > 0) ? $orderNo : '',
                 ]);
-            if (!$claimed) {
-                Db::commit();
-                Log::info('postpaid/settle: [duplicated] 并发重复通知，已由其他请求结算, bill_no=' . $billNo);
-                return $base + ['status' => self::ST_DUPLICATED, 'msg' => 'already settled (concurrent)'];
+            if ($claimed !== 1) {
+                throw new \RuntimeException('账单结算条件更新失败', 50001);
+            }
+            $base['order_no'] = ($deductScaled > 0 || $prepayScaled > 0) ? $orderNo : '';
+
+            // 5. 锁定并校验会员；按 delta 冲正（多退少补），补扣余额不足按既有契约透支为负。
+            $member = Db::name('member')->where('id', $uid)->lock(true)->find();
+            if (!$member) {
+                throw new \InvalidArgumentException('扣费会员不存在', 40402);
+            }
+            if ((int) ($member['status'] ?? 0) !== 1) {
+                throw new \InvalidArgumentException('扣费会员已禁用', 40302);
+            }
+            if ($deltaScaled !== 0) {
+                $oldPoint = PostpaidMoney::parsePoint((string) $member['point']);
+                $newPoint = $oldPoint - $deltaScaled;
+                $updated = Db::name('member')->where('id', $uid)->where('point', (string) $member['point'])
+                    ->update(['point' => PostpaidMoney::formatPoint($newPoint)]);
+                if ($updated !== 1) {
+                    throw new \RuntimeException('会员点数条件更新失败', 50001);
+                }
+                if ($deltaScaled > 0) {
+                    // 补扣：实际 > 预扣（含无预扣的历史/已退行全额扣），支出流水记 delta
+                    $deltaAmount = PostpaidMoney::formatDeduct($deltaScaled);
+                    $arrears = $newPoint < 0 ? -$newPoint : 0;
+                    $remark = $arrears > 0
+                        ? sprintf('（点数不足，应付 %s 元，已透支，扣后余额 %s 元，尚欠 %s 元）',
+                            $deltaAmount, PostpaidMoney::formatPoint($newPoint), PostpaidMoney::formatPoint($arrears))
+                        : '';
+                    if ($settleNote !== '') {
+                        $remark = $remark === '' ? $settleNote : $remark . ' ' . $settleNote;
+                    }
+                    $msgOverride = $prepayScaled > 0
+                        ? '补扣：调用 ' . $productName . '，接口标识：' . $jkMark
+                            . '，实际消费 ' . $deductAmount . ' 元，已预扣 ' . $prepayStr . ' 元，补扣 ' . $deltaAmount . ' 元'
+                        : null;
+                    self::writeSpendLog($uid, $deltaAmount, $productName, $jkMark, $orderNo, $settleWay, $remark, $msgOverride);
+                    self::auditBalance($uid, $billNo, $newPoint);
+                } else {
+                    // 返还：实际 < 预扣（含零成本全额退），收入流水记 |delta|，usernote 带原因
+                    $refundAmount = PostpaidMoney::formatDeduct(-$deltaScaled);
+                    $reason = $deductScaled > 0
+                        ? '返还：调用 ' . $productName . '，接口标识：' . $jkMark
+                            . '，实际消费 ' . $deductAmount . ' 元，已预扣 ' . $prepayStr . ' 元，多退 ' . $refundAmount . ' 元'
+                        : '返还：调用 ' . $productName . '，接口标识：' . $jkMark
+                            . '，上游零成本，全额退还预扣 ' . $prepayStr . ' 元';
+                    BillingService::writeIncomeRecord($uid, $refundAmount, $orderNo, $reason);
+                }
             }
 
-            // 行锁读取点数，全额扣费；余额不足则透支为负（欠费体现为 member.point 负余额，可追缴）
-            $member   = Db::name('member')->where('id', $uid)->lock(true)->find();
-            $point    = $member ? (float) $member['point'] : 0.0;
-            $newPoint = round($point - $chargeAmount, 4);
-            $arrears  = $newPoint < 0 ? round(-$newPoint, 4) : 0.0;
-
-            Db::name('member')->where('id', $uid)->update(['point' => $newPoint]);
-
-            if ($arrears > 0) {
-                Log::warning('postpaid/settle: [arrears] 点数不足已透支, uid=' . $uid . ', bill_no=' . $billNo
-                    . ', 应付=' . $chargeAmount . ', 扣后余额=' . $newPoint . ', 欠费=' . $arrears);
-            }
-            if ($minPoint > 0 && $newPoint < $minPoint) {
-                Log::warning('postpaid/settle: [below-min] 扣费后点数低于后付费门槛, uid=' . $uid
-                    . ', 余额=' . $newPoint . ', 门槛=' . $minPoint . ', bill_no=' . $billNo);
-            }
-
-            // 消费流水（全额入账，欠费在备注标注）
-            $remark = $arrears > 0
-                ? sprintf('（点数不足，应付 %s 元，已透支，扣后余额 %s 元，尚欠 %s 元）', $chargeAmount, $newPoint, $arrears)
-                : '';
-            if ($settleNote !== '') {
-                $remark = $remark === '' ? $settleNote : $remark . ' ' . $settleNote;
-            }
-            self::writeSpendLog($uid, $chargeAmount, $productName, $jkMark, $orderNo, $settleWay, $remark);
-
-            // 同步调用流水（best-effort，供账单明细页展示；抢不到锁说明已被处理）
-            // usage_text 为空（如 cron 主动查询路径不带用量文案）时不覆写已有 upstream_dosage
+            // 6. 日志是展示附属数据，但一旦 intent 绑定了 log_id，更新 0 行必须回滚。
             if ($logId > 0) {
                 $logUpdate = [
-                    'upstream_cost' => $upstreamCost,
-                    'point_status'  => 1,
-                    'point_cost'    => $chargeAmount,
+                    'upstream_cost' => $upstreamCost, 'point_status' => 1, 'point_cost' => $deductAmount,
                 ];
                 if ($usageText !== '') {
                     $logUpdate['upstream_dosage'] = $usageText;
                 }
-                Db::name('getapi_log')->where('id', $logId)->where('point_status', 0)->update($logUpdate);
+                $updated = Db::name('getapi_log')->where('id', $logId)->where('uid', $uid)
+                    ->where('point_status', 0)->update($logUpdate);
+                if ($updated !== 1) {
+                    throw new \RuntimeException('调用日志结算条件更新失败', 50001);
+                }
+            }
+
+            // 7. intent 终态最后写入；CAS 失败同样回滚全部资金与 nonce。
+            $updated = Db::name('getapi_postpaid_intent')->where('intent_no', $intentNo)
+                ->where('status', 'IN', ['upstream_finished', 'unknown'])
+                ->update([
+                    'status' => 'settled', 'bill_no' => $billNo, 'upstream_task_id' => $recoveredTask,
+                    'last_error' => '', 'updated_at' => time(),
+                ]);
+            if ($updated !== 1) {
+                throw new \RuntimeException('intent 结算条件更新失败', 50001);
             }
 
             Db::commit();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
-            // 结算失败留痕，主动查询（cron）可捞起 failed 账单重试
-            Db::name('getapi_postpaid_bill')->where('bill_no', $billNo)
-                ->where('settle_status', '<>', self::ST_SETTLED)
-                ->update(['settle_status' => 'failed']);
-            Log::error('postpaid/settle: 扣费异常已回滚, bill_no=' . $billNo . ', tracking_id=' . $trackingId
-                . ', error=' . $e->getMessage());
-            return $base + ['status' => self::ST_FAILED, 'msg' => 'billing failed: ' . $e->getMessage()];
+            $reject = $e instanceof \InvalidArgumentException;
+            $code = $reject ? (int) $e->getCode() : 50001;
+            Log::error('postpaid/settle: 强事务结算已回滚, bill_no=' . $billNo
+                . ', tracking_id=' . $trackingId . ', error=' . $e->getMessage());
+            return self::failure($base, $e->getMessage(), $reject, $code);
         }
 
-        Log::info('postpaid/settle: billing success, bill_no=' . $billNo . ', uid=' . $uid
+        Log::info('postpaid/settle: billing success, bill_no=' . $billNo . ', uid=' . $base['uid']
             . ', upstream_cost=' . $upstreamCost . ', markup=' . $markupRatio
-            . ', charged=' . $chargeAmount . ', way=' . $settleWay);
-
-        return $base + ['status' => self::ST_SETTLED, 'msg' => 'ok', 'order_no' => $orderNo];
+            . ', charged=' . $deductAmount . ', way=' . $settleWay);
+        return $base + ['status' => self::ST_SETTLED, 'msg' => $deductScaled > 0 ? 'ok' : 'zero cost'];
     }
 
-    /**
-     * 查找本次通知/账单对应的本站调用流水（通知路径与主动查询路径共用）
-     *
-     * 匹配优先级：
-     *   1. request_id = tracking_id 且 product_id 匹配（最可靠、有索引）
-     *   2. upstream_request_id = 上游任务号 且 product_id 匹配（仅部分接口回传）
-     *   3. request_id = tracking_id（去掉 product_id）—— 兜住产品被重建导致 product_id 漂移
-     *
-     * @param int    $productId          产品ID（0 表示不带 product_id 约束）
-     * @param string $trackingId         本站 request_id
-     * @param string $upstreamTrackingId 上游任务号（可空）
-     * @return array|null
-     */
-    public static function findCallLog($productId, $trackingId, $upstreamTrackingId = '')
-    {
-        if ($trackingId === '') {
-            return null;
-        }
-        if ($productId > 0) {
-            $log = Db::name('getapi_log')->where('request_id', $trackingId)
-                ->where('product_id', $productId)->find();
-            if ($log) {
-                return $log;
-            }
-            if ($upstreamTrackingId !== '') {
-                $log = Db::name('getapi_log')->where('upstream_request_id', $upstreamTrackingId)
-                    ->where('product_id', $productId)->find();
-                if ($log) {
-                    return $log;
-                }
-            }
-        }
-        // 兜底：request_id 是 32 位随机 hex，全站唯一，去掉 product_id 再找一次
-        $log = Db::name('getapi_log')->where('request_id', $trackingId)->find();
-        if ($log && $productId > 0 && (int) $log['product_id'] !== $productId) {
-            Log::warning('postpaid/settle: product_id 漂移, tracking_id=' . $trackingId
-                . ', 期望=' . $productId . ', 实际=' . $log['product_id'] . ' —— 请核对产品是否被重建');
-        }
-        return $log;
-    }
-
-    /**
-     * 写入消费记录（在 settle 的事务内调用）
-     *
-     * 【不再在本方法内 try/catch】旧写法把 insert 异常吞成一行 error 日志，事务照样 commit，
-     * 结果是「点数已扣、账单已标 settled、消费流水缺失」——三本账对不上且无法回溯。
-     * 现在让异常冒到 settle() 的事务 catch：整体回滚 + 账单置 failed + 返回失败，
-     * 对端按退避重投、cron 主动查询也能捞起 failed 账单重试（bill_no 幂等，重试安全）。
-     * 宁可少扣可重试，不可扣了无账。
-     *
-     * @param int    $uid         用户ID
-     * @param float  $money       实际扣费金额（元）
-     * @param string $productName 产品名
-     * @param string $jkMark      接口标识
-     * @param string $orderNo     订单号（PB 前缀）
-     * @param string $settleWay   notice / pull
-     * @param string $remark      追加备注（如欠费说明）
-     */
-    protected static function writeSpendLog($uid, $money, $productName, $jkMark, $orderNo, $settleWay, $remark = '')
+    /** 消费流水必须与账单/扣点同事务，insert 失败不得吞掉。$msgOverride 承载预扣冲正「补扣」文案。 */
+    protected static function writeSpendLog($uid, $money, $productName, $jkMark, $orderNo, $settleWay, $remark = '', $msgOverride = null)
     {
         $wayText = $settleWay === 'pull' ? '主动查询补扣' : '异步回调';
-        // IP：通知路径有真实请求 IP；cron CLI 主动查询路径无请求上下文，降级为空串
         $ip = '';
         try {
             $ip = request()->ip();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $ip = '';
         }
-        $msg = '调用：' . $productName . '，接口标识：' . $jkMark
-            . ' 产生的扣费（' . $wayText . '）' . $remark;
-        $entry = [
-            'creat_at'   => $orderNo,
-            'orderid_id' => $orderNo,
-            'uid'        => $uid,
-            'money'      => $money,
-            'type'       => 2,
-            // pay_spend.msg 为 varchar(255)，超长会被 MySQL 非严格模式静默截断，这里显式裁剪
-            'msg'        => mb_substr($msg, 0, 255),
-            'event'      => 'getapi/PostpaidSettle/settle',
-            'addtime'    => time(),
-            'ip'         => $ip,
+        $msg = $msgOverride !== null
+            ? $msgOverride . '（' . $wayText . '）' . $remark
+            : '调用：' . $productName . '，接口标识：' . $jkMark
+                . ' 产生的扣费（' . $wayText . '）' . $remark;
+        Db::name('pay_spend')->strict(false)->insert([
+            'creat_at' => $orderNo, 'orderid_id' => $orderNo, 'uid' => $uid,
+            'money' => $money, 'type' => 2, 'msg' => mb_substr($msg, 0, 255),
+            'event' => 'getapi/PostpaidSettle/settle', 'addtime' => time(), 'ip' => $ip,
+        ]);
+    }
+
+    private static function assertBillIdentity(array $bill, array $ctx)
+    {
+        $expected = [
+            'jk_mark' => $ctx['jk_mark'], 'uid' => $ctx['uid'], 'platform_uid' => $ctx['platform_uid'],
+            'tracking_id' => $ctx['tracking_id'], 'intent_no' => $ctx['intent_no'],
+            'upstream_cost' => $ctx['upstream_cost'], 'markup_ratio' => $ctx['markup_ratio'],
+            'charge_amount' => $ctx['charge_amount'], 'deduct_amount' => $ctx['deduct_amount'],
+            'payload_hash' => $ctx['payload_hash'], 'protocol_version' => 2,
         ];
-        Db::name('pay_spend')->strict(false)->insert($entry);
+        foreach ($expected as $field => $value) {
+            if ((string) ($bill[$field] ?? '') !== (string) $value) {
+                throw new \InvalidArgumentException('账单字段冲突：' . $field, 40901);
+            }
+        }
+    }
+
+    private static function auditBalance($uid, $billNo, $newPoint)
+    {
+        if ($newPoint < 0) {
+            Log::warning('postpaid/settle: [arrears] 点数不足已透支, uid=' . $uid
+                . ', bill_no=' . $billNo . ', 扣后余额=' . PostpaidMoney::formatPoint($newPoint));
+        }
+        // 旧 postpaid_min_point 审计已废弃：准入门槛改由转发前原子预扣（prepay_point）承担
+    }
+
+    private static function fixedField(array $ctx, $key, $places, $parser, $formatter)
+    {
+        $value = $ctx[$key] ?? '';
+        if (!is_string($value) || strlen($value) > 32) {
+            throw new \InvalidArgumentException($key . ' 必须是定点字符串', 42201);
+        }
+        $parsed = PostpaidMoney::$parser($value);
+        if (PostpaidMoney::$formatter($parsed) !== $value) {
+            throw new \InvalidArgumentException($key . ' 必须固定 ' . $places . ' 位', 42201);
+        }
+        return $value;
+    }
+
+    private static function textField(array $ctx, $key, $maximum)
+    {
+        $value = isset($ctx[$key]) && is_scalar($ctx[$key]) ? trim((string) $ctx[$key]) : '';
+        if (strlen($value) > $maximum) {
+            throw new \InvalidArgumentException($key . ' 超长', 42201);
+        }
+        return $value;
+    }
+
+    private static function failure(array $base, $message, $reject, $code)
+    {
+        $base['reject'] = $reject;
+        $base['error_code'] = $code;
+        return $base + ['status' => self::ST_FAILED, 'msg' => $message];
+    }
+
+    private static function isDuplicateKey(\Throwable $e)
+    {
+        return (int) $e->getCode() === 23000 || strpos($e->getMessage(), 'Duplicate entry') !== false;
     }
 }

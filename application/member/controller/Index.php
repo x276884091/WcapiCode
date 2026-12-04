@@ -140,7 +140,6 @@ class Index extends MemberBase {
             $account    = $this->request->param('account');
             $password   = $this->request->param('password');
             $verify     = $this->request->param('verify');
-            $cookieTime = $this->request->param('cookieTime', 0);
             $token      = $this->request->param('__token__');
 
             // === IP 封禁检查 ===
@@ -190,7 +189,8 @@ class Index extends MemberBase {
             if (true !== $result) {
                 $this->error($result, null, ['token' => $this->request->token()]);
             }
-            $userInfo = $this->auth->loginLocal($account, $password, $cookieTime ? 86400 * 180 : 86400);
+            // 登录页已去掉「记住密码」选项：统一按长期登录处理（Token 默认 keeptime，约 300 天）
+            $userInfo = $this->auth->loginLocal($account, $password);
             if ($userInfo) {
                 // 登录成功：清除失败计数
                 Cache::rm($failCacheKey);
@@ -273,10 +273,17 @@ class Index extends MemberBase {
 				$sj_uid = 1;
 			}
             $extend['nickname'] = isset($data['nickname']) ? $data['nickname'] : "";
-            //验证码
-            if ($this->memberConfig['zcyzm']=='1' &&!captcha_check($data['verify'])) {
-                $this->error('验证码输入错误！');
-                return false;
+            //人机验证与邮箱验证码分开提示，避免用户误判为邮箱验证码错误
+            if ($this->memberConfig['zcyzm']=='1') {
+                $verify = $this->request->post('verify/s', '');
+                if ($verify === '') {
+                    $this->error('请先完成滑动验证！');
+                    return false;
+                }
+                if (!captcha_check($verify)) {
+                    $this->error('滑动验证已过期，请重新验证！');
+                    return false;
+                }
             }
             $rule = [
                 'nickname|昵称'  => 'chsDash|length:3,20',
@@ -288,7 +295,7 @@ class Index extends MemberBase {
                 $rule['password|密码'] = "require|length:3,20|confirm";
             }
             if ($this->memberConfig['register_email_verify']) {
-                $rule['captcha_email|邮箱验证码'] = "require";
+                $rule['captcha_email|邮箱验证码'] = "require|number|length:4";
             }
             $result = $this->validate($data, $rule);
             if (true !== $result) {
@@ -297,7 +304,7 @@ class Index extends MemberBase {
             if ($this->memberConfig['register_email_verify']) {
                 $result = Ems::check($data['email'], $data['captcha_email'], 'register');
                 if (!$result) {
-                    $this->error('邮箱验证码错误！');
+                    $this->error('邮箱验证码错误或已过期，请重新获取！');
                 }
                 $extend['ischeck_email'] = 1;
             }
@@ -818,7 +825,7 @@ class Index extends MemberBase {
             }
             $result = Ems::check($email, $captcha, 'resetpwd');
             if (!$result) {
-                $this->error('验证码错误！');
+                $this->error('邮箱验证码错误或已过期，请重新获取！');
             }
 			
 			// 修改密码

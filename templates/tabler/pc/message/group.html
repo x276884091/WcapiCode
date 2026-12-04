@@ -1,0 +1,58 @@
+{include file="../member/header" /}
+<table class="d-none" id="dataTable" data-tabs="dataTable"></table>
+<script type="text/html" id="barTool">
+    {literal}{{if d.url}}{/literal}
+        <a href="javascript:;" data-table-event="viewDetail" data-id="{{ d.id }}" data-url="{{ d.url }}" class="btn btn-primary btn-sm btn-outline-primary">查看详情</a>
+    {literal}{{else}}{/literal}
+        <span class="text-muted">--</span>
+    {literal}{{/if}}{/literal}
+</script>
+
+<script type="text/html" id="subject">
+	{literal}{{if d.isread}}{/literal}
+		<a href='{:url("read_group")}?id={{ d.id }}' lay-data="{title:'查看系统消息'}" class="btn btn-primary btn-sm ratio ratio-16x9">{{ d.subject }}</a>
+	{literal}{{else}}{/literal}
+		<a href='{:url("read_group")}?id={{ d.id }}' lay-data="{title:'查看系统消息'}" class="btn btn-outline-primary btn-sm ratio ratio-16x9">{{ d.subject }}</a>
+	{literal}{{/if}}{/literal}
+</script>
+
+<script>
+
+var table = Theme.table;
+
+    var table = Theme.table,
+        $ = window.jQuery,
+        form = Theme.form;
+    table.render({
+        elem: '#dataTable',
+        title: '群发消息',
+        toolbar: ['refresh'],
+        url: '{:url("group")}',
+        cols: [
+            [
+                //{ type: 'checkbox', fixed: 'left' },
+                { field: 'subject', title: '标题',templet: '#subject'},
+				{ field: 'create_time', width: 180,  title: '发送时间' },
+                { field: 'isread', width: 80,align:'center', title: '状态',templet: '<div>{literal}{{if d.isread}}{/literal} <button class="btn btn-status-muted btn-sm">已读</button> {literal}{{else}}{/literal} <button class="btn btn-status-info btn-sm">未读</button> {literal}{{/if}}{/literal} </div>' },
+                { fixed: 'right', width: 110, title: '操作，点击查看详情', templet: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+
+    // 【查看详情】按钮事件：标记已读后跳转到详情URL
+    Theme.table.on('dataTable', 'tool', function(obj){
+        if(obj.event === 'viewDetail'){
+            var id = obj.data.id;
+            var url = obj.data.url;
+            if(!url){ return; }
+            $.post('{:url("mark_read")}', {id: id}, function(){
+                window.open(url, '_blank');
+                // 刷新列表以同步已读状态
+                table.reload('dataTable');
+            });
+        }
+    });
+
+</script>
+{include file="../member/footer" /}

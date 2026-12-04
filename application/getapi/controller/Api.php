@@ -15,7 +15,6 @@ use app\common\controller\Homebase;
 use app\getapi\model\GetapiAppProduct;
 use app\getapi\model\GetapiProduct;
 use app\getapi\model\GetapiProductGroup;
-use app\getapi\model\GetapiSetting;
 use app\getapi\service\DocService;
 use app\getapi\service\GatewayService;
 use app\member\service\User;
@@ -52,12 +51,10 @@ class Api extends Homebase
                 return empty($r['hidden']);
             }));
         }
-        // 异步响应字段（taskresult 返回）：由 PythonCode 同步整体搬运 api_field 带入，口径与 params/returns 对齐按 hidden 过滤
-        if (isset($doc['async_returns']) && is_array($doc['async_returns'])) {
-            $doc['async_returns'] = array_values(array_filter($doc['async_returns'], function ($a) {
-                return empty($a['hidden']);
-            }));
-        }
+
+        // 任务类判定（2026-11-19 异步响应改造）：notice_api=1 即任务类，
+        // 提交响应固定 3 字段，returns 声明的是 taskresult 信封中 returns_data 的业务字段
+        $isAsync = (int) ($product['notice_api'] ?? 0) === 1;
 
         // 价格显示：按计费模式格式化（4位小数去尾零）
         $priceMode = isset($product['price_mode']) ? $product['price_mode'] : 'per_call';
@@ -84,8 +81,8 @@ class Api extends Homebase
             $priceRules = [];
         }
 
-        // 后付费最低点数门槛：仅 per_upstream_cost 生效，口径与 GatewayService 准入校验一致（0=仅要求点数>0）。
-        $minPoint = (float) GetapiSetting::get('postpaid_min_point', 0);
+        // 按量付费预付点数：接口级配置 yzn_getapi_product.prepay_point，口径与 GatewayService 转发前原子预扣一致（0=未配置，该接口禁调，前台不展示预扣提示）。
+        $prepayPoint = (float) ($product['prepay_point'] ?? 0);
 
         // FAQ 问答对：faq_json 存 JSON 字符串（问题 q / 回答 a 的对象数组），解码口径与 CMS 文章详情页保持一致；
         // 解析失败或为空时给空数组，模板据此整块不渲染。
@@ -144,45 +141,13 @@ class Api extends Homebase
         }
         $reqJson = json_encode($reqObj, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
-        // 生成 JSON 响应示例（MINOR-1: 使用 json_encode 防止特殊字符破坏 JSON）
-        $returns = isset($doc['returns']) ? $doc['returns'] : [];
-        $dataObj = [];
-        foreach ($returns as $r) {
-            $name = isset($r['name']) ? $r['name'] : '';
-            $desc = isset($r['desc']) ? $r['desc'] : '';
-            if ($name !== '') {
-                $dataObj[$name] = $desc;
-            }
-        }
-        $successObj = [
-            'code' => 0,
-            'desc' => '成功',
-            'data' => (object) $dataObj,
-            'request_id' => 'abc123...',
-        ];
-        $successJson = json_encode($successObj, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        // 生成 JSON 响应示例：调用成功统一为固定骨架（data 内字段已在上方表格列出，
+        // 示例不再展开，避免与表格重复；同步/异步提交/taskresult 三处同口径，2026-11-19）
+        $successJson = "{\n  \"code\": 0,\n  \"desc\": \"success\",\n  \"data\": { ... },\n  \"request_id\": \"abc123...\"\n}";
 
-        // taskresult 响应示例：仅在接口配有异步响应字段时生成（数据由 PythonCode 同步带入）
-        $asyncExampleJson = '';
-        if (!empty($doc['async_returns'])) {
-            $asyncObj = [
-                'code' => 0,
-                'desc' => 'success',
-                'data' => [
-                    'task_id'        => '任务ID',
-                    'serialnumber'   => '调用方传入的流水号',
-                    'jk_mark'        => $product['jk_mark'],
-                    'output_status'  => 'finish',
-                    'output_content' => '文本结果（无则空）',
-                    'output_dourl'   => '产物下载地址（无则空）',
-                    'output_info'    => (object) [],
-                    'output_msg'     => '任务完成提示',
-                    'output_time'    => 12,
-                ],
-                'request_id' => 'abc123...',
-            ];
-            $asyncExampleJson = json_encode($asyncObj, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-        }
+        // taskresult 响应示例：任务类接口（notice_api=1）同样用固定骨架，
+        // 信封 9 字段与 returns_data 业务字段已在「业务响应字段-异步」表格列出
+        $asyncExampleJson = $isAsync ? $successJson : '';
 
         // 登录态附加信息：本接口订阅状态（uid 维度）、收藏状态
         $isSubscribed  = 0;
@@ -257,9 +222,10 @@ class Api extends Homebase
             'reqJson'          => $reqJson,
             'successJson'      => $successJson,
             'asyncExampleJson' => $asyncExampleJson,
+            'isAsync'          => $isAsync,
             'priceYuan'        => $priceYuan,
             'priceRules'       => $priceRules,
-            'minPoint'         => $minPoint,
+            'prepayPoint'      => $prepayPoint,
             'faq_list'         => $faqList,
             'tag_list'         => $tagList,
             'groupProducts'    => $groupProducts,
@@ -362,66 +328,18 @@ class Api extends Homebase
             unset($bizParams[$k]);
         }
 
-        // URL 自动转 base64（在线测试便利层）
-        // 场景：用户在文档示例/测试页把 image 字段填成 http(s) 图片地址，
-        // 但上游插件（身份证OCR等）要求传 base64 编码。代理层透明转换：
-        //   检测到值以 http:// 或 https:// 开头 → SSRF 安全检查 → 下载内容 → 替换为 base64
-        //   下载失败 → 直接返回 40002 避免把 URL 误当作 base64 解码
-        // 例外：参数名以 "url" 结尾的不转换（该参数本身就是给上游透传 URL 的，如 url、file_url）
-        foreach ($bizParams as $key => $value) {
-            if (!is_string($value) || $value === '' || preg_match('#url$#i', $key)) {
-                continue;
-            }
-            if (preg_match('#^https?://#i', $value)) {
-                // SEC-1: SSRF 防护 — DNS 解析检查目标 IP 是否为内网地址
-                $parsed = parse_url($value);
-                $targetHost = isset($parsed['host']) ? $parsed['host'] : '';
-                if ($targetHost === '') {
-                    return $json(40002, "参数 {$key} 的 URL 无法解析主机名");
-                }
-                $resolvedIp = gethostbyname($targetHost);
-                if ($resolvedIp !== $targetHost && self::isPrivateIp($resolvedIp)) {
-                    return $json(40002, "参数 {$key} 不允许访问内网地址");
-                }
-
-                $ch = curl_init();
-                curl_setopt_array($ch, [
-                    CURLOPT_URL            => $value,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_FOLLOWLOCATION => false,  // SEC-1: 禁止重定向防止 SSRF 绕过
-                    CURLOPT_TIMEOUT        => 30,
-                    CURLOPT_SSL_VERIFYPEER => false,
-                    CURLOPT_SSL_VERIFYHOST => false,
-                    CURLOPT_USERAGENT      => 'WcApiOnlineTest/1.0',
-                ]);
-                $body   = curl_exec($ch);
-                $errno  = curl_errno($ch);
-                $err    = curl_error($ch);
-                $http   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                curl_close($ch);
-                if ($errno || $http !== 200 || $body === false || $body === '') {
-                    $reason = $errno ? "curl: $err" : "HTTP $http";
-                    return $json(40002, "参数 {$key} 为图片 URL，但下载失败：{$reason}，请改用图片 base64 编码");
-                }
-                $bizParams[$key] = base64_encode($body);
-            }
-        }
+        // 【2026-11-27 移除 URL→裸base64 自动转换层】
+        // 旧便利层把非 *url 参数里的 http(s) 值下载后替换为「无前缀裸 base64」，
+        // 但 PythonCode 统一文件契约（resolve_file_param）只认三形态：
+        //   公网URL / data URI base64（data: 开头）/ file_id（fileid_ 开头）
+        // 裸 base64 不在其列 → pdfcompare 等所有文件类接口在线测试填 URL 一律 40002
+        // 「file 参数格式无法识别」（事故 request_id=5d1731fa85b58be6098b15a75081a412）。
+        // 现一律原样透传：Py 侧自己下载 URL（带 SSRF 防护），在线测试与真实 API
+        // 走完全相同的参数契约；faceidcompare 等旧接口 Py 侧也原生支持 URL 分支。
 
         // 在线测试走受信通道：已登录校验在上游完成，跳过凭证鉴权与IP白名单
         // （IP白名单用于限制开发者服务器调用，不应拦截网站自身的在线测试）
         $result = GatewayService::handleTrusted($uid, $jkMark, $bizParams, 'test');
         return json($result);
-    }
-
-    /**
-     * 检查 IP 是否属于内网/保留地址段
-     * SEC-1: 防止 SSRF 攻击探测内网
-     */
-    protected static function isPrivateIp($ip)
-    {
-        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
-            return true; // 无法解析的 IP 视为不安全
-        }
-        return !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
     }
 }

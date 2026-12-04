@@ -262,32 +262,3 @@ INSERT INTO `yzn_page` VALUES (2, '关于我们', '', '', '<p>&nbsp; &nbsp; xxx�
 INSERT INTO `yzn_page` VALUES (3, '企业文化', '', '', '<p>【愿景】</p><ul class=\" list-paddingleft-2\" style=\"list-style-type: disc;\"><li><p>不断倾听和满足用户需求，引导并超越用户需求，赢得用户尊敬</p></li><li><p>通过提升品牌形象，使员工具有高度企业荣誉感，赢得员工尊敬&nbsp;</p></li><li><p>推动互联网行业的健康发展，与合作伙伴共成长，赢得行业尊敬</p></li><li><p>注重企业责任，用心服务，关爱社会、回馈社会，赢得社会尊敬</p></li></ul><p><br/></p><p>【使命】</p><ul class=\" list-paddingleft-2\" style=\"list-style-type: disc;\"><li><p>使产品和服务像水和电融入人们的生活，为人们带来便捷和愉悦</p></li><li><p>关注不同地域、群体，并针对不同对象提供差异化的产品和服务</p></li><li><p>打造开放共赢平台，与合作伙伴共同营造健康的互联网生态环境</p></li></ul><p><br/></p><p>【管理理念】</p><ul class=\" list-paddingleft-2\" style=\"list-style-type: disc;\"><li><p>为员工提供良好的工作环境和激励机制&nbsp;</p></li><li><p>完善员工培养体系和职业发展通道，使员工与企业同步成长</p></li><li><p>充分尊重和信任员工，不断引导和鼓励，使其获得成就的喜悦</p></li></ul>','', 0, 0);
 INSERT INTO `yzn_page` VALUES (18, '联系我们', '', '', '<p>手　机：158-88888888</p><p>传　真：0512-88888888</p><p>邮　编：215000</p><p>邮　箱：admin@admin.com</p><p>地　址：江苏省苏州市吴中区某某工业园一区</p><p><br/></p><p><img width=\"530\" height=\"340\" src=\"http://api.map.baidu.com/staticimage?center=116.404,39.915&zoom=10&width=530&height=340&markers=116.404,39.915\"/></p>', '', 0, 0);
 
-INSERT INTO `yzn_tags` VALUES (1, '精密机器', '', '', '', 1, 0, 1553067267, 1553067267, 0);
-INSERT INTO `yzn_tags` VALUES (2, '专业培训', '', '', '', 1, 0, 1553067267, 1553067267, 0);
-INSERT INTO `yzn_tags` VALUES (3, '资格证书', '', '', '', 1, 0, 1553067267, 1553067267, 0);
-INSERT INTO `yzn_tags` VALUES (4, '机械设备', '', '', '', 1, 0, 1553067296, 1553067296, 0);
-INSERT INTO `yzn_tags` VALUES (5, '升降机', '', '', '', 1, 0, 1553067296, 1553067296, 0);
-INSERT INTO `yzn_tags` VALUES (6, '租赁服务', '', '', '', 1, 0, 1553067296, 1553067296, 0);
-INSERT INTO `yzn_tags` VALUES (7, '餐饮管理', '', '', '', 1, 0, 1553067319, 1553067319, 0);
-INSERT INTO `yzn_tags` VALUES (8, '婚庆礼仪', '', '', '', 1, 0, 1553067319, 1553067319, 0);
-INSERT INTO `yzn_tags` VALUES (9, '劳务派遣', '', '', '', 1, 0, 1553067319, 1553067319, 0);
-INSERT INTO `yzn_tags` VALUES (10, '校外教育', '', '', '', 1, 0, 1553067339, 1553067339, 0);
-INSERT INTO `yzn_tags` VALUES (11, '智能课程', '', '', '', 1, 0, 1553067339, 1553067339, 0);
-INSERT INTO `yzn_tags` VALUES (12, '物流服务', '', '', '', 1, 0, 1553067377, 1553067377, 0);
-INSERT INTO `yzn_tags` VALUES (13, '注脂', '', '', '', 1, 0, 1553067408, 1553067408, 0);
-INSERT INTO `yzn_tags` VALUES (14, '打胶', '', '', '', 1, 0, 1553067408, 1553067408, 0);
-
-INSERT INTO `yzn_tags_content` VALUES ('精密机器', 3, 6, 5, 1553067267);
-INSERT INTO `yzn_tags_content` VALUES ('专业培训', 3, 6, 5, 1553067267);
-INSERT INTO `yzn_tags_content` VALUES ('资格证书', 3, 6, 5, 1553067267);
-INSERT INTO `yzn_tags_content` VALUES ('机械设备', 3, 5, 5, 1553067296);
-INSERT INTO `yzn_tags_content` VALUES ('升降机', 3, 5, 5, 1553067296);
-INSERT INTO `yzn_tags_content` VALUES ('租赁服务', 3, 5, 5, 1553067296);
-INSERT INTO `yzn_tags_content` VALUES ('餐饮管理', 3, 4, 5, 1553067319);
-INSERT INTO `yzn_tags_content` VALUES ('婚庆礼仪', 3, 4, 5, 1553067319);
-INSERT INTO `yzn_tags_content` VALUES ('劳务派遣', 3, 4, 5, 1553067319);
-INSERT INTO `yzn_tags_content` VALUES ('校外教育', 3, 3, 5, 1553067339);
-INSERT INTO `yzn_tags_content` VALUES ('智能课程', 3, 3, 5, 1553067339);
-INSERT INTO `yzn_tags_content` VALUES ('物流服务', 3, 2, 5, 1553067377);
-INSERT INTO `yzn_tags_content` VALUES ('注脂', 3, 1, 5, 1553067408);
-INSERT INTO `yzn_tags_content` VALUES ('打胶', 3, 1, 5, 1553067408);

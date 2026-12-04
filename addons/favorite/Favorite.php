@@ -15,28 +15,23 @@
 namespace addons\favorite;
 
 use sys\Addons;
-use util\File;
+use sys\ThemeTemplateService;
 
 class Favorite extends Addons
 {
     //安装
     public function install()
     {
-        //前台模板
+        //前台模板（Tabler）
         $installdir = ADDON_PATH . "favorite" . DIRECTORY_SEPARATOR . "install" . DIRECTORY_SEPARATOR;
-        if (is_dir($installdir . "template" . DIRECTORY_SEPARATOR)) {
-            //拷贝模板到前台模板目录中去
-            File::copy_dir($installdir . "template" . DIRECTORY_SEPARATOR, TEMPLATE_PATH . 'default' . DIRECTORY_SEPARATOR . 'addons' . DIRECTORY_SEPARATOR);
-        }
+        ThemeTemplateService::install($installdir, TEMPLATE_PATH);
         return true;
     }
 
     //卸载
     public function uninstall()
     {
-        if (is_dir(TEMPLATE_PATH . 'default' . DIRECTORY_SEPARATOR . 'addons' . DIRECTORY_SEPARATOR . 'favorite' . DIRECTORY_SEPARATOR)) {
-            File::del_dir(TEMPLATE_PATH . 'default' . DIRECTORY_SEPARATOR . 'addons' . DIRECTORY_SEPARATOR . 'favorite' . DIRECTORY_SEPARATOR);
-        }
+        ThemeTemplateService::uninstall(TEMPLATE_PATH, ['addons/favorite']);
         return true;
     }
 

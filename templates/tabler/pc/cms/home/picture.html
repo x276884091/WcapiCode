@@ -1,0 +1,88 @@
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="cat-page cat-page-list">
+
+	<!--S 分组 / 分类筛选 -->
+	<div class="card card-stack">
+		<div class="card-body">
+			<div class="cat-filters">
+				<div class="cat-filter">
+					<h5 class="cat-filter-label">分组</h5>
+					<a class="cat-chip{if empty($parentid)} active{/if}" target="_self" href="{:getCategory($top_parentid,'url')}">全部</a>
+					{yzn module="cms" action="category" catid="$top_parentid" cache="3600" order="listorder ASC" num="10" return="data"}
+					{foreach $data as $key=>$vo }
+					<a class="cat-chip{if isset($catid) && in_array($catid,explode(',',$vo['arrchildid']))} active{/if}" target="_self" href="{$vo.url}">{$vo.catname}</a>
+					{/foreach}
+					{/yzn}
+				</div>
+				{if $child}
+				<div class="cat-filter">
+					<h5 class="cat-filter-label">分类</h5>
+					<a class="cat-chip{if $child=='1'} active{/if}" target="_self" href="{:getCategory($parentid,'url')}">全部</a>
+					{php}
+					if ($child){
+						$tid = $catid;
+					}else{
+						$tid = $parentid;
+					}
+					{/php}
+					{yzn module="cms" action="category" catid="$tid" cache="3600" order="listorder ASC" num="10" return="data"}
+					{foreach $data as $key=>$vo }
+					<a class="cat-chip{if $vo['id']==$catid} active{/if}" target="_self" href="{$vo.url}">{$vo.catname}</a>
+					{/foreach}
+					{/yzn}
+				</div>
+				{/if}
+			</div>
+		</div>
+	</div>
+	<!--E 分组 / 分类筛选 -->
+
+	<!--S 图集列表 -->
+	<div class="card">
+		<div class="card-header cat-list-hd">
+			<h1 class="cat-list-name">{$catname}</h1>
+		</div>
+		<div class="card-body cat-list-body">
+			{php}
+				$lbpxff_sql = getCategory($catid,'lbpxff');
+				if ($lbpxff_sql){
+					$lbpxff =$lbpxff_sql;
+				}else{
+					$lbpxff ="inputtime DESC, id DESC";
+				}
+			{/php}
+			{yzn module="cms" action="lists" where="status = 1" catid="$catid" cache="3600" order="$lbpxff" num="12" page="$page" return="data"}
+			<ul class="cat-grid">
+				{volist name="data" id="vo" mod="4"}
+				<li>
+					<a class="cat-card" href="{$vo.url}" title="{$vo.title}">
+						<div class="cat-card-media">
+							<img loading="lazy" src="{if $vo.thumb}{$vo.thumb}{else}/static/modules/cms/images/nopic.png{/if}" alt="{$vo.title}">
+						</div>
+						<div class="cat-card-body">
+							<h3 class="cat-card-title">{$vo.title|str_cut=###,32}</h3>
+							{if $vo.description}<p class="cat-card-desc">{$vo.description|clear_text=###,60}</p>{/if}
+							<div class="cat-card-foot">
+								{if $vo.price}<span class="cat-card-price">￥{$vo.price}<small>元</small></span>{else}<span class="cat-card-meta"><i class="ti ti-photo"></i>图集</span>{/if}
+								<span class="cat-card-more">查看详情 <i class="ti ti-chevron-right"></i></span>
+							</div>
+						</div>
+					</a>
+				</li>
+				{/volist}
+				{/yzn}
+				{php}
+					$picEmpty = (empty($data) || count($data) < 1) ? 1 : 0;
+				{/php}
+				{if $picEmpty}<div class="cat-none theme-empty"><i class="ti ti-mood-sad"></i> 本栏目暂无图集</div>{/if}
+				{$pages|raw}
+		</div>
+	</div>
+	<!--E 图集列表 -->
+
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_menu" /}

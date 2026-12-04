@@ -1,0 +1,118 @@
+<h2>通过文件上传接口获取file_id</h2>
+<p>文件类接口（文档转换、OCR、音视频处理等）的 <code class="inline">file</code> 参数支持三种形态：<b>公网 URL</b>、<b>data URI base64</b>、<b>file_id</b>。本页介绍第三种：先调 <code class="inline">fileupload</code> 接口上传文件换取 <code class="inline">file_id</code>，再把它传入业务接口（以 <code class="inline">pdf2word</code> 为例）。适合文件不在公网、或同一文件要反复调用多个接口的场景。</p>
+
+<div class="doc-tip">
+    鉴权方式与其他接口一致（<code class="inline">Authorization: Bearer &lt;key&gt;</code>），见 <a href="/doc?page=auth">key鉴权方法介绍</a>。
+    file_id 与上传账号绑定，<b>只能被该账号的 key 使用</b>，跨账号传入会返回「文件不存在或无权访问」。
+</div>
+
+<h3>一、上传文件：POST /api/fileupload</h3>
+<p>请求体为 JSON，参数如下：</p>
+<table>
+    <tr><th>参数</th><th>必填</th><th>说明</th></tr>
+    <tr><td><code class="inline">input_file</code></td><td>是</td><td>文件内容，<b>Base64 data URI 格式，必须以 <code class="inline">data:</code> 开头</b>，如 <code class="inline">data:application/pdf;base64,JVBERi0x...</code>；MIME 与扩展名由后端自动解析，仅受理白名单内文件类型</td></tr>
+</table>
+<p>也支持 <code class="inline">multipart/form-data</code>：表单字段 <code class="inline">input_file</code> 直接携带文件（如 <code class="inline">curl -F "input_file=@input.pdf"</code>），网关自动转为 data URI。</p>
+<p>体积提示：JSON 通道（直传 <code class="inline">input_file</code>）的网关接收上限约为 multipart 通道的一半，<b>大文件请优先使用 multipart/form-data</b>；超限时返回 <code class="inline">40002</code> 并在 desc 中给出当前上限与改用建议。</p>
+<p>响应 <code class="inline">data</code>：</p>
+<table>
+    <tr><th>字段</th><th>说明</th></tr>
+    <tr><td><code class="inline">file_id</code></td><td>文件 ID，<code class="inline">fileid_</code> 前缀共 29 位，后续传入业务接口的 <code class="inline">file</code> 参数</td></tr>
+    <tr><td><code class="inline">oss_status</code></td><td>转存状态，提交后固定为 <code class="inline">processing</code>（异步转存中）</td></tr>
+    <tr><td><code class="inline">file_size</code></td><td>文件大小（KB，服务端按解码后实测字节计算）</td></tr>
+    <tr><td><code class="inline">file_type</code></td><td>MIME 类型</td></tr>
+</table>
+<ul class="doc-list">
+    <li><b>异步转存</b>：接口立即返回 file_id，须轮询状态接口确认 <code class="inline">finish</code> 后才能用于业务接口；账号未配置远程存储凭证时提交直接返回 <code class="inline">40002</code>，desc 给出提示；</li>
+    <li><b>MD5 去重</b>：同一账号上传内容相同的文件，自动复用已有记录并返回当前状态（不重复转存）；后端会校验远程文件真实存在，被清理的失效记录自动删除重传（file_id 与链接不变）；</li>
+    <li><b>大小上限</b>（按扩展名归类）：图像 10MB、文档 10MB、音频 30MB、视频 50MB、其他 20MB；超限或类型不在白名单返回 <code class="inline">40002</code>。</li>
+</ul>
+<p>curl 示例：</p>
+<pre data-code-type="bash">{literal}curl -X POST "https://{/literal}{:config('web_site_apiym')}{literal}/api/fileupload" \
+  -H "Authorization: Bearer 你的key" \
+  -H "Content-Type: application/json" \
+  -d '{"input_file": "data:application/pdf;base64,&lt;PDF文件的base64编码&gt;"}'{/literal}</pre>
+
+<h3>二、查询转存状态：GET /api/fileupload/status</h3>
+<p>URL 参数 <code class="inline">file_id</code>（必填），鉴权同上。响应 <code class="inline">data</code>：</p>
+<table>
+    <tr><th>字段</th><th>说明</th></tr>
+    <tr><td><code class="inline">oss_status</code></td><td><code class="inline">processing</code> 转存中 / <code class="inline">finish</code> 可用 / <code class="inline">fail</code> 转存失败（需重新上传）</td></tr>
+    <tr><td><code class="inline">file_id</code> / <code class="inline">file_size</code> / <code class="inline">file_type</code></td><td>同上传响应</td></tr>
+</table>
+<pre data-code-type="bash">{literal}curl "https://{/literal}{:config('web_site_apiym')}{literal}/api/fileupload/status?file_id=fileid_xxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer 你的key"{/literal}</pre>
+
+<h3>三、把 file_id 传入业务接口（以 pdf2word 为例）</h3>
+<p><code class="inline">file</code> 参数按前缀自动识别形态，三种写法任选其一：</p>
+<table>
+    <tr><th>形态</th><th>写法示例</th><th>说明</th></tr>
+    <tr><td>file_id</td><td><code class="inline">fileid_Ab3xK9mP2qLz1763210000</code></td><td>本页方式；须已 <code class="inline">finish</code>，且归属当前调用账号</td></tr>
+    <tr><td>公网 URL</td><td><code class="inline">https://example.com/input.pdf</code></td><td>平台代下载，URL 须公网可访问</td></tr>
+    <tr><td>data URI base64</td><td><code class="inline">data:application/pdf;base64,JVBERi0x...</code></td><td>文件内容直接内嵌请求体</td></tr>
+</table>
+<p>pdf2word 请求示例（输入文件不超过 20MB）：</p>
+<pre data-code-type="json">{literal}{
+  "file": "fileid_Ab3xK9mP2qLz1763210000",
+  "output_type": "docx",
+  "serialnumber": "order-20261115-001"
+}{/literal}</pre>
+<ul class="doc-list">
+    <li><code class="inline">output_type</code> 选传，<code class="inline">docx</code>（默认）/ <code class="inline">doc</code>；</li>
+    <li><code class="inline">serialnumber</code> 选传，业务唯一编号，用于幂等与关联查询，见 <a href="/doc?page=async_task">异步任务接口</a>；</li>
+    <li>file_id 未转存完成时返回「文件尚未上传完成，请稍后再试」；格式无法识别时返回 <code class="inline">40002</code>。</li>
+</ul>
+
+<h3>四、完整示例（Python）</h3>
+<p>上传 → 轮询转存状态 → 提交 pdf2word → 轮询任务结果：</p>
+<pre data-code-type="python">{literal}import base64
+import time
+
+import requests
+
+HOST = "https://{/literal}{:config('web_site_apiym')}{literal}"
+HEADERS = {"Authorization": "Bearer 你的key", "Content-Type": "application/json"}
+
+
+def call(jk, params):
+    r = requests.post(f"{HOST}/api/{jk}", json=params, headers=HEADERS, timeout=30).json()
+    if r["code"] != 0:
+        raise RuntimeError(f'{r["code"]} {r["desc"]}')
+    return r["data"]
+
+
+# 1. 上传文件换取 file_id（input_file 为 data: 开头的 data URI）
+with open("input.pdf", "rb") as f:
+    b64 = base64.b64encode(f.read()).decode()
+up = call("fileupload", {"input_file": f"data:application/pdf;base64,{b64}"})
+file_id = up["file_id"]
+
+# 2. 轮询转存状态，finish 后才能用于业务接口
+while True:
+    st = requests.get(f"{HOST}/api/fileupload/status",
+                      params={"file_id": file_id}, headers=HEADERS, timeout=10).json()
+    if st["code"] != 0:
+        raise RuntimeError(st["desc"])
+    if st["data"]["oss_status"] == "finish":
+        break
+    if st["data"]["oss_status"] == "fail":
+        raise RuntimeError("文件转存失败，请重新上传")
+    time.sleep(2)
+
+# 3. file_id 传入 pdf2word（file 参数自动识别 fileid_ 前缀）
+task = call("pdf2word", {"file": file_id, "serialnumber": "order-20261115-001"})
+
+# 4. 轮询任务结果（轮询免费）
+while True:
+    r = call("taskresult", {"task_id": task["task_id"]})
+    if r["output_status"] == "finish":
+        print("转换完成，下载地址：", r["output_dourl"])  # 临时地址，请尽快下载
+        break
+    if r["output_status"] == "fail":
+        raise RuntimeError("任务失败：" + r["output_msg"])
+    time.sleep(5){/literal}</pre>
+
+<h3>下一步</h3>
+<a href="/doc?page=async_task" class="doc-btn">异步任务接口</a>
+<a href="/doc?page=api_bearer" class="doc-btn gray">API接口快速调用示例</a>
+<a href="/doc?page=error_codes" class="doc-btn gray">错误码速查</a>

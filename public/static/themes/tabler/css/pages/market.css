@@ -1,0 +1,346 @@
+/* ==========================================================================
+   API 市场（/docs）页面级样式
+   --------------------------------------------------------------------------
+   Hero 已改为直接复用 PythonCode 手机端市场页顶部（app/static/cms/css/
+   wap_market.css 的 .wm-hero）：深蓝渐变通栏 + 居中标题 + 连体搜索条 +
+   热搜胶囊。本文件尾部整段覆盖 theme.css 里旧的白底居中版式；
+   其余只保留 Py 侧没有、而 PhpCode 模板在用的组件。
+   ========================================================================== */
+
+.market-wrap {
+  /* 宽度与居中交给 .page-shell：原来的 max-width:1200px + 15px 内边距
+     让市场页比导航窄 30px。 */
+  padding: 0 0 32px;
+}
+
+/* 结果计数（Py 市场页没有，PhpCode 列表页在用） */
+.market-list-count {
+  color: #999;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.market-list-count b { color: #2563eb; font-weight: 600; }
+
+/* 列表页搜索框（与 Py market-list-search 一致） */
+.market-list-search { display: flex; align-items: center; gap: 8px; }
+.market-list-search input[type="text"] {
+  width: 200px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  color: #333;
+  font-size: 13px;
+  outline: none;
+}
+.market-list-search input[type="text"]:focus { border-color: #2563eb; }
+.market-list-search button {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  background: #2563eb;
+  font-size: 13px;
+  cursor: pointer;
+}
+.market-list-search button:hover { background: #1d4ed8; }
+
+/* 价格后缀等小字 */
+.market-card-price small { color: #999; font-size: 11px; font-weight: 400; }
+
+/* ==========================================================================
+   Hero：复用 PythonCode wap/market.css 的 .wm-hero 口径（后加载，覆盖 theme.css
+   的白底居中旧版式）。通栏用 100vw + margin-left 负偏移实现，不依赖
+   --container 具体值；theme.css 的 .header > .w1200 同公式，导航仍对齐。
+   ========================================================================== */
+.market-hero {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding: 28px 16px 26px;
+  background: linear-gradient(135deg, #0f172a, #1e3a8a);
+  text-align: center;
+}
+.market-hero h1 { color: #fff; margin: 0 0 16px; font-size: 24px; font-weight: 700; }
+.market-hero .market-hero-desc { margin: -8px 0 16px; color: rgba(255, 255, 255, .75); font-size: 14px; }
+.market-search-form {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.market-search-form input {
+  border: 0;
+  border-radius: 6px 0 0 6px;
+  box-shadow: none;
+}
+.market-search-form input:focus { border-color: #2563eb; box-shadow: none; }
+/* 按钮不再挂 .btn .btn-primary（三张模板 markup 已统一），选择器去掉 .btn 限定；
+   配色对齐 PythonCode wap .wm-search button 的 #2563eb */
+.market-search-form .market-search-btn {
+  border-radius: 0 6px 6px 0;
+  background: #2563eb;
+  border: 0;
+  box-shadow: none;
+}
+.market-search-form .market-search-btn:hover {
+  background: #1d4ed8;
+  box-shadow: none;
+}
+.market-hotwords {
+  margin: 14px auto 0;
+  color: rgba(255, 255, 255, .7);
+  font-size: 12px;
+}
+.market-hotwords .label { display: none; }
+.market-hotwords a {
+  margin: 2px 4px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  color: rgba(255, 255, 255, .88);
+  background: rgba(255, 255, 255, .12);
+  font-size: 12px;
+}
+.market-hotwords a:hover { color: #fff; background: rgba(255, 255, 255, .24); }
+@media (max-width: 768px) {
+  .market-hero { padding: 22px 12px 20px; }
+  .market-hero h1 { font-size: 20px; }
+  .market-search-form { max-width: 100%; }
+}
+
+@media (max-width: 768px) {
+  .market-wrap { padding: 0 0 24px; }
+  .market-list-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .market-list-search { width: 100%; }
+  .market-list-search input[type="text"] { flex: 1; width: auto; min-width: 0; }
+}
+
+/* ==========================================================================
+   卡片 / 分类 / 价格 / 分页：整段复用 PythonCode 手机端市场页（wap_market.css
+   的 wm-*）口径。背景：theme.css 第 8 节旧版式来自 PythonCode 的 PC 版
+   market.css（#1E9FFF / 方形标签 / 双大按钮 / 红价格），Py 侧自己也没升级 PC 版；
+   真正的视觉真值是 Py 手机端 wm-* 那套（#2563eb 主色、#e2e8f0 描边、
+   #0f172a/#64748b 文字、药丸标签、渐变图标块、文字链动作、蓝色价格小单
+   位）。下面按组件逐项覆盖，只扩不改业务：排序仍是四选项下拉（Py 只有最新/
+   最热，PhpCode 多了收藏/使用人数），卡片保留“在线测试”入口（业务契约，
+   memory 1c273a1a），改成次级文字链。
+   ========================================================================== */
+
+/* 分类标签 -> .wm-cats：单行横滑药丸（用户左右滑动选择，禁止换行）。
+   PC 端留在 .page-shell 父框内与卡片左右对齐；白底通栏带只在手机端保留
+   （Py wm-cats 口径）。旧版全端用 100vw + 负 margin 做通栏，PC 上会越出
+   父容器并撑出横向滚动条。
+   overflow-x 滚动容器不能再包排序下拉（菜单会被裁切），排序已拆到下方独立行 */
+.market-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  /* 上方 20px 与通栏 Hero 拉开距离；旧版通栏带的 padding-top 12px 被取消后不能贴死 */
+  margin: 20px 0 4px;
+  padding: 0 0 14px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-bottom: 1px solid #e2e8f0;
+  scrollbar-width: none;
+}
+.market-tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 768px) {
+  .market-tabs {
+    width: 100vw;
+    margin: 0 0 0 calc(50% - 50vw);
+    padding: 12px 16px;
+    background: #fff;
+  }
+}
+.market-tab {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: #64748b;
+  background: #f1f5f9;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: background .2s, color .2s;
+}
+.market-tab:hover { color: #334155; background: #e2e8f0; }
+.market-tab.active { color: #fff; background: #2563eb; }
+
+/* 排序 -> .wm-sort：分类下方独立一行，右对齐。
+   PC 端不铺灰底，按钮走文字链观感；浅灰通栏带只在手机端保留（Py wm-sort 口径） */
+.market-sort-row {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 0;
+}
+@media (max-width: 768px) {
+  .market-sort-row {
+    width: 100vw;
+    margin: 0 0 16px calc(50% - 50vw);
+    padding: 8px 16px;
+    background: #fafafa;
+  }
+}
+/* 排序触发钮在灰底带上改为文字链观感（对齐 wm-sort a：12px / #64748b / 透明底） */
+.market-sort-row .market-sort-trigger {
+  padding: 4px 10px;
+  border-color: transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+}
+.market-sort-row .market-sort-trigger:hover { color: #2563eb; border-color: transparent; background: transparent; }
+
+/* 排序下拉 -> wm 配色（.wm-sort active 同款 #2563eb + #eff6ff 底） */
+.market-sort-trigger { border-color: #e2e8f0; color: #64748b; }
+.market-sort-trigger:hover { border-color: #2563eb; color: #2563eb; }
+.market-sort-menu {
+  border-color: #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .08);
+}
+.market-sort-menu a:hover { color: #2563eb; background: #eff6ff; }
+.market-sort-menu a.active { color: #2563eb; background: #eff6ff; font-weight: 600; }
+
+/* 卡片 -> .wm-card：圆角 12px、#e2e8f0 描边、无浮起效果（Py 只有 :active 微变底） */
+.market-grid { gap: 16px; margin-bottom: 24px; }
+.market-card {
+  min-height: 0;
+  padding: 16px;
+  border-color: #e2e8f0;
+  border-radius: 12px;
+  transition: box-shadow .2s;
+}
+.market-card:hover { color: inherit; box-shadow: 0 6px 18px rgba(15, 23, 42, .07); transform: none; }
+.market-card-head { gap: 10px; margin-bottom: 8px; }
+/* 图标块 -> .wm-card-ico：渐变蓝底白图标（Py 手机端 34px，桌面取 36px） */
+.market-card-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  margin-right: 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2563eb, #60a5fa);
+  color: #fff;
+  font-size: 16px;
+}
+.market-card-title { color: #0f172a; font-weight: 700; }
+.market-card-desc { margin: 0 0 10px; color: #64748b; font-size: 13px; }
+.market-card-desc:hover { color: #64748b; }
+/* 价格 -> .wm-card-price：蓝主价 + small 灰色单位（模板已改成“0.002 元/次”） */
+.market-card-price { color: #2563eb; font-size: 13px; font-weight: 700; }
+.market-card-price.free { color: #059669; }
+/* 动作 -> .wm-card-go：双大按钮改文字链，“接入文档 >”主链、“在线测试”次链 */
+.market-card-btns { gap: 14px; }
+.market-card-btn {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.market-card-btn.try { color: #64748b; background: none; border: 0; }
+.market-card-btn.try:hover { color: #2563eb; background: none; }
+.market-card-btn.doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: none;
+  color: #2563eb;
+  font-weight: 600;
+}
+.market-card-btn.doc:hover { color: #1d4ed8; }
+.market-card-btn.doc i { font-size: 14px; line-height: 1; }
+
+/* 空状态 -> .wm-empty：去卡片框，纯文字 + 大图标 */
+.market-empty, .cat-none {
+  padding: 60px 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #94a3b8;
+  font-size: 14px;
+}
+.market-empty i { margin-bottom: 12px; color: #cbd5e1; font-size: 40px; }
+
+/* 分页 -> .wm-page：描边 #e2e8f0、圆角 6px、active #2563eb。
+   模板已改为手写 wm-page 窗口结构（market-page 直接子元素是 a/span，
+   不再是 ul.pagination>li），故这里不再需要 .pagination 特异性覆盖，
+   容器用 flex+gap 对齐 Py（100 页也不换行错乱，窗口省略在模板层）。 */
+.market-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 24px;
+}
+.market-page a, .market-page span.active, .market-page span.dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #334155;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.market-page a:hover { color: #2563eb; border-color: #2563eb; background: #eff6ff; }
+.market-page span.active { color: #fff; border-color: #2563eb; background: #2563eb; }
+.market-page span.dots { min-width: auto; padding: 0 4px; border: 0; color: #94a3b8; background: none; }
+
+/* 列表页头部标题竖条 -> 主色 #2563eb */
+.market-list-title { border-left-color: #2563eb; color: #0f172a; }
+
+/* 平板窄屏：卡片两列（Py PC 在 992 也是两列，1 列只留给手机） */
+@media (max-width: 992px) {
+  .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 手机端：卡片/搜索条完全落到 wm-* 尺寸（单列 gap 10px、分体搜索条、卡内 padding 14px） */
+@media (max-width: 768px) {
+  .market-grid { grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+  .market-card { padding: 14px; }
+  .market-card:hover { box-shadow: none; }
+  .market-card:active { background: #f8fafc; }
+  .market-card-icon { flex: 0 0 34px; width: 34px; height: 34px; font-size: 14px; }
+  .market-card-desc { font-size: 12.5px; }
+  /* .wm-search：保持横向（flex-direction 不变，守 collectMarketSearchStackIssues），
+     但由桌面连体改为分体：各自圆角 8px、gap 8px、高 38px */
+  .market-search-form { gap: 8px; }
+  .market-search-form input {
+    height: 38px;
+    border: 0;
+    border-radius: 8px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .market-search-form .market-search-btn {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  /* 覆盖 theme.css 768 media 遗留：卡片底部 flex-direction:column + 按钮通栏 flex:1
+     （正是对比截图里拥挤难看的根因），拉回 .wm-card-foot 一行两端对齐 */
+  .market-card-foot { flex-direction: row; align-items: center; gap: 0; }
+  .market-card-btns { width: auto; }
+  .market-card-btn { flex: 0 0 auto; text-align: left; }
+  /* Hero 手机端通栏不留圆角（theme 768 media 给了 radius-lg） */
+  .market-hero { border-radius: 0; }
+    /* 分类与排序行的通栏白底/灰底带只在手机端媒体块内声明（见基础规则后的 768 断点），
+       PC 端回到 .page-shell 父框内与卡片对齐 */
+}
+

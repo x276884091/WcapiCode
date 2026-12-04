@@ -9,10 +9,12 @@
 // +----------------------------------------------------------------------
 // | 计费服务（双模式后扣费：调用前预估校验 + code=0 成功后结算）
 // | 模式: per_call 按次 / per_input_chars 按输入字符
-// | per_upstream_cost 由 acceptnotice/cost 回调异步扣费（上游成本×加价倍数），不走本 settle()
+// | per_upstream_cost 转发前原子预扣 prepay()/失败退预扣 refund()，
+// | 账单到达后由 PostpaidSettleService 按实际消费冲正（多退少补），不走本 settle()
 // +----------------------------------------------------------------------
 namespace app\getapi\service;
 
+use app\getapi\library\PostpaidMoney;
 use app\getapi\model\GetapiAppProduct;
 use think\Db;
 use think\facade\Log;
@@ -135,6 +137,162 @@ class BillingService
     }
 
     /**
+     * 按量付费原子预扣（转发上游之前，member 行锁内「校验 point >= 预扣额 + 扣减 + 预扣流水」单事务）。
+     * 并发突发调用被行锁串行化预留，在途未出账调用数 <= floor(点数/预扣额)，预扣阶段点数不会变负。
+     * $prepayAmount <= 0 时退化为仅校验 point > 0，不扣点（兼容旧口径，账单到达全额扣）。
+     * 点数不足抛 40201（转发前拦截）；DB 异常回滚后抛 50001（fail-closed，与 v2 强事务一致，禁止无预留调用）。
+     * F2：$intentNo 非空且实扣 > 0 时，同事务 CAS 把预扣额与 PP 单号写回 intent
+     * （status IN created/upstream_started 且 prepay_point='0.0000'）；0 行即整体回滚——
+     * 钱与单据要么一起提交要么都不提交，消灭「钱扣了但没有任何 intent」的孤儿预扣窗口。
+     * @param int    $uid          用户ID
+     * @param array  $product      产品信息（需含 name, jk_mark）
+     * @param float  $prepayAmount 预扣点数(元)，来自接口级 yzn_getapi_product.prepay_point（GatewayService 已守卫 >0）
+     * @param string $intentNo     关联 intent（空=不写回，兼容旧调用方）
+     * @return array ['prepay_point' => string 实扣定点字符串(4位), 'order_no' => string 预扣流水号(无扣为空)]
+     */
+    public static function prepay($uid, $product, $prepayAmount, $intentNo = '')
+    {
+        $uid = (int) $uid;
+        $amount = round((float) $prepayAmount, 4);
+        if ($amount < 0) {
+            $amount = 0.0;
+        }
+        $amountScaled = PostpaidMoney::parseDeduct(number_format($amount, 4, '.', ''));
+        $orderNo = $amountScaled > 0 ? self::makeOrderNo('PP') : '';
+        Db::startTrans();
+        try {
+            $member = Db::name('member')->where('id', $uid)->lock(true)->find();
+            if (!$member) {
+                throw new \Exception('用户不存在', 40101);
+            }
+            $point = PostpaidMoney::parsePoint((string) $member['point']);
+            if ($amountScaled > 0) {
+                if ($point < $amountScaled) {
+                    throw new \Exception(sprintf('点数不足，调用该按量付费接口需预扣 %s 元，请先充值',
+                        PostpaidMoney::formatDeduct($amountScaled)), 40201);
+                }
+                $updated = Db::name('member')->where('id', $uid)->where('point', (string) $member['point'])
+                    ->update(['point' => PostpaidMoney::formatPoint($point - $amountScaled)]);
+                if ($updated !== 1) {
+                    throw new \RuntimeException('预扣点数条件更新失败', 50001);
+                }
+                self::writeSpendRecord($uid, PostpaidMoney::formatDeduct($amountScaled), $product, $orderNo,
+                    '预扣：按量付费预付 ' . PostpaidMoney::formatDeduct($amountScaled) . ' 元，出账后按实际消费冲正（多退少补）');
+                if ($intentNo !== '') {
+                    // 同事务写回 intent：状态守卫 + prepay_point='0.0000' 防重复预扣；
+                    // 0 行（已终态/已有预扣/并发抢占）即抛错回滚，扣点与流水一并撤销。
+                    $written = Db::name('getapi_postpaid_intent')->where('intent_no', $intentNo)
+                        ->where('status', 'IN', ['created', 'upstream_started'])
+                        ->where('prepay_point', '0.0000')
+                        ->update([
+                            'prepay_point' => PostpaidMoney::formatDeduct($amountScaled),
+                            'prepay_order_no' => $orderNo,
+                            'updated_at' => time(),
+                        ]);
+                    if ($written !== 1) {
+                        throw new \RuntimeException('预扣写回 intent 条件更新失败（状态不可重入或已有预扣）', 50001);
+                    }
+                }
+            } elseif ($point <= 0) {
+                throw new \Exception('点数余额不足，请先充值', 40201);
+            }
+            Db::commit();
+        } catch (\Throwable $e) {
+            Db::rollback();
+            if ((int) $e->getCode() === 40201 || (int) $e->getCode() === 40101) {
+                throw $e;
+            }
+            Log::error('billing prepay error, uid=' . $uid . ', jk_mark='
+                . (isset($product['jk_mark']) ? $product['jk_mark'] : '') . ', error=' . $e->getMessage());
+            throw new \Exception('预扣点数失败，请稍后重试', 50001);
+        }
+        return ['prepay_point' => PostpaidMoney::formatDeduct($amountScaled), 'order_no' => $orderNo];
+    }
+
+    /**
+     * 退还预扣（交付失败立即退 / 安全网超时退），加点 + 收入流水同事务。
+     * $intentNo 非空时，同事务先 CAS 将 intent.prepay_point 置 0（防 settle 再按预扣冲正造成双退）；
+     * CAS 影响 0 行（已被结算/已被退）则整体回滚，绝不重复退。
+     * @param int    $uid          用户ID
+     * @param string $amount       退还金额定点字符串（4位，如 '10.0000'）
+     * @param string $orderNo      收入流水号（PR 前缀）
+     * @param string $reason       返还原因（写入 pay_account.usernote，收入页「说明」可见）
+     * @param string $intentNo     关联 intent（空=不动 intent，如 intent 尚未创建）
+     * @param array  $fromStatuses 允许退预扣的 intent 状态（CAS 守卫）
+     */
+    public static function refund($uid, $amount, $orderNo, $reason, $intentNo = '', array $fromStatuses = ['failed'])
+    {
+        $uid = (int) $uid;
+        $scaled = PostpaidMoney::parseDeduct($amount);
+        if ($scaled <= 0) {
+            return;
+        }
+        Db::startTrans();
+        try {
+            if ($intentNo !== '') {
+                $cleared = Db::name('getapi_postpaid_intent')->where('intent_no', $intentNo)
+                    ->where('status', 'IN', $fromStatuses)
+                    ->where('prepay_point', $amount)
+                    ->update(['prepay_point' => '0.0000', 'updated_at' => time()]);
+                if ($cleared !== 1) {
+                    throw new \RuntimeException('退预扣 intent 条件更新失败（已结算或已退还）', 50001);
+                }
+            }
+            $member = Db::name('member')->where('id', $uid)->lock(true)->find();
+            if (!$member) {
+                throw new \RuntimeException('退预扣会员不存在', 40402);
+            }
+            $newPoint = PostpaidMoney::parsePoint((string) $member['point']) + $scaled;
+            $updated = Db::name('member')->where('id', $uid)->where('point', (string) $member['point'])
+                ->update(['point' => PostpaidMoney::formatPoint($newPoint)]);
+            if ($updated !== 1) {
+                throw new \RuntimeException('退预扣点数条件更新失败', 50001);
+            }
+            self::writeIncomeRecord($uid, $amount, $orderNo, $reason);
+            Db::commit();
+        } catch (\Throwable $e) {
+            Db::rollback();
+            Log::error('billing refund error, uid=' . $uid . ', intent_no=' . $intentNo
+                . ', amount=' . $amount . ', error=' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    /**
+     * 写入收入流水（仅 INSERT pay_account，不开事务、不改 point；由调用方在自身事务内调用并负责加点）。
+     * 网关退预扣与 settle 多退/零成本共用，杜绝两套收入写法。type=2 固定点数口径（绝不触碰 amount/pointcard）。
+     * @param int    $uid     用户ID
+     * @param string $money   金额定点字符串（4位）
+     * @param string $orderNo 流水号（trade_sn/orderid_id 同号关联）
+     * @param string $reason  返还原因（usernote，<=255 裁剪）
+     */
+    public static function writeIncomeRecord($uid, $money, $orderNo, $reason)
+    {
+        $uid = (int) $uid;
+        $ip = '';
+        try {
+            $ip = request()->ip();
+        } catch (\Throwable $e) {
+            $ip = '';
+        }
+        Db::name('pay_account')->strict(false)->insert([
+            'trade_sn'   => $orderNo,
+            'orderid_id' => $orderNo,
+            'uid'        => $uid,
+            'username'   => (string) Db::name('member')->where('id', $uid)->value('username'),
+            'money'      => $money,
+            'type'       => 2,
+            'pay_type'   => 'selfincome',
+            'payment'    => '按量付费冲正返还',
+            'usernote'   => mb_substr($reason, 0, 255),
+            'status'     => 'succ',
+            'addtime'    => time(),
+            'paytime'    => time(),
+            'ip'         => $ip,
+        ]);
+    }
+
+    /**
      * 生成本模块消费流水号
      *
      * 旧算法 date('YmdHis') + mt_rand(1,99999) 在同一秒内只有 5 位随机空间，高并发下会重号；
@@ -149,12 +307,13 @@ class BillingService
 
     /**
      * 写入消费流水（在 settle 的事务内调用，异常由调用方回滚，不在本方法内吞）
-     * @param int   $uid     用户ID
-     * @param float $money   实际扣费金额（元）
-     * @param array $product 产品信息（需含 name, jk_mark）
-     * @param string $orderNo 流水号（GC 前缀）
+     * @param int    $uid     用户ID
+     * @param float|string $money 实际扣费金额（元，定点字符串或 float）
+     * @param array  $product 产品信息（需含 name, jk_mark）
+     * @param string $orderNo 流水号（GC/PP 前缀）
+     * @param string $reason  扣费原因文案（默认沿用「产生的扣费」；预扣传专属文案）
      */
-    protected static function writeSpendRecord($uid, $money, $product, $orderNo)
+    protected static function writeSpendRecord($uid, $money, $product, $orderNo, $reason = '产生的扣费')
     {
         $entry = [
             'creat_at'   => $orderNo,
@@ -162,8 +321,8 @@ class BillingService
             'uid'        => $uid,
             'money'      => $money,
             'type'       => 2,
-            'msg'        => '调用：' . (isset($product['name']) ? $product['name'] : '')
-                . '，接口标识：' . (isset($product['jk_mark']) ? $product['jk_mark'] : '') . ' 产生的扣费',
+            'msg'        => mb_substr('调用：' . (isset($product['name']) ? $product['name'] : '')
+                . '，接口标识：' . (isset($product['jk_mark']) ? $product['jk_mark'] : '') . ' ' . $reason, 0, 255),
             'event'      => 'getapi/Gateway/handle',
             'addtime'    => time(),
             'ip'         => request()->ip(),

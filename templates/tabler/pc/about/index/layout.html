@@ -1,0 +1,49 @@
+{include file="../../overall/header_menu" /}
+
+<div class="main page-shell">
+<div class="row g-3 about-layout">
+
+<!-- 左右两列：并排时由 about.css 统一把列的 margin-top 归零（Bootstrap g-3 的垂直 gutter），页面只剩 .about-layout 的 15px；窄屏堆叠时保留 16px 间距 -->
+<div class="col-md-2 about-aside-col">
+    <div class="about-side">
+        <div class="about-side-title">{$pageTitle}</div>
+        <ul class="about-side-nav">
+            {if !isset($setting['about_enable']) || $setting['about_enable'] == '1'}
+            <li class="{if $page=='about'}on{/if}"><a href="/about/about">{$setting['about_name'] ?? '关于我们'}</a></li>
+            {/if}
+            {if !isset($setting['contact_enable']) || $setting['contact_enable'] == '1'}
+            <li class="{if $page=='contact'}on{/if}"><a href="/about/contact">{$setting['contact_name'] ?? '联系我们'}</a></li>
+            {/if}
+            {if !isset($setting['cooperate_enable']) || $setting['cooperate_enable'] == '1'}
+            <li class="{if $page=='cooperate'}on{/if}"><a href="/about/cooperate">{$setting['cooperate_name'] ?? '合作机会'}</a></li>
+            {/if}
+            {if !isset($setting['aptitude_enable']) || $setting['aptitude_enable'] == '1'}
+            <li class="{if $page=='aptitude'}on{/if}"><a href="/about/aptitude">{$setting['aptitude_name'] ?? '资质照片'}</a></li>
+            {/if}
+            {if !isset($setting['feature_enable']) || $setting['feature_enable'] == '1'}
+            <li class="{if $page=='feature'}on{/if}"><a href="/about/feature">{$setting['feature_name'] ?? '特色功能'}</a></li>
+            {/if}
+        </ul>
+    </div>
+</div>
+
+<!-- 右侧内容区 -->
+<div class="col-md-10">
+    <div class="about-main">
+        <div class="about-main-header">
+            <nav class="catalog-breadcrumb" aria-label="面包屑导航"><a href="/">首页</a><i class="ti ti-chevron-right"></i><span>{$pageTitle}</span></nav>
+        </div>
+        <div class="about-main-body">
+            <div class="about-content">
+                {block name="page_content"}{/block}
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+
+
+{include file="../../overall/footer" /}

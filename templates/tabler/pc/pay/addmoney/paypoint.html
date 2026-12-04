@@ -1,0 +1,111 @@
+{include file="../../overall/header_common" /}
+<link rel="stylesheet" href="__STATIC__/cssjs/pay_recharge.css?v={$_theme_version}">
+{if isMobile_overall()}
+	{include file="../../overall/wap/header" /}
+	<div class="card">
+{/if}
+<div class="rp-wrap">
+	<div class="rp-title">
+		<h1>点数充值</h1>
+		<p>输入账号 UID 与充值金额，下一步核对无误后完成支付</p>
+	</div>
+
+	<form class="rp-form" onsubmit="return false;">
+		<div class="rp-card">
+			<!-- 充值账号 UID -->
+			<div class="rp-field">
+				<label class="rp-label">UID<span class="rp-label-hint">{if $uid_locked}当前登录账号，不可修改{else}填写要充值的账号ID，无需登录{/if}</span></label>
+				<input type="text" id="uidInput" value="{$uid}" class="rp-input{if $uid_locked} rp-input-locked{/if}" placeholder="请输入要充值的账号ID" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="20"{if $uid_locked} readonly{/if}>
+			</div>
+
+			<!-- 充值金额 -->
+			<div class="rp-field">
+				<label class="rp-label">充值金额<span class="rp-label-hint">最低 1 元</span></label>
+				<div class="rp-amount-wrap">
+					<span class="rp-amount-yuan">¥</span>
+					<input type="text" id="moneyInput" value="<?php echo ($money !== '') ? rtrim(rtrim(number_format($money, 2, '.', ''), '0'), '.') : ''; ?>" class="rp-input rp-amount-input" placeholder="请输入要充值的金额" autocomplete="off" inputmode="decimal" pattern="[0-9]*">
+				</div>
+				<div class="rp-chips">
+					<a href="javascript:;" class="rp-chip" data-amt="30">30<span class="rp-chip-unit">元</span></a>
+					<a href="javascript:;" class="rp-chip" data-amt="50">50<span class="rp-chip-unit">元</span></a>
+					<a href="javascript:;" class="rp-chip" data-amt="100"><span class="rp-chip-tag">推荐</span>100<span class="rp-chip-unit">元</span></a>
+					<a href="javascript:;" class="rp-chip" data-amt="200">200<span class="rp-chip-unit">元</span></a>
+					<a href="javascript:;" class="rp-chip" data-amt="500">500<span class="rp-chip-unit">元</span></a>
+					<a href="javascript:;" class="rp-chip" data-amt="1000">1000<span class="rp-chip-unit">元</span></a>
+				</div>
+			</div>
+		</div>
+
+		<button type="button" class="rp-btn" id="goPay">立即充值</button>
+
+		<div class="rp-note">点数用于抵扣 API / MCP 调用费用，按量计费；消费明细可在「账单中心」查看。</div>
+	</form>
+</div>
+{include file="../../overall/footer_common" /}
+<script>
+(function(){
+	var uidInput = document.getElementById('uidInput');
+	var moneyInput = document.getElementById('moneyInput');
+	var chips = document.querySelectorAll('.rp-chip');
+
+	// UID 仅允许数字
+	if (uidInput) {
+		uidInput.addEventListener('input', function(){
+			var clean = this.value.replace(/[^0-9]/g, '');
+			if (this.value !== clean) this.value = clean;
+		});
+	}
+
+	// 快捷金额选择
+	for (var i = 0; i < chips.length; i++) {
+		chips[i].addEventListener('click', function(){
+			var amt = this.getAttribute('data-amt');
+			if (moneyInput) moneyInput.value = amt;
+			for (var j = 0; j < chips.length; j++) chips[j].classList.remove('is-active');
+			this.classList.add('is-active');
+		});
+	}
+
+	// 金额输入过滤（仅数字与小数点，最多两位小数）
+	if (moneyInput) {
+		moneyInput.addEventListener('input', function(){
+			var clean = this.value.replace(/[^0-9.]/g, '');
+			var dotIdx = clean.indexOf('.');
+			if (dotIdx > -1) {
+				clean = clean.substring(0, dotIdx + 1) + clean.substring(dotIdx + 1).replace(/\./g, '').substring(0, 2);
+			}
+			if (this.value !== clean) this.value = clean;
+			for (var j = 0; j < chips.length; j++) {
+				if (chips[j].getAttribute('data-amt') !== this.value) {
+					chips[j].classList.remove('is-active');
+				} else {
+					chips[j].classList.add('is-active');
+				}
+			}
+		});
+	}
+
+	// 预填金额联动：URL 带 money 时初始化即命中对应快捷金额（chip 高亮）
+	if (moneyInput && moneyInput.value) {
+		for (var n = 0; n < chips.length; n++) {
+			if (chips[n].getAttribute('data-amt') === moneyInput.value) chips[n].classList.add('is-active');
+		}
+	}
+
+	// 立即充值：校验后跳转确认下单页
+	var goPay = document.getElementById('goPay');
+	if (goPay) {
+		goPay.addEventListener('click', function(){
+			var uid = uidInput ? uidInput.value.replace(/[^0-9]/g, '') : '';
+			var money = moneyInput ? moneyInput.value : '';
+			if (!uid) { Theme.dialog.msg('请输入要充值的账号UID'); return; }
+			if (!money || parseFloat(money) < 1) { Theme.dialog.msg('请输入正确的充值金额（最低1元）'); return; }
+			window.location.href = '/pay/addmoney/pay?uid=' + encodeURIComponent(uid) + '&money=' + encodeURIComponent(money);
+		});
+	}
+})();
+</script>
+{if isMobile_overall()}
+	</div>
+	{include file="../../overall/wap/footer" /}
+{/if}

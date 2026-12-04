@@ -1,0 +1,35 @@
+{include file="../../overall/wap/header_common" /}
+<!-- WAP 顶部小导航：结构与 PythonCode app/templates/cms/wap/base.html 一致 -->
+<div class="wap-topbar">
+    <span>{if config('web_site_topzcnr')}{:config('web_site_topzcnr')}{else}欢迎您！{/if}</span>
+    <span>
+        <a href="/search" class="search-link"><i class="fa fa-search"></i> 全站搜索</a>
+        <span class="sep">|</span>
+        <a href="/doc">开发者文档</a>
+        <span class="sep">|</span>
+        <a href="/about/contact">联系我们</a>
+    </span>
+</div>
+<!-- WAP Header：深色渐变 + 金色站名 + 汉堡，与 Py 手机端同一套 -->
+<div class="wap-header">
+    <div class="brand">
+        {if $htm_qset['web_site_logo']}
+        <img src="{$htm_qset['web_site_logo']}" alt="{$htm_qset['web_site_jc']}">
+        {else/}
+        <span class="site-brand-mark"><i class="ti ti-api"></i></span>
+        {/if}
+        <span>{$htm_qset['web_site_jc']}</span>
+    </div>
+    <div class="menu-btn" id="wapMenuBtn" role="button" tabindex="0" aria-controls="wapNav" aria-expanded="false" aria-label="打开导航"><i class="fa fa-bars"></i></div>
+</div>
+<div class="wap-nav" id="wapNav">
+    <a href="/">首页</a>
+    <a href="/docs">API市场</a>
+    <a href="/skill/">Skill大厅</a>
+    {yzn module="cms" action="category" catid="0" cache="3600" order="listorder ASC" num="8" where="dhdisplay=1" return="wapNav"}
+    {foreach $wapNav as $key=>$vo}<a href="{$vo.url}">{$vo.catname}</a>{/foreach}
+    {/yzn}
+    <a href="/about">关于我们</a>
+    {if $userinfo}<a href="/member/index/index">用户中心</a><a href="{:url('member/index/logout')}">退出登录</a>{else}<a href="{:url('member/index/login')}">登录账号</a>{/if}
+</div>
+<main class="wap-content">

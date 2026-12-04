@@ -83,6 +83,15 @@ Thumbs.db
 # -------- 内部技术债文档 --------
 /extend/TECH_DEBT.md
 
+# -------- 运行态生成件（后台/站长运行时产物，非代码资产，不入库） --------
+/application/skill/script/
+/public/llms.txt
+/public/llms-full.txt
+/public/rss.xml
+/public/sitemap.xml
+/public/MP_verify_*.txt
+*.tgz
+
 # -------- 历史遗留目录（已不存在，保留兜底） --------
 /extend/Alipayp/
 /extend/Alipaypthree/

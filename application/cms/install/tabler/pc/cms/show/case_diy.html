@@ -1,0 +1,41 @@
+{include file="../../overall/header" /}
+{include file="common/header_ty" /}
+
+<div class="cms-single">
+	<article class="cms-article-card">
+		<header>
+			<h1 class="cms-article-title">{$title}</h1>
+		</header>
+
+		<!--S 案例信息 -->
+		{if condition="!empty($weburl) || !empty($xcxm)"}
+		<div class="cms-facts">
+			<div class="cms-fact">
+				<span class="cms-fact-label">网站名称</span>
+				<div class="cms-fact-value">{$title}</div>
+			</div>
+			{if $weburl}
+			<div class="cms-fact">
+				<span class="cms-fact-label">网站地址</span>
+				<div class="cms-fact-value"><a href="{$weburl}" target="_blank" rel="noopener noreferrer">{$weburl}</a></div>
+				<img class="cms-fact-qr" src="{:getQrcode($weburl)}" alt="{$title} 网站二维码" loading="lazy">
+			</div>
+			{/if}
+			{if $xcxm}
+			<div class="cms-fact">
+				<span class="cms-fact-label">小程序码</span>
+				<div class="cms-fact-value">微信扫码查看</div>
+				<img class="cms-fact-qr" src="{$xcxm}" alt="{$title} 小程序码" loading="lazy">
+			</div>
+			{/if}
+		</div>
+		{/if}
+		<!--E 案例信息 -->
+
+		<div class="neirong">{$content|raw}</div>
+	</article>
+</div>
+
+{include file="common/footer_ty" /}
+{include file="../../overall/footer_j" /}
+{include file="common/viewer_init" /}

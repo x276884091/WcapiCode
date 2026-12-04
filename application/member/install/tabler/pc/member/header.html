@@ -1,0 +1,86 @@
+{include file="../../overall/header_common" /}
+<header class="member-header">
+    <div class="member-header-inner">
+        <button type="button" class="btn btn-ghost btn-icon member-nav-toggle d-lg-none" data-sidebar-toggle aria-label="展开会员导航"><i class="ti ti-menu-2"></i></button>
+        <nav class="member-topnav" aria-label="会员快捷导航">
+            <a href="/paypoint" data-open="/paypoint" data-title="点数充值" data-height="650"><i class="ti ti-coins"></i>点数充值</a>
+            <a href="/pay/addmoney/paycard" data-open="/pay/addmoney/paycard" data-title="卡密充值" data-height="650"><i class="ti ti-ticket"></i>卡密充值</a>
+            <a href="/member/index/tongzhi"><i class="ti ti-bell"></i>通知设置</a>
+            <a href="/" target="_blank" rel="noopener"><i class="ti ti-world"></i>官网首页</a>
+        </nav>
+        <div class="member-header-actions">
+            <a class="member-home-link" href="/" aria-label="返回首页"><i class="ti ti-home"></i><span class="d-none d-sm-inline">首页</span></a>
+            <a id="mes_link" class="member-message-link" href="/message/index/group"><i class="ti ti-message-circle"></i><span class="d-none d-sm-inline">消息</span><span id="mes_badge" class="badge bg-danger" hidden>0</span></a>
+            <div class="dropdown">
+                <button type="button" class="member-user-button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <img class="avatar avatar-sm" src="{$userinfo.avatar}" alt="{$userinfo.username}">
+                    <span class="d-none d-md-inline">{$userinfo.username}</span><i class="ti ti-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    <a class="dropdown-item" href="/member/index/profile"><i class="ti ti-user"></i>用户中心</a>
+                    <a class="dropdown-item" href="/member/index/changepwd"><i class="ti ti-lock"></i>修改密码</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item text-danger" href="/member/index/logout"><i class="ti ti-logout"></i>退出登录</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+<div class="app-shell">
+    <aside class="app-sidebar" aria-label="会员中心导航">
+        <a class="sidebar-brand" href="/" aria-label="{:config('web_site_jc')} 首页">
+            <span class="sidebar-brand-mark"><i class="ti ti-api"></i></span>
+            <span class="sidebar-brand-name">{:config('web_site_jc')}</span>
+        </a>
+        <ul class="app-menu">
+            <li class="{if $Request.module=='member'}active{/if}">
+                <a href="javascript:;" data-menu-toggle><i class="ti ti-user-circle"></i><span>用户中心</span><i class="ti ti-chevron-right menu-arrow"></i></a>
+                <div class="dropdown-menu">
+                    <a class="{if $_W['module']=='member' && $_W['controller']=='index' && $_W['action']=='index'}active{/if}" href="/member/index/index">个人信息</a>
+                    <a class="{if $_W['module']=='member' && $_W['controller']=='index' && $_W['action']=='profile'}active{/if}" href="/member/index/profile">基础设置</a>
+                    <a class="{if $_W['module']=='member' && $_W['controller']=='realname'}active{/if}" href="/member/realname/index">实名认证</a>
+                    <a class="{if $Request.module=='member' && $Request.action=='changepwd'}active{/if}" href="{:url('member/index/changepwd')}?uid={$userinfo.id}">修改密码</a>
+                    <a class="{if $Request.module=='member' && $Request.action=='loginlog'}active{/if}" href="{:url('member/index/loginlog')}">登录日志</a>
+                    <a class="{if $_W['module']=='member' && $_W['controller']=='settings' && $_W['action']=='appkey'}active{/if}" href="/member/settings/appkey">API设置</a>
+                </div>
+            </li>
+            {if isModuleInstall('getapi')}
+            <li class="{if $Request.module=='getapi'}active{/if}">
+                <a href="javascript:;" data-menu-toggle><i class="ti ti-code"></i><span>开发者中心</span><i class="ti ti-chevron-right menu-arrow"></i></a>
+                <div class="dropdown-menu">
+                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='index'}active{/if}" href="/getapi/console/index">概览</a>
+                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='subscriptions'}active{/if}" href="/getapi/console/subscriptions">我的接口</a>
+                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='favorites'}active{/if}" href="/getapi/console/favorites">我的收藏</a>
+                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='stats'}active{/if}" href="/getapi/console/stats">调用统计</a>
+                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='bills'}active{/if}" href="/getapi/console/bills">账单明细</a>
+                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='bailianbills'}active{/if}" href="/getapi/console/bailianBills">AI账单明细</a>
+                    <a href="/doc" target="_blank" rel="noopener">API文档</a>
+                </div>
+            </li>
+            {/if}
+            {if isModuleInstall('pay')}
+            <li class="{if $Request.module=='pay'}active{/if}">
+                <a href="javascript:;" data-menu-toggle><i class="ti ti-wallet"></i><span>财务中心</span><i class="ti ti-chevron-right menu-arrow"></i></a>
+                <div class="dropdown-menu">
+                    <a class="{if $Request.module=='pay' && $Request.action=='xtorder'}active{/if}" href="{:url('pay/index/xtorder')}">系统订单</a>
+                    <a class="{if $Request.module=='pay' && $Request.controller.true=='tixian'}active{/if}" href="{:url('pay/Tixian/index')}">提现管理</a>
+                    <a class="{if $Request.module=='pay' && in_array($Request.action,['expenditure','income'])}active{/if}" href="{:url('pay/index/expenditure')}">收支记录</a>
+                    <a class="{if $Request.module=='pay' && $Request.action=='rebate'}active{/if}" href="{:url('pay/index/rebate')}">返佣订单</a>
+                    <a class="{if $Request.module=='pay' && $Request.action=='change_credit'}active{/if}" href="{:url('pay/index/change_credit')}">余额转换</a>
+                </div>
+            </li>
+            {/if}
+            {if isModuleInstall('message')}
+            <li class="{if $Request.module=='message'}active{/if}">
+                <a href="javascript:;" data-menu-toggle><i class="ti ti-mail"></i><span>短信息</span><i class="ti ti-chevron-right menu-arrow"></i></a>
+                <div class="dropdown-menu">
+                    <a class="{if $Request.module=='message' && $Request.action=='send'}active{/if}" href="{:url('message/index/send')}">发消息</a>
+                    <a class="{if $Request.module=='message' && $Request.action=='outbox'}active{/if}" href="{:url('message/index/outbox')}">发件箱</a>
+                    <a class="{if $Request.module=='message' && $Request.action=='inbox'}active{/if}" href="{:url('message/index/inbox')}">收件箱</a>
+                    <a class="{if $Request.module=='message' && $Request.action=='group'}active{/if}" href="{:url('message/index/group')}">系统消息</a>
+                </div>
+            </li>
+            {/if}
+        </ul>
+    </aside>
+    <main class="app-content member-surface">

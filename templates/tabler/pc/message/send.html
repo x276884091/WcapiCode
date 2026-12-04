@@ -1,0 +1,53 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief" data-tabs="user">
+    <div class="tab-content">
+        <div class="tab-pane show active">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="ti ti-send me-1"></i> 发送消息</h5></div>
+                <div class="card-body">
+                    <form class="theme-form" data-theme-form>
+                        <div class="theme-form-row">
+                            <label class="form-label">收信人</label>
+                            <div class="field-control">
+                                <input type="text" name="info[send_to]" required placeholder="请输入收信人" autocomplete="off" class="form-control">
+                            </div>
+                        </div>
+                        <div class="theme-form-row">
+                            <label class="form-label">标 题</label>
+                            <div class="field-control">
+                                <input type="text" name="info[subject]" required placeholder="请输入标题" autocomplete="off" class="form-control">
+                            </div>
+                        </div>
+                        <div class="theme-form-row">
+                            <label class="form-label">内 容</label>
+                            <div class="field-control">
+                                <textarea name="info[content]" required placeholder="请输入内容" class="form-control"></textarea>
+                            </div>
+                        </div>
+                        <div class="theme-form-row">
+                            <label class="form-label">验证码</label>
+                            <div class="field-control">
+                                <input type="text" name="verify" required placeholder="验证码" autocomplete="off" class="form-control">
+                            </div>
+                            <div class="field-control">
+                                <img id="verify" src="{:captcha_src()}" alt="验证码" class="captcha">
+                            </div>
+                        </div>
+                        <div class="theme-form-row">
+                            <button class="btn btn-primary" type="submit" data-type="theme-form" data-refresh="true">立即提交</button>
+                            <button type="reset" class="btn btn-primary">重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+
+    
+    Theme.form.listen();
+
+</script>
+{include file="../member/footer" /}

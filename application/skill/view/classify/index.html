@@ -1,0 +1,103 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">Skill分类</div>
+    <div class="layui-card-body">
+        <div class="layui-form layui-col-space10" style="margin-bottom:5px;">
+            <div class="layui-inline">
+                <select id="filterStatus">
+                    <option value="">状态</option>
+                    <option value="1">启用</option>
+                    <option value="0">停用</option>
+                </select>
+            </div>
+            <div class="layui-inline">
+                <input type="text" id="filterKeyword" placeholder="分类名称 / 标识" autocomplete="off" class="layui-input" style="width:220px;">
+            </div>
+            <div class="layui-inline">
+                <button class="layui-btn" id="btnSearch"><i class="iconfont icon-search"></i> 搜索</button>
+                <button class="layui-btn layui-btn-primary" id="btnReset">重置</button>
+            </div>
+        </div>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="statusTpl">
+    <input type="checkbox" name="status" value="{{d.id}}" data-href="{:url('multi')}?id={{d.id}}&param=status" lay-skin="switch" lay-text="启用|停用" lay-filter="switchStatus" {{ d.status==1 ? 'checked' : '' }}>
+</script>
+<script type="text/html" id="iconTpl">
+    <span style="display:inline-flex;width:28px;height:28px;border-radius:6px;background:#2563EB;color:#fff;align-items:center;justify-content:center;"><i class="fa {{ d.icon || 'fa-tag' }}"></i></span>
+</script>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-width="700" data-height="600" title="编辑分类">编辑</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'layer', 'form'], function() {
+    var table = layui.yznTable;
+    var form  = layui.form;
+    var $     = layui.$;
+    form.render();
+
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('add')}",
+        delete_url: "{:url('del')}",
+        modify_url: '{:url("multi")}',
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh',
+            [{
+                text: '添加',
+                url: init.add_url,
+                method: 'open',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-add',
+                extend: 'data-width="700" data-height="600"',
+            }], 'delete'
+        ],
+        url: '{:url("index")}',
+        cols: [
+            [
+                { type: 'checkbox', fixed: 'left' },
+                { field: 'id', width: 70, title: 'ID' },
+                { field: 'icon', width: 70, align: 'center', title: '图标', templet: '#iconTpl', unresize: true },
+                { field: 'name', title: '分类名称' },
+                { field: 'mark', width: 160, title: '标识' },
+                { field: 'skill_count', width: 100, title: 'Skill数' },
+                { field: 'listorder', width: 90, title: '排序' },
+                { field: 'status', width: 110, align: 'center', title: '状态', templet: '#statusTpl', unresize: true, selectList: { 0: '停用', 1: '启用' } },
+                { field: 'update_time', width: 170, title: '更新时间' },
+                { fixed: 'right', width: 130, title: '操作', toolbar: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+
+    function buildWhere() {
+        var st = $('#filterStatus').val();
+        var kw = $.trim($('#filterKeyword').val());
+        return { status: st || '', keyword: kw };
+    }
+
+    $('#btnSearch').on('click', function() {
+        layui.table.reload('currentTable', { where: buildWhere(), page: { curr: 1 } });
+    });
+    $('#btnReset').on('click', function() {
+        $('#filterStatus').val('');
+        $('#filterKeyword').val('');
+        form.render('select');
+        layui.table.reload('currentTable', { where: buildWhere(), page: { curr: 1 } });
+    });
+    $('#filterKeyword').on('keydown', function(e) {
+        if (e.keyCode === 13) $('#btnSearch').click();
+    });
+});
+</script>
+{/block}

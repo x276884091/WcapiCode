@@ -1,0 +1,16 @@
+{include file="../../overall/wap/header" /}
+{include file="../../overall/wap/header_ty" /}
+
+<div class="ml-gallery">
+	{yzn module="cms" action="lists" catid="$catid" cache="3600" order="listorder ASC" num="10" page="$page" return="data"}
+	{volist name="data" id="vo" mod="3"}
+	<div class="ml-photo">
+		<h2>{$vo.title}</h2>
+		{if $vo.thumb}<img src="{$vo.thumb}" alt="{$vo.title}" loading="lazy">{/if}
+	</div>
+	{/volist}
+	{/yzn}
+</div>
+
+{include file="list_page" /}
+{include file="../../overall/wap/footer" /}

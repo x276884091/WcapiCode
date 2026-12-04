@@ -36,6 +36,8 @@ class Config extends Adminbase
         if ($this->request->isAjax()) {
             $_list = $this->modelClass->view('config', 'id,name,title,type,listorder,status,update_time')
                 ->where('group', $group)
+                // 主题已收敛为单一 Tabler，历史上库里可能还有 theme 这一行，列表里不再显示
+                ->where('config.name', '<>', 'theme')
                 ->view('field_type', 'title as ftitle', 'field_type.name=config.type', 'LEFT')
                 ->order('listorder,id desc')
                 ->select();
@@ -51,10 +53,15 @@ class Config extends Adminbase
     public function setting($group = 'base')
     {
         if ($this->request->isPost()) {
-            $data = $this->request->post('modelField/a');
+            $data = (array) $this->request->post('modelField/a');
+            // 后台不再提供主题切换：丢弃可能残留的 theme 提交，避免旧表单把模板切回 default
+            unset($data['theme']);
             // 查询该分组下所有的配置项名和类型
             $items = ConfigModel::where('group', $group)->where('status', 1)->column('name,type');
             foreach ($items as $name => $type) {
+                if ($name === 'theme') {
+                    continue;
+                }
                 //查看是否赋值
                 if (!isset($data[$name])) {
                     switch ($type) {
@@ -114,6 +121,8 @@ class Config extends Adminbase
                     $value['value'] = htmlspecialchars_decode($value['value']);
                 }
             }
+            // 主题已收敛为单一 Tabler，库里残留的 theme 配置项不再出现在设置页
+            unset($configList['theme']);
             $this->assign([
                 'fieldList' => $configList,
                 'group'     => $group,

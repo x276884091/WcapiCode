@@ -96,6 +96,7 @@
     .market-tab{white-space:nowrap;flex-shrink:0;}
 }
 @media(max-width:576px){
+    .market-wrap{padding:0 8px;}
     .market-grid{grid-template-columns:1fr;}
     .market-hero-tags{gap:12px;}
     .market-hero-tag{font-size:12px;}

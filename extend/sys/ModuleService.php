@@ -99,12 +99,9 @@ class ModuleService
         }
         //执行数据库脚本安装
         self::runSQL($name);
-        //前台模板
+        //前台模板（仅 Tabler 主题）
         $installdir = APP_PATH . "{$name}" . DS . "install" . DS;
-        if (is_dir($installdir . "template" . DS)) {
-            //拷贝模板到前台模板目录中去
-            File::copy_dir($installdir . "template" . DS, self::getTemplatePath());
-        }
+        ThemeTemplateService::install($installdir, TEMPLATE_PATH);
         //静态资源文件
         if (file_exists($installdir . "public" . DS)) {
             //拷贝模板到前台模板目录中去
@@ -156,10 +153,8 @@ class ModuleService
         } catch (Exception $e) {
             throw new Exception($e->getMessage());
         }
-        //删除模块前台模板
-        if (is_dir(self::getTemplatePath() . $name . DS)) {
-            File::del_dir(self::getTemplatePath() . $name . DS);
-        }
+        //删除模块在 Tabler 及历史目录中的前台模板
+        ThemeTemplateService::uninstall(TEMPLATE_PATH, [$name, 'pc/' . $name, 'wap/' . $name]);
         //静态资源移除
         if (is_dir(self::getExtresPath($name))) {
             File::del_dir(self::getExtresPath($name));
@@ -383,7 +378,7 @@ class ModuleService
      */
     public static function getTemplatePath()
     {
-        return TEMPLATE_PATH . 'default' . DS;
+        return TEMPLATE_PATH . 'tabler' . DS;
     }
     /**
      * 获取资源的目录

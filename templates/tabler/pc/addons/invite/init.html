@@ -1,0 +1,114 @@
+{include file="../member/header" /}
+
+<div class="theme-tabs theme-tabs-brief">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item active"><a class="nav-link active" aria-current="page" href="#invite">邀请好友</a></li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane show active" id="invite">
+            <div class="row g-3">
+                <div class="col-lg-5">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">专属邀请链接</h2>
+                            <p class="card-subtitle">分享给好友注册，双方均可获得积分奖励。</p>
+                        </div>
+                        <div class="card-body">
+                            <label class="form-label" for="inviteLink">邀请链接</label>
+                            <div class="input-group">
+                                <input id="inviteLink" class="form-control" type="text" readonly value="{:url('addons/invite/index','',false,true)}?userCode={$userCode}">
+                                <button class="btn btn-primary" type="button" data-theme-copy="{:url('addons/invite/index','',false,true)}?userCode={$userCode}">
+                                    <i class="ti ti-copy"></i> 复制链接
+                                </button>
+                            </div>
+                            <div class="alert alert-info mt-3 mb-0" role="alert">
+                                <i class="ti ti-info-circle me-1"></i>好友通过此链接完成注册后，邀请记录会自动出现在下方。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">推广说明</h2>
+                        </div>
+                        <div class="card-body">
+                            <ul class="mb-0">
+                                <li>请勿作弊，否则相关账户将被封禁且不另行通知。</li>
+                                <li>注册成功后，你将获得 <strong>{$config.inviterscore}</strong> 积分，好友获得 <strong>{$config.inviteescore}</strong> 积分。</li>
+                                {if $config.dailymaxinvite}
+                                <li>每天邀请的前 <strong>{$config.dailymaxinvite}</strong> 名好友赠送积分，之后的不再赠送。</li>
+                                {/if}
+                                <li>推广统计可能与实际数据存在差异，具体以实际记录为准。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h2 class="card-title">邀请记录</h2>
+                    <p class="card-subtitle">查看通过你的邀请链接完成注册的好友记录。</p>
+                </div>
+                <div class="card-body">
+                    <table class="d-none" id="inviteTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+Theme.ready(function () {
+    var util = Theme.util;
+
+    Theme.table.render({
+        id: 'inviteTable',
+        elem: '#inviteTable',
+        url: '{:url("init")}',
+        toolbar: ['refresh'],
+        cols: [[
+            {field: 'id', width: 70, title: 'ID'},
+            {
+                field: 'invited',
+                width: 90,
+                title: '头像',
+                templet: function (row) {
+                    var invited = row.invited || {};
+                    if (!invited.avatar) {
+                        return '<span class="avatar avatar-sm bg-secondary-lt"><i class="ti ti-user"></i></span>';
+                    }
+                    return '<img class="avatar avatar-sm" src="' + util.escape(invited.avatar) + '" alt="' + util.escape(invited.username || '受邀用户') + '">';
+                }
+            },
+            {
+                field: 'invited',
+                title: '用户名',
+                templet: function (row) {
+                    return util.escape(row.invited && row.invited.username || '已注销用户');
+                }
+            },
+            {
+                field: 'invited',
+                title: '邮箱',
+                templet: function (row) {
+                    return util.escape(row.invited && row.invited.email || '-');
+                }
+            },
+            {field: 'ip', width: 170, title: 'IP'},
+            {
+                field: 'create_time',
+                width: 180,
+                title: '加入时间',
+                templet: function (row) {
+                    return util.escape(util.formatDate(row.create_time));
+                }
+            }
+        ]],
+        page: {}
+    });
+});
+</script>
+
+{include file="../member/footer" /}

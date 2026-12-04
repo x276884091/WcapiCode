@@ -1,0 +1,41 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief">
+	<div class="tab-content">
+		<div class="row g-4">
+			<div class="col-md-3 col-sm-6">
+				<div class="stat-card">
+					<div class="stat-label">今日调用</div>
+					<div class="stat-value is-brand">{:number_format((float)$todayCalls, 0, '.', ',')}</div>
+				</div>
+			</div>
+			<div class="col-md-3 col-sm-6">
+				<div class="stat-card">
+					<div class="stat-label">本月消费(元)</div>
+					<div class="stat-value is-warn">{:number_format((float)$monthCost, 2, '.', ',')}</div>
+				</div>
+			</div>
+			<div class="col-md-3 col-sm-6">
+				<div class="stat-card">
+					<div class="stat-label">当前余额(元)</div>
+					<div class="stat-value is-success">{:number_format((float)$point, 2, '.', ',')}</div>
+				</div>
+			</div>
+			<div class="col-md-3 col-sm-6">
+				<div class="stat-card">
+					<div class="stat-label">已申请接口</div>
+					<div class="stat-value is-muted">{:number_format((float)$subCount, 0, '.', ',')}</div>
+				</div>
+			</div>
+		</div>
+		<div class="theme-panel">
+			<div class="theme-panel-title">快速入口</div>
+			<div class="theme-panel-actions">
+				<a href="/member/settings/appkey" class="btn btn-primary btn-sm"><i class="ti ti-key"></i>API设置</a>
+				<a href="/getapi/console/subscribe" class="btn btn-white btn-sm"><i class="ti ti-plus"></i>申请接口</a>
+				<a href="/getapi/console/stats" class="btn btn-white btn-sm"><i class="ti ti-chart-line"></i>调用统计</a>
+				<a href="/doc" target="_blank" class="btn btn-white btn-sm"><i class="ti ti-book"></i>API文档</a>
+			</div>
+		</div>
+	</div>
+</div>
+{include file="../member/footer" /}

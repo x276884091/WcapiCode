@@ -1,0 +1,131 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">Skill列表</div>
+    <div class="layui-card-body">
+        <div class="layui-form layui-col-space10" style="margin-bottom:5px;">
+            <div class="layui-inline">
+                <select id="filterStatus">
+                    <option value="">状态</option>
+                    <option value="1">上线</option>
+                    <option value="0">下线</option>
+                </select>
+            </div>
+            <div class="layui-inline">
+                <select id="filterClassify">
+                    <option value="">分类</option>
+                    {volist name="classifyList" id="c"}
+                    <option value="{$c.mark}">{$c.name}</option>
+                    {/volist}
+                </select>
+            </div>
+            <div class="layui-inline">
+                <input type="text" id="filterKeyword" placeholder="Skill名称 / Skill标识" autocomplete="off" class="layui-input" style="width:220px;">
+            </div>
+            <div class="layui-inline">
+                <button class="layui-btn" id="btnSearch"><i class="iconfont icon-search"></i> 搜索</button>
+                <button class="layui-btn layui-btn-primary" id="btnReset">重置</button>
+            </div>
+        </div>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="statusTpl">
+    <input type="checkbox" name="status" value="{{d.id}}" data-href="{:url('multi')}?id={{d.id}}&param=status" lay-skin="switch" lay-text="上线|下线" lay-filter="switchStatus" {{ d.status==1 ? 'checked' : '' }}>
+</script>
+<script type="text/html" id="barTool">
+    {{# if(d.status == 1){ }}
+    <a href="/skill/{{ d.mark }}" target="_blank" class="layui-btn layui-btn-normal layui-btn-xs" title="查看前台页面">前台</a>
+    {{# } else { }}
+    <a href="javascript:;" class="layui-btn layui-btn-disabled layui-btn-xs js-offline-tip" title="下线状态不可预览">已下线</a>
+    {{# } }}
+    <a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-width="1050" data-height="900" title="编辑Skill">编辑</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'layer', 'form'], function() {
+    var table = layui.yznTable;
+    var form  = layui.form;
+    var $     = layui.$;
+    form.render();
+
+    var init = {
+        table_elem: '#currentTable',
+        add_url: "{:url('add')}",
+        delete_url: "{:url('del')}",
+        modify_url: '{:url("multi")}',
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh',
+            [{
+                text: '添加',
+                url: init.add_url,
+                method: 'open',
+                class: 'layui-btn layui-btn-normal layui-btn-sm',
+                icon: 'iconfont icon-add',
+                extend: 'data-width="1050" data-height="900"',
+            }], 'delete'
+        ],
+        url: '{:url("index")}',
+        cols: [
+            [
+                { type: 'checkbox', fixed: 'left' },
+                { field: 'id', width: 70, title: 'ID' },
+                { field: 'name', title: '名称' },
+                { field: 'mark', width: 160, title: '标识' },
+                { field: 'classify_name', width: 110, title: '分类' },
+                { field: 'need_key', width: 90, align: 'center', title: '需KEY', templet: function(d){ return d.need_key == 1 ? '<span class="layui-badge layui-bg-orange">需KEY</span>' : '<span class="layui-badge layui-bg-gray">免KEY</span>'; } },
+                { field: 'status', width: 110, align: 'center', title: '状态', templet: '#statusTpl', unresize: true, selectList: { 0: '下线', 1: '上线' } },
+                { field: 'download_count', width: 100, title: '下载次数' },
+                { field: 'view_count', width: 100, title: '浏览次数' },
+                { field: 'copy_count', width: 100, title: '复制次数' },
+                { field: 'update_time', width: 170, title: '更新时间' },
+                { fixed: 'right', width: 180, title: '操作', toolbar: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+
+    // 收集筛选条件（全部键始终传递，空值后端忽略；避免 layui reload 深合并导致旧条件残留）
+    function buildWhere() {
+        var st = $('#filterStatus').val();
+        var kw = $.trim($('#filterKeyword').val());
+        return {
+            status: st || '',
+            classify: $('#filterClassify').val() || '',
+            keyword: kw
+        };
+    }
+
+    // 搜索（yznTable 封装无 reload，须用原生 layui.table.reload）
+    $('#btnSearch').on('click', function() {
+        layui.table.reload('currentTable', { where: buildWhere(), page: { curr: 1 } });
+    });
+
+    // 重置
+    $('#btnReset').on('click', function() {
+        $('#filterStatus').val('');
+        $('#filterClassify').val('');
+        $('#filterKeyword').val('');
+        form.render('select');
+        layui.table.reload('currentTable', { where: buildWhere(), page: { curr: 1 } });
+    });
+
+    // 回车搜索
+    $('#filterKeyword').on('keydown', function(e) {
+        if (e.keyCode === 13) $('#btnSearch').click();
+    });
+
+    // 下线 Skill 点前台提示
+    $(document).on('click', '.js-offline-tip', function() {
+        layer.msg('该 Skill 已下线');
+    });
+});
+</script>
+{/block}

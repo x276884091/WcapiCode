@@ -1,0 +1,112 @@
+{include file="../member/header" /}
+
+<div class="theme-tabs theme-tabs-underline">
+    <ul class="nav nav-tabs" role="tablist" >
+		<li class="nav-item {if $_W['action'] == 'expenditure'}active{/if}"><a class="nav-link {if $_W['action'] == 'expenditure'}active{/if}" href="{:url('expenditure')}?ymid=list">支出记录</a></li>
+		<li class="nav-item {if $_W['action'] == 'income'}active{/if}"><a class="nav-link {if $_W['action'] == 'income'}active{/if}" href="{:url('income')}?ymid=list">收入记录</a></li>
+	</ul>
+	<div class="tab-content"></div>
+	<form class="theme-form" id="tableFilter" method="get">
+		<input type="hidden" name="ymid" value="list" />
+		<div class="theme-form-toolbar">
+			<div class="filter-item">
+				<label class="form-label">货币</label>
+				<select name="cx_type" class="form-select">
+					<option value="">全部</option>
+					<option value="1" {if $_GET['cx_type']=='1'}  selected {/if}>保证金</option>
+					<option value="2" {if $_GET['cx_type']=='2'} selected {/if}>点数</option>
+					<option value="3" {if $_GET['cx_type']=='3'} selected {/if}>佣金</option>
+				</select>
+			</div>
+			<div class="filter-item">
+				<label class="form-label">订单号</label>
+				<input type="text" placeholder="订单号" class="form-control" name="cx_creat_at" value="{$_GET['cx_creat_at']}">
+			</div>
+			<button type="submit" class="btn btn-primary"><i class="ti ti-search"></i> 筛选</button>
+		</div>
+	</form>
+    <div class="tab-content">
+		<div class="tab-pane show active">
+			<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="barTool">
+	<a data-open="{:url('income')}?ymid=add&id={{ d.id }}" class="btn btn-sm btn-outline-primary" title="收入记录详情">详情</a>
+</script>
+
+<script type="text/html" id="status">
+{literal}{{if d.status =='succ'}}{/literal}
+	<span class="btn btn-status-ok btn-sm">已支付</span>
+{literal}{{else}}{/literal}
+	<span class="btn btn-status-muted btn-sm">未支付</span>
+{literal}{{/if}}{/literal}
+</script>
+<script type="text/html" id="type">
+{literal}{{if d.type ==1}}{/literal}
+	<span class="btn btn-status-info btn-sm">保证金</span>
+{literal}{{/if}}{/literal}
+{literal}{{if d.type ==2}}{/literal}
+	<span class="btn btn-status-warn btn-sm">点数</span>
+{literal}{{/if}}{/literal}
+{literal}{{if d.type ==3}}{/literal}
+	<span class="btn btn-status-info btn-sm">佣金</span>
+{literal}{{/if}}{/literal}
+{literal}{{if d.type !=1 && d.type !=2 && d.type !=3}}{/literal}
+	<span class="btn btn-status-muted btn-sm">未知</span>
+{literal}{{/if}}{/literal}
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+
+var table = Theme.table;
+var util = Theme.util;
+
+    var table = Theme.table;
+	
+	var init = {
+        table_elem: '#currentTable',
+        delete_url: "{:url('income')}?ymid=del",
+    };
+
+    table.render({
+		init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        filter: '#tableFilter',
+        title: '收入记录',
+        toolbar: [
+			'refresh',
+			//'delete'
+		],
+		url: "{:url('income')}?ymid=list&uid={$_GET['uid']}&cx_type={$_GET['cx_type']}&cx_creat_at={$_GET['cx_creat_at']}",
+        cols: [[
+			//{ type: 'checkbox'}, // 全选操作
+			{ field: 'trade_sn', title: '流水号', width: 300},
+			{ field: 'orderid_id', title: '订单号',
+				templet: function(data){
+					return '<span class="theme-link">' + data.orderid_id + '</span>';
+				}
+			},
+			{ field: 'type', width: 90, title: '货币', templet: '#type'},
+			{ field: 'money', title: '金额(元)' , width: 150,
+				templet:function(data){
+					return '<span class="theme-money">' + data.money + '</span>';
+				}
+			},
+			{ field: 'addtime', width: 150, title: '创建时间', sort: true,
+				templet:function(data){
+					return Theme.util.toDateString(data.addtime*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			//{ field: 'status', width: 80, title: '状态', templet: '#status'},
+			{ fixed: 'right', width: 70, title: '操作', toolbar: '#barTool' }
+        ]],
+		page: {}
+    });
+
+</script>
+
+{include file="../member/footer" /}

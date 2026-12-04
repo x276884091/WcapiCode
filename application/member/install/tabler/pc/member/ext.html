@@ -1,0 +1,76 @@
+{include file="header" /}
+<nav class="nav nav-tabs theme-tabs theme-tabs-underline" aria-label="会员资料设置">
+    <a class="nav-link" href="/member/index/profile">账号设置</a>
+    <a class="nav-link active" href="/member/index/ext">资料设置</a>
+    <a class="nav-link" href="/member/index/tixian">提现设置</a>
+    <a class="nav-link" href="/member/index/tongzhi">通知设置</a>
+</nav>
+<form class="theme-form" action="{:url('member/index/ext')}" method="post" data-theme-form>
+<div class="card">
+    <div class="card-header">联系资料</div>
+    <div class="card-body">
+        <div class="form-row"><label for="ext-sex">性别</label><div class="form-control-wrap"><select id="ext-sex" class="form-select field-control" name="sex" required><option value="0" {if !$ext.sex}>selected{/if}>保密</option><option value="1" {if $ext.sex == 1}>selected{/if}>男</option><option value="2" {if $ext.sex == 2}>selected{/if}>女</option></select></div></div>
+            <div class="form-row"><label for="ext-birthday">生日</label><div class="form-control-wrap"><input id="ext-birthday" class="form-control field-control" type="date" name="birthday" value="{$ext.birthday_str}" min="1950-01-01" max="{:date('Y-m-d')}"></div></div>
+            <div class="form-row"><label for="ext-person">联系人</label><div class="form-control-wrap"><input id="ext-person" class="form-control field-control" type="text" name="lx_people" value="{$ext.lx_people}" placeholder="如：张三"></div></div>
+            <div class="form-row"><label for="ext-mobile">联系手机</label><div class="form-control-wrap"><input id="ext-mobile" class="form-control field-control" type="tel" name="lx_mobile" value="{$ext.lx_mobile}" pattern="^1\d{10}$" placeholder="请输入手机号"></div></div>
+            <div class="form-row"><label for="ext-email">联系邮箱</label><div class="form-control-wrap"><input id="ext-email" class="form-control field-control" type="email" name="lx_email" value="{$ext.lx_email}" placeholder="请输入邮箱"></div></div>
+            <div class="form-row"><label for="ext-wechat">联系微信</label><div class="form-control-wrap"><input id="ext-wechat" class="form-control field-control" type="text" name="lx_wx" value="{$ext.lx_wx}" placeholder="请输入微信号"></div></div>
+            <div class="form-row"><label for="ext-qq">联系 QQ</label><div class="form-control-wrap"><input id="ext-qq" class="form-control field-control" type="text" name="lx_qq" value="{$ext.lx_qq}" placeholder="请输入 QQ 号"></div></div>
+    </div>
+</div>
+<div class="card mt-4">
+    <div class="card-header">常用地址</div>
+    <div class="card-body">
+            <div class="form-row"><label for="ext-province">所在省</label><div class="form-control-wrap"><select id="ext-province" class="form-select field-control" name="reg_prov_id"><option value="">请选择省</option></select></div></div>
+            <div class="form-row"><label for="ext-city">所在市</label><div class="form-control-wrap"><select id="ext-city" class="form-select field-control" name="reg_area_id"><option value="">请选择市</option></select></div></div>
+            <div class="form-row"><label for="ext-district">所在区</label><div class="form-control-wrap"><select id="ext-district" class="form-select field-control" name="reg_district_id"><option value="">请选择区</option></select></div></div>
+            <div class="form-row"><label for="ext-address">详细地址</label><div class="form-control-wrap"><input id="ext-address" class="form-control field-control" type="text" name="lx_address" value="{$ext.lx_address}" placeholder="街道、楼栋、门牌号"></div></div>
+            <div class="form-row"><label for="ext-url">联系 URL</label><div class="form-control-wrap"><input id="ext-url" class="form-control field-control" type="url" name="lx_url" value="{$ext.lx_url}" placeholder="https://"></div></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit"><i class="ti ti-check me-2"></i>保存资料</button></div>
+    </div>
+</div>
+</form>
+<script>
+Theme.ready(function () {
+    // 注意：TP5.1 模板引擎不区分 JS 注释，注释文本里也不得出现以「左花括号+冒号」开头的
+    // 函数调用写法；该写法直接 echo、不做 HTML 转义，且不支持 raw 过滤器。
+    var areaData = {:json_encode(getAreaData())};
+    var province = $('#ext-province');
+    var city = $('#ext-city');
+    var district = $('#ext-district');
+    // 回显兜底：省/市/区的编码列是 int，线上 MySQL 是非严格模式（sql_mode=NO_ENGINE_SUBSTITUTION），
+    // 空串提交上来会被静默存成 0，库里因此有 reg_*_id = 0 的脏数据。0 匹配不到任何 option，
+    // 直接 .val(0) 会把 selectedIndex 置为 -1，下拉框显示成空白而不是「请选择省」。
+    // 只有「值非空且确实存在对应 option」才拿来回显，否则回落到首个空选项。
+    function pickValue(select, value) {
+        value = value == null ? '' : String(value);
+        return value && select.find('option[value="' + value + '"]').length ? value : '';
+    }
+    function fillCities(provinceName, selected) {
+        var html = '<option value="">请选择市</option>';
+        var items = areaData[provinceName] && areaData[provinceName].items || {};
+        Object.keys(items).forEach(function (name) { html += '<option value="' + Theme.util.escape(items[name].val) + '">' + Theme.util.escape(name) + '</option>'; });
+        city.html(html).val(selected || '');
+    }
+    function fillDistricts(selected) {
+        var provinceName = province.find('option:selected').text();
+        var cityName = city.find('option:selected').text();
+        var cities = areaData[provinceName] && areaData[provinceName].items || {};
+        var items = cities[cityName] && cities[cityName].items || {};
+        var html = '<option value="">请选择区</option>';
+        Object.keys(items).forEach(function (name) { html += '<option value="' + Theme.util.escape(items[name]) + '">' + Theme.util.escape(name) + '</option>'; });
+        district.html(html).val(selected || '');
+    }
+    Object.keys(areaData).forEach(function (name) { province.append('<option value="' + Theme.util.escape(areaData[name].val) + '">' + Theme.util.escape(name) + '</option>'); });
+    province.val(pickValue(province, '{$ext.reg_prov_id|default=""}'));
+    if (province.val()) fillCities(province.find('option:selected').text(), pickValue(city, '{$ext.reg_area_id|default=""}'));
+    if (city.val()) fillDistricts(pickValue(district, '{$ext.reg_district_id|default=""}'));
+    province.on('change', function () { fillCities(province.find('option:selected').text(), ''); fillDistricts(''); });
+    city.on('change', function () { fillDistricts(''); });
+    Theme.form.listen(function (response) {
+        Theme.dialog.msg(response.msg || '资料已保存', 'success');
+        return false;
+    });
+});
+</script>
+{include file="footer" /}

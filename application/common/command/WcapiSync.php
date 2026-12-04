@@ -9,6 +9,12 @@ cd /www/wwwroot/你的站点目录
 /www/server/php/74/bin/php think WcapiSync group        # 手动：仅同步接口关联组
 /www/server/php/74/bin/php think WcapiSync incremental  # 手动：接口增量同步（全选字段组）
 /www/server/php/74/bin/php think WcapiSync full         # 手动：接口全量同步（全选字段组，不加删除护栏）
+/www/server/php/74/bin/php think WcapiSync skill        # 手动：Skill 分类+列表+技能包全跑（重下全部包，兼作刷正/重试）
+
+流程顺序固定为：同步（落库上游原文）→ 包下载解压 → 同步后改写 → 媒体本地化。
+改写必须在本地化之前：正文图片 URL 的域名会被改成本站，先本地化会去不存在的
+https://{本站域}/uploads/... 拉图（虽不致死循环，但白跑一批并留下 failed）。
+计划任务里的 Skill（sync_skill 开关）走增量；手动 skill 子命令走全量。
 */
 namespace app\common\command;
 
@@ -19,6 +25,8 @@ use think\console\input\Argument;
 use app\getapi\model\GetapiSetting;
 use app\getapi\service\MediaLocalizer;
 use app\getapi\service\ProductSyncService;
+use app\getapi\service\SyncRewriter;
+use app\skill\service\SkillSyncService;
 use think\facade\Log;
 
 class WcapiSync extends Command
@@ -26,14 +34,14 @@ class WcapiSync extends Command
     protected function configure()
     {
         $this->setName('WcapiSync')
-            ->addArgument('action', Argument::OPTIONAL, '执行动作：auto/category/group/incremental/full', 'auto')
-            ->setDescription('自动同步网程API接口（分类/关联组/接口信息，从 PythonCode /api-sync 拉取）');
+            ->addArgument('action', Argument::OPTIONAL, '执行动作：auto/category/group/incremental/full/skill', 'auto')
+            ->setDescription('自动同步网程API接口（分类/关联组/接口信息/Skill，从 PythonCode /api-sync 拉取）');
     }
 
     protected function execute(Input $input, Output $output)
     {
         $action = $input->getArgument('action');
-        $allowed = ['auto', 'category', 'group', 'incremental', 'full'];
+        $allowed = ['auto', 'category', 'group', 'incremental', 'full', 'skill'];
         if (!in_array($action, $allowed, true)) {
             $output->writeln("<error>无效动作: {$action}，可选: " . implode(' / ', $allowed) . "</error>");
             return;
@@ -49,6 +57,9 @@ class WcapiSync extends Command
             $this->doProducts($output, 'incremental');
         } elseif ($action === 'full') {
             $this->doProducts($output, 'full');
+        } elseif ($action === 'skill') {
+            // 手动入口固定走全量：重下全部包 + 刷正历史未改写数据
+            $this->doSkill($output, false);
         }
     }
 
@@ -86,6 +97,11 @@ class WcapiSync extends Command
         } else {
             $mode = (int) GetapiSetting::get('sync_mode', 0);
             $this->syncProducts($output, $mode === 1 ? 'full' : 'incremental', $groups, true);
+        }
+
+        // 4. Skill（独立开关 sync_skill，默认关闭）：计划任务走增量，省带宽且避免每天重下全部包
+        if ((int) GetapiSetting::get('sync_skill', 0) === 1) {
+            $this->doSkill($output, true);
         }
 
         $output->writeln('=== 接口自动同步结束 ===');
@@ -144,11 +160,58 @@ class WcapiSync extends Command
             $output->writeln("<error>接口{$mode}同步失败: {$e->getMessage()}</error>");
             return;   // 同步失败不跑本地化
         }
-        // 同步只写库（保留远程 URL）；CLI 无 Web 超时，循环跑完所有本地化批次
+        // 同步只写库（保留远程 URL 与上游原文）；改写与本地化都是独立消费循环
+        // 顺序：改写 → 本地化（改写会把正文图片 URL 域名换成本站，先本地化会白跑一批）
+        $this->runRewrite($output);
         $pending = (int) ($r['pending_localize'] ?? 0);
         if ($pending > 0) {
             $this->runLocalize($output, $pending);
         }
+    }
+
+    /**
+     * CLI 循环消费同步后改写（与 Web 轮询 Sync::syncRewrite 共用同一消费函数）
+     * 2026-11-21 定稿：只改写技能包内的 manifest.json（数据表字段不参与）。
+     * 选取条件只有一个：文件内仍含上游源串 → 改完自动不再命中，幂等且顺带刷正历史数据。
+     * 开关（rewrite_open）关闭时打一行日志直接返回，不碰数据也不报错。
+     */
+    private function runRewrite(Output $output)
+    {
+        if (!SyncRewriter::enabled()) {
+            $output->writeln('同步后改写 - 开关已关闭（rewrite_open=0），跳过。');
+            return;
+        }
+        $batch = SyncRewriter::DEFAULT_BATCH;
+        $totalFile = 0;
+        $warns  = [];
+        $guard  = 0;
+        $output->writeln("开始同步后改写（只改技能包 manifest.json），每批 {$batch} 个…");
+        while (true) {
+            try {
+                $files = SyncRewriter::runPackageFileBatch($batch);
+            } catch (\Exception $e) {
+                Log::error('WcapiSync rewrite: ' . $e->getMessage());
+                $output->writeln("<error>同步改写批次异常: {$e->getMessage()}</error>");
+                break;
+            }
+            $totalFile += $files['processed'];
+            $w = (string) ($files['warning'] ?? '');
+            if ($w !== '' && !isset($warns[$w])) {
+                $warns[$w] = true;
+                $output->writeln('<error>' . $w . '</error>');
+            }
+            $output->writeln("  本批改写包内 manifest.json {$files['processed']} 个");
+            $remaining = (int) $files['remaining'];
+            $processed = (int) $files['processed'];
+            if ($remaining <= 0 || $processed <= 0) {
+                break;
+            }
+            if (++$guard > 100000) {   // 安全护栏：极端情况下 remaining 不减时避免死循环
+                $output->writeln('<error>改写循环超过安全上限，中止（请检查【同步改写配置】上游串与本站串是否互为子串）</error>');
+                break;
+            }
+        }
+        $output->writeln("同步后改写完成 - 共改写包内 manifest.json {$totalFile} 个。");
     }
 
     /**
@@ -184,5 +247,62 @@ class WcapiSync extends Command
             }
         }
         $output->writeln("媒体本地化完成 - 共处理 {$totalProcessed} 条，新转存 {$totalFiles} 个文件，复用已有 {$totalReused} 个，失败 {$totalFailed}。");
+    }
+
+    /**
+     * Skill 同步（auto 走增量、手动 skill 子命令走全量）：分类+表同步后 CLI 循环消费包批次，
+     * 再跑同步后改写（包文件与 Skill 表字段的改写都不在同步链路里做）
+     * @param bool $incremental true = 增量（表行按 update_time 跳过，包只下本地缺失版本）
+     */
+    private function doSkill(Output $output, $incremental = false)
+    {
+        try {
+            $c = SkillSyncService::syncClassifies($incremental);
+            $s = SkillSyncService::syncSkills($incremental);
+        } catch (\Exception $e) {
+            Log::error('WcapiSync skill: ' . $e->getMessage());
+            $output->writeln("<error>Skill 同步失败: {$e->getMessage()}</error>");
+            return;
+        }
+        $output->writeln("Skill 分类同步 - 新增 {$c['added']} 条，更新 {$c['updated']} 条，跳过 {$c['skipped']} 条；"
+            . "Skill 列表同步 - 新增 {$s['added']} 条，更新 {$s['updated']} 条，跳过 {$s['skipped']} 条。");
+        $pending = (int) ($s['pending_packages'] ?? 0);
+        if ($pending > 0) {
+            $this->runSkillPackages($output, $pending);
+        }
+        $this->runRewrite($output);
+    }
+
+    /**
+     * CLI 循环消费 Skill 包队列（cron 无 Web 超时；每批 3 个 mark，同 runLocalize 模式）
+     * 与 Web 轮询共用 SkillSyncService::syncPackagesBatch，失败保留队列下批重试，幂等安全。
+     */
+    private function runSkillPackages(Output $output, $pending)
+    {
+        $output->writeln("开始 Skill 包同步，待处理约 {$pending} 个，每批 3 个…");
+        $totalProcessed = 0; $totalFailed = 0; $guard = 0;
+        while (true) {
+            try {
+                $r = SkillSyncService::syncPackagesBatch(3);
+            } catch (\Exception $e) {
+                Log::error('WcapiSync skill packages: ' . $e->getMessage());
+                $output->writeln("<error>Skill 包批次异常: {$e->getMessage()}</error>");
+                break;
+            }
+            $totalProcessed += $r['processed'];
+            $totalFailed    += $r['failed'];
+            $output->writeln("  本批处理 {$r['processed']} 个包" . ($r['failed'] > 0 ? "，失败 {$r['failed']} 个" : '') . "，剩余 {$r['remaining']} 个");
+            if (($r['rewrite_warning'] ?? '') !== '') {
+                $output->writeln('<error>' . $r['rewrite_warning'] . '</error>');
+            }
+            if ($r['remaining'] <= 0 || $r['processed'] <= 0) {
+                break;
+            }
+            if (++$guard > 100000) {   // 安全护栏：极端情况下 remaining 不减时避免死循环
+                $output->writeln('<error>Skill 包循环超过安全上限，中止（请检查 skill_sync_pending 队列是否被正确出队）</error>');
+                break;
+            }
+        }
+        $output->writeln("Skill 包同步完成 - 共处理 {$totalProcessed} 个包，失败 {$totalFailed} 个。");
     }
 }

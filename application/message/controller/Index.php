@@ -246,11 +246,18 @@ class Index extends MemberBase
      */
     public function dele() {
         $id = $this->request->param('id/d', 0);
-		$res = Message_Model::where('id',$id)->delete();
-        if ($res !== false) {
+		// 归属校验：收件箱(inbox)与发件箱(outbox)共用本方法，必须「收 or 发」都算本人，
+		// 只判 send_to 会导致发件箱删不掉；同文件 read()/read_only() 均有归属条件，此处为漏项
+		$username = $this->auth->username;
+		$res = Message_Model::where('id', $id)
+			->where(function ($query) use ($username) {
+				$query->where('send_to', $username)->whereOr('send_from', $username);
+			})->delete();
+		// delete() 未命中任何行时返回 0，旧判据 $res !== false 会把「一条没删到」也报成成功
+        if ($res > 0) {
             $this->success('删除成功！');
         } else {
-            $this->error('删除失败！');
+            $this->error('消息不存在或无权删除！');
         }
     }
 

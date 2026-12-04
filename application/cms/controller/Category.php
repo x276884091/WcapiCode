@@ -12,6 +12,7 @@
 namespace app\cms\controller;
 
 use app\cms\model\Category as CategoryModel;
+use app\common\library\ThemeResolver;
 use app\common\controller\Adminbase;
 use think\Db;
 
@@ -34,7 +35,7 @@ class Category extends Adminbase
         parent::initialize();
         $this->modelClass = new CategoryModel;
         //取得当前内容模型模板存放目录
-        $this->themePath = TEMPLATE_PATH . (empty(config('theme')) ? "default" : config('theme')) . DS . "pc/cms" . DS;
+        $this->themePath = ThemeResolver::viewPath('cms', 'pc');
         //取得栏目频道模板列表
         $this->categoryTemplate = str_replace($this->themePath . DS, '', glob($this->themePath . DS . 'home/*'));
         //取得栏目列表模板列表

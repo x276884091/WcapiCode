@@ -1,0 +1,89 @@
+/* skill - Index控制器 - index方法（Skill大厅，视觉语言参照 getapi_index_index.css） */
+
+/* ===== 布局容器 ===== */
+.skillmarket-wrap{max-width:1200px;margin:0 auto;padding:0 15px;}
+
+/* ===== Hero 搜索区 ===== */
+.skillmarket-hero{text-align:center;padding:40px 0 30px;}
+.skillmarket-hero h1{font-size:28px;color:#333;font-weight:700;margin:0 0 12px;}
+.skillmarket-hero-tags{display:flex;justify-content:center;gap:20px;margin-bottom:28px;flex-wrap:wrap;}
+.skillmarket-hero-tag{font-size:14px;color:#666;}
+.skillmarket-hero-tag i{color:#1E9FFF;margin-right:4px;font-size:13px;}
+.skillmarket-search-form{display:flex;justify-content:center;align-items:stretch;max-width:560px;margin:0 auto 16px;}
+.skillmarket-search-form input[type="text"]{flex:1;height:46px;border:1px solid #d9d9d9;border-right:none;border-radius:6px 0 0 6px;padding:0 16px;font-size:15px;color:#333;outline:none;box-sizing:border-box;transition:border-color .2s,box-shadow .2s;}
+.skillmarket-search-form input[type="text"]:focus{border-color:#1E9FFF;box-shadow:0 0 0 2px rgba(30,159,255,.12);}
+.skillmarket-search-form .skillmarket-search-btn{height:46px;padding:0 28px;background:#1E9FFF;color:#fff;border:none;border-radius:0 6px 6px 0;font-size:15px;cursor:pointer;white-space:nowrap;transition:background .2s;}
+.skillmarket-search-form .skillmarket-search-btn:hover{background:#0d8de6;}
+
+/* ===== 分类导航 + 筛选下拉 ===== */
+.skillmarket-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:0;padding:0 0 20px;border-bottom:1px solid #e6e6e6;margin-bottom:24px;}
+.skillmarket-tab{display:inline-block;padding:8px 18px;margin:4px 2px;font-size:14px;color:#666;border-radius:4px;text-decoration:none;transition:all .2s;cursor:pointer;}
+.skillmarket-tab i{margin-right:4px;font-size:13px;}
+.skillmarket-tab:hover{color:#1E9FFF;background:#f0f8ff;}
+.skillmarket-tab.active{color:#fff;background:#1E9FFF;}
+.skillmarket-sort-dropdown{position:relative;display:inline-block;flex-shrink:0;margin-left:8px;}
+.skillmarket-sort-dropdown:first-of-type{margin-left:auto;}
+.skillmarket-sort-trigger{display:flex;align-items:center;gap:4px;padding:7px 14px;font-size:13px;color:#666;background:#fff;border:1px solid #d9d9d9;border-radius:4px;cursor:pointer;white-space:nowrap;transition:all .2s;}
+.skillmarket-sort-trigger:hover{border-color:#1E9FFF;color:#1E9FFF;}
+.skillmarket-sort-trigger i{font-size:11px;}
+.skillmarket-sort-dropdown.open .skillmarket-sort-menu{display:block;}
+.skillmarket-sort-menu{display:none;position:absolute;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid #e6e6e6;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.1);z-index:100;min-width:110px;}
+.skillmarket-sort-menu a{display:block;padding:8px 16px;font-size:13px;color:#666;text-decoration:none;white-space:nowrap;transition:all .15s;}
+.skillmarket-sort-menu a:hover{background:#f0f8ff;color:#1E9FFF;}
+.skillmarket-sort-menu a.active{color:#1E9FFF;font-weight:600;}
+
+/* ===== Skill 卡片网格（桌面三栏） ===== */
+.skillmarket-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:30px;}
+.skillmarket-card{display:flex;flex-direction:column;background:#fff;border:1px solid #e6e6e6;border-radius:6px;padding:20px;transition:box-shadow .25s,transform .25s;text-decoration:none;color:inherit;min-height:180px;}
+.skillmarket-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.1);transform:translateY(-2px);color:inherit;}
+.skillmarket-card-head{display:flex;align-items:center;margin-bottom:10px;}
+.skillmarket-card-icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-right:12px;flex-shrink:0;}
+.skillmarket-card-icon .fa{font-size:19px;color:#fff;}
+.skillmarket-card-title{flex:1;min-width:0;font-size:15px;color:#333;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.skillmarket-card-badge{flex-shrink:0;margin-left:8px;padding:2px 8px;font-size:12px;line-height:1.5;border-radius:10px;font-weight:normal;white-space:nowrap;}
+.skillmarket-card-badge.key{background:#fff3e0;color:#ff9800;}
+/* 分类/标签胶囊行 */
+.skillmarket-card-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;min-height:22px;}
+.skillmarket-pill{display:inline-block;padding:2px 10px;font-size:12px;color:#666;background:#f5f5f5;border-radius:10px;line-height:1.6;white-space:nowrap;}
+.skillmarket-pill.classify{color:#1E9FFF;background:#e8f4ff;}
+/* 描述恒定 3 行高 + line-clamp，保证网格行底齐平 */
+.skillmarket-card-desc{font-size:13px;color:#888;line-height:1.6;flex:1;min-height:calc(3 * 1.6em);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;margin-bottom:14px;}
+.skillmarket-card-foot{display:flex;align-items:center;gap:14px;margin-top:auto;}
+.skillmarket-card-stat{font-size:12px;color:#999;}
+.skillmarket-card-stat i{margin-right:4px;color:#bbb;}
+.skillmarket-card-go{margin-left:auto;font-size:12px;color:#1E9FFF;white-space:nowrap;}
+.skillmarket-card:hover .skillmarket-card-go{text-decoration:underline;}
+
+/* ===== 空状态 ===== */
+.skillmarket-empty{text-align:center;color:#999;padding:80px 0;font-size:15px;background:#fff;border:1px solid #e6e6e6;border-radius:6px;}
+.skillmarket-empty i{font-size:48px;color:#d9d9d9;display:block;margin-bottom:12px;}
+
+/* ===== 分页 ===== */
+.skillmarket-page{text-align:center;margin:10px 0 40px;}
+.skillmarket-page .pagination{display:inline-flex;gap:4px;list-style:none;padding:0;margin:0;flex-wrap:wrap;justify-content:center;}
+.skillmarket-page .pagination li{display:inline-block;}
+.skillmarket-page .pagination li a,.skillmarket-page .pagination li span{display:inline-block;min-width:36px;height:36px;line-height:36px;padding:0 8px;font-size:14px;color:#333;background:#fff;border:1px solid #d9d9d9;border-radius:4px;text-decoration:none;text-align:center;transition:all .2s;}
+.skillmarket-page .pagination li a:hover{color:#1E9FFF;border-color:#1E9FFF;background:#f0f8ff;}
+.skillmarket-page .pagination li.active span{color:#fff;background:#1E9FFF;border-color:#1E9FFF;}
+.skillmarket-page .pagination li.disabled span{color:#ccc;background:#f5f5f5;border-color:#e6e6e6;cursor:default;}
+
+/* ===== 响应式（H5 兼容） ===== */
+@media(max-width:992px){
+    .skillmarket-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:768px){
+    .skillmarket-hero{padding:24px 0 20px;}
+    .skillmarket-hero h1{font-size:22px;}
+    .skillmarket-search-form{max-width:100%;}
+    .skillmarket-tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:12px;}
+    .skillmarket-tab{white-space:nowrap;flex-shrink:0;}
+    .skillmarket-sort-dropdown{flex-shrink:0;}
+    .skillmarket-sort-dropdown:first-of-type{margin-left:8px;}
+}
+@media(max-width:576px){
+    .skillmarket-wrap{padding:0 8px;}
+    .skillmarket-grid{grid-template-columns:1fr;}
+    .skillmarket-hero-tags{gap:12px;}
+    .skillmarket-hero-tag{font-size:12px;}
+    .skillmarket-card{min-height:0;}
+}

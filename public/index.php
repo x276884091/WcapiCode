@@ -31,6 +31,10 @@ if (!is_file(ROOT_PATH . 'config' . DIRECTORY_SEPARATOR . 'install.lock')) {
     exit;
 }
 
+// 双侧切换期间仅暂停 API 与 MCP；标记不存在时零行为变化。
+require APP_PATH . 'common' . DIRECTORY_SEPARATOR . 'postpaid_cutover.php';
+postpaidCutoverGuard(ROOT_PATH);
+
 // 加载基础文件
 require ROOT_PATH . 'thinkphp' . DIRECTORY_SEPARATOR . 'base.php';
 // 执行应用并响应

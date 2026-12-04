@@ -34,6 +34,6 @@ class Editormd extends Addons
     public function markdown($data)
     {
         $this->assign('vo', $data);
-        return $this->fetch('editormd');
+        return $this->fetch('editormd_tabler');
     }
 }

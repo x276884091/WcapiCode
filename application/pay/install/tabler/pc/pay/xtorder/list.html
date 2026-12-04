@@ -1,0 +1,96 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief">
+	<!-- 表格内容区 -->
+	<div class="tab-content">
+		<div class="tab-pane show active">
+			<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="barTool">
+	<a data-open="{:url('xtorder')}?ymid=add&id={{d.id}}" class="btn btn-sm btn-outline-primary" title="查看订单详情">详情</a>
+</script>
+
+<script type="text/html" id="pay_status">
+{literal}{{if d.status ==1}}{/literal}
+	<span class="btn btn-status-ok btn-sm">已支付</span>
+{literal}{{else}}{/literal}
+	<span class="btn btn-status-muted btn-sm">未支付</span>
+{literal}{{/if}}{/literal}
+</script>
+
+<script type="text/html" id="event">
+{literal}{{if d.event =='addmoney_pay'}}{/literal}
+	<span class="btn btn-status-info btn-sm">点数充值</span>
+{literal}{{/if}}{/literal}
+{literal}{{if d.event =='amount_pay'}}{/literal}
+	<span class="btn btn-status-warn btn-sm">保证金充值</span>
+{literal}{{/if}}{/literal}
+{literal}{{if d.event =='smrz_base'}}{/literal}
+	<span class="btn btn-status-info btn-sm">实名认证</span>
+{literal}{{/if}}{/literal}
+</script>
+
+<script type="text/html" id="pay_type">
+{literal}{{if d.pay_type =='alipay'}}{/literal}
+	<span class="btn btn-status-info btn-sm">支付宝</span>
+{{ else if d.pay_type =='wxpay' }}
+	<span class="btn btn-status-info btn-sm">微信</span>
+{literal}{{else}}{/literal}
+	<span class="btn btn-status-info btn-sm">{{d.pay_type}}</span>
+{literal}{{/if}}{/literal}
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+
+var table = Theme.table;
+var util = Theme.util;
+
+    var table = Theme.table;
+	
+	var init = {
+        table_elem: '#currentTable',
+        delete_url: "{:url('xtorder')}?ymid=del",
+    };
+
+    table.render({
+		init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        title: '订单列表',
+        toolbar: ['refresh'],
+		url: "{:url('xtorder')}?ymid=list&event={$_GET['event']}",
+        cols: [[
+			{ field: 'out_trade_no', width: 200, title: '请求单号',
+				templet: function(data){
+					return '<span class="theme-link">' + data.out_trade_no + '</span>';
+				}
+			},
+			{ field: 'event', width: 110, title: '类型', templet: '#event'},
+			{ field: 'amount', width: 100, title: '金额',
+				templet: function(data){
+					return '<span class="theme-money">' + data.amount + '</span>';
+				}
+			},
+			{ field: 'pay_type', width: 100, title: '支付方式', templet: '#pay_type'},
+			{ field: 'description', title: '描述',
+				templet: function(data){
+					return '<span class="theme-ok">' + (data.description || '-') + '</span>';
+				}
+			},
+			{ field: 'inputtime', width: 150, title: '创建时间', sort: true,
+				templet: function(data){
+					return Theme.util.toDateString(data.inputtime*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'status', width: 90, title: '支付', templet: '#pay_status'},
+			{ fixed: 'right', width: 80, title: '操作', toolbar: '#barTool' }
+        ]],
+		page: {}
+    });
+
+</script>
+<!-- 表格内容充填 -->
+{include file="../member/footer" /}

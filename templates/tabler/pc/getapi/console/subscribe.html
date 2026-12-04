@@ -1,0 +1,44 @@
+{include file="../member/header" /}
+
+<div class="card mb-3">
+	<div class="card-header">
+		<h3 class="card-title"><i class="ti ti-plug"></i> 申请接口</h3>
+	</div>
+	<div class="card-body">
+		<blockquote class="blockquote">
+			申请后立即生效，无需审核，可直接调用。
+		</blockquote>
+		<form class="theme-form" method="post" data-theme-form>
+			<div class="theme-form-row">
+				<label class="form-label"><span class="req-mark">*</span>选择接口</label>
+				<div class="field-control">
+					<select name="product_id" class="form-select" required>
+						<option value="">请选择API接口</option>
+						{volist name="products" id="prod"}
+						{if !in_array($prod['id'], $subIds)}
+						<option value="{$prod.id}">{$prod.name}（{$prod.jk_mark}）{if $prod.price == 0 && $prod.price_mode != 'per_upstream_cost'} - 免费{elseif $prod.price_mode == 'per_upstream_cost'} - 按用量后付费{else/} - {:rtrim(rtrim(number_format($prod['price'], 4, '.', ''), '0'), '.')}{if $prod.price_mode == 'per_input_chars'}元/百字符{else/}元/每次{/if}{/if}</option>
+						{/if}
+						{/volist}
+					</select>
+				</div>
+			</div>
+			<div class="form-actions">
+				<button class="btn btn-primary" type="submit">立即申请</button>
+			</div>
+		</form>
+	</div>
+</div>
+
+<script type="text/javascript">
+	Theme.form.listen('', function (res) {
+		Theme.dialog.msg(res.msg, {
+			offset: '35%',
+			icon: 1,
+			time: 2000
+		}, function() {
+			window.location.href = res.url;
+		});
+		return false;
+	});
+</script>
+{include file="../member/footer" /}

@@ -12,9 +12,11 @@
 namespace app\cms\controller;
 
 use app\cms\model\Cms as Cms_Model;
+use app\common\library\SearchStat;
 use app\getapi\model\GetapiCategory;
 use app\getapi\model\GetapiProduct;
 use think\Db;
+use think\Response;
 
 class Index extends Cmsbase {
     protected $noNeedLogin = ['*'];
@@ -169,7 +171,7 @@ class Index extends Cmsbase {
             }
         }
         // ===== 列表页左栏栏目树（带计数）与文章总数 =====
-        list($catTree, $artTotal) = $this->buildCatTree($catid, $category, $modelInfo, $top_parentid);
+        list($catTree, $artTotal, $catRoot) = $this->buildCatTree($catid, $category, $modelInfo, $top_parentid);
         $this->assign($category);
         $this->assign([
             'top_parentid' => $top_parentid,
@@ -185,6 +187,7 @@ class Index extends Cmsbase {
             'model_field_zd' => '',
             'dhbjs'        => '',
             'catTree'      => $catTree,
+            'catRoot'      => $catRoot,
             'artTotal'     => $artTotal,
             'ajax'         => $this->request->isAjax() ? 1 : 0,
             'page_prev_url' => $page_prev_url,
@@ -192,6 +195,20 @@ class Index extends Cmsbase {
         ]);
         return $this->fetch('/' . $template);
 
+    }
+
+    /**
+     * 输出栏目自定义 CSS，供前台页面外置加载
+     * @return \think\Response
+     */
+    public function categoryCss()
+    {
+        $catid = $this->request->param('catid/d', 0);
+        $css   = $catid > 0 ? getCategory($catid, 'css') : '';
+        return Response::create((string) $css, 'html')->header([
+            'Content-Type'  => 'text/css; charset=utf-8',
+            'Cache-Control' => 'public, max-age=300',
+        ]);
     }
 
     /**
@@ -209,7 +226,7 @@ class Index extends Cmsbase {
         $catTree  = [];
         $artTotal = 0;
         if (!$modelInfo) {
-            return [$catTree, $artTotal];
+            return [$catTree, $artTotal, null];
         }
         $tableName = $modelInfo['tablename'];
         $url_mode  = isset(cache('Cms_Config')['site_url_mode']) ? cache('Cms_Config')['site_url_mode'] : 1;
@@ -258,7 +275,22 @@ class Index extends Cmsbase {
         foreach ($ownIds as $sid) {
             $artTotal += isset($counts[$sid]) ? $counts[$sid] : 0;
         }
-        return [$catTree, $artTotal];
+        // "全部"根节点：仅当该栏目确有子栏目时暴露，供 H5 导航条渲染可点亮的"全部"chip（PC 左树不使用，无影响）
+        $catRoot = null;
+        if ($nodes) {
+            $rootKey   = $url_mode == 1 ? $treeRoot : ($treeCat['catdir'] ?? $treeRoot);
+            $rootTotal = 0;
+            foreach ($treeIds as $sid) {
+                $rootTotal += isset($counts[$sid]) ? $counts[$sid] : 0;
+            }
+            $catRoot = [
+                'id'      => (int) $treeRoot,
+                'catname' => $treeCat['catname'],
+                'url'     => buildCatUrl($rootKey, $treeCat['url']),
+                'count'   => $rootTotal,
+            ];
+        }
+        return [$catTree, $artTotal, $catRoot];
     }
 
     // 内容页
@@ -516,17 +548,41 @@ class Index extends Cmsbase {
         return $ok;
     }
 
-    // 搜索
+    /**
+     * 搜索 /search?type=whole|api|skill|article&keyword=xxx
+     * 一次查三张表（文章 / API接口 / Skill技能），左栏只给类型切换，右栏风格复用 /tag
+     * 旧参数 modelid / sort / time 已废弃，传入也不再读取
+     */
     public function search()
     {
-        $seo = seo('', '搜索结果');
-        //模型
-        $modelid = $this->request->param('modelid/d', 0);
         //关键词
-        $keyword = $this->request->param('keyword/s', '', 'trim,safe_replace,strip_tags,htmlspecialchars');
-        $keyword = str_replace('%', '', $keyword); //过滤'%'，用户全文搜索
-        //时间范围
-        $time = $this->request->param('time/s', '');
+        $keyword = trim((string) $this->request->param('keyword/s', ''));
+        //类型：whole=全部 / api=API接口 / skill=Skill技能 / article=文章/文档
+        $typeLabels = ['whole' => '全部', 'api' => 'API接口', 'skill' => 'Skill技能', 'article' => '文章/文档'];
+        $typeParam  = (string) $this->request->param('type/s', '');
+        $type       = isset($typeLabels[$typeParam]) ? $typeParam : 'whole';
+
+        //入口规范化：type 缺失或非法时 301 到带 type 的规范 URL（whole 段不分页，页码一并丢弃），
+        //避免 /search?keyword=x 与 /search?type=whole&keyword=x 变成两个内容相同的页面
+        if ($keyword !== '' && !isset($typeLabels[$typeParam])) {
+            return redirect($this->searchUrl($keyword, 'whole'), 301);
+        }
+
+        //搜索历史：纯浏览器本地存储（localStorage），服务端不写库也不写 cookie，
+        //模板里由 JS 读写并自己限制条数（最多 13 个），不再在服务端处理
+
+        //空关键词：搜索落地页（搜索历史 + 热门搜索）
+        if ($keyword === '') {
+            $this->assign([
+                'keyword'       => '',
+                'type'          => $type,
+                'hotKeywords'   => $this->searchHotKeywords(),
+                //热搜排名窗口天数（模板文案用，与 SearchStat::WINDOW_DAYS 同源）
+                'hotWindowDays' => SearchStat::WINDOW_DAYS,
+                'SEO'           => seo('', '搜索'),
+            ]);
+            return $this->fetch('/search');
+        }
 
         $result = $this->validate([
             'keyword' => $keyword,
@@ -536,202 +592,212 @@ class Index extends Cmsbase {
         if (true !== $result) {
             $this->error($result);
         }
-        debug('begin');
-        //按时间搜索
-        if ($time == 'day') {
-            $search_time = time() - 86400;
-            $sql_time    = ' AND inputtime > ' . $search_time;
-        } elseif ($time == 'week') {
-            $search_time = time() - 604800;
-            $sql_time    = ' AND inputtime > ' . $search_time;
-        } elseif ($time == 'month') {
-            $search_time = time() - 2592000;
-            $sql_time    = ' AND inputtime > ' . $search_time;
-        } elseif ($time == 'year') {
-            $search_time = time() - 31536000;
-            $sql_time    = ' AND inputtime > ' . $search_time;
+
+        $like = $this->likeParam($keyword);
+        //三类命中量：左栏类型导航与「全部」合计同口径（只算已发布/启用的内容）
+        $counts = [
+            'article' => Db::name('article')->where('status', 1)->where('title|tags', 'like', $like)->count(),
+            'api'     => Db::name('getapi_product')->where('status', 1)->where('name|tags|jk_mark', 'like', $like)->count(),
+            'skill'   => $this->searchSkillCount($like),
+        ];
+        $counts['whole'] = $counts['article'] + $counts['api'] + $counts['skill'];
+
+        //热门搜索统计：只记「全部」分类首屏且确有命中的搜索——
+        //切类型（type=api/skill/article）与翻页都不重复计数；零结果词由 record() 直接丢弃，不落表
+        if ($type === 'whole' && (int) $this->request->param('page/d', 1) <= 1) {
+            SearchStat::record($keyword, $counts['whole']);
+        }
+
+        //左栏类型导航（切类型不带页码，回到第 1 页）
+        $typeNav = [];
+        foreach ($typeLabels as $t => $label) {
+            $typeNav[] = [
+                'type'   => $t,
+                'label'  => $label,
+                'count'  => $counts[$t],
+                'url'    => $this->searchUrl($keyword, $t),
+                'active' => $t === $type,
+            ];
+        }
+
+        //取数：whole 三段各取前 6 条（段内不分页，剩余走「查看剩余 X 条结果」链接）；
+        //单一类型每页 12 条，正常分页
+        $artSet = $apiSet = $skillSet = null;
+        if ($type === 'whole') {
+            $artSet   = $this->searchSectionMore($keyword, 'article', $this->searchArticles($like, 1, 6));
+            $apiSet   = $this->searchSectionMore($keyword, 'api', $this->searchApis($like, 1, 6));
+            $skillSet = $this->searchSectionMore($keyword, 'skill', $this->searchSkills($like, 1, 6));
+        } elseif ($type === 'api') {
+            $apiSet         = $this->searchApis($like, $this->request->param('page/d', 1), 12);
+            $apiSet['urls'] = $this->searchSectionUrls($keyword, 'api', 'page', $apiSet);
+        } elseif ($type === 'skill') {
+            $skillSet         = $this->searchSkills($like, $this->request->param('page/d', 1), 12);
+            $skillSet['urls'] = $this->searchSectionUrls($keyword, 'skill', 'page', $skillSet);
         } else {
-            $search_time = 0;
-            $sql_time    = '';
-        }
-        //搜索历史记录
-        $shistory = cookie("shistory");
-        if (!$shistory) {
-            $shistory = array();
-        }
-        if (!empty($keyword)) {
-            array_unshift($shistory, $keyword);
-            $shistory = array_slice(array_unique($shistory), 0, 10);
-            //加入搜索历史
-            cookie("shistory", $shistory);
+            $artSet         = $this->searchArticles($like, $this->request->param('page/d', 1), 12);
+            $artSet['urls'] = $this->searchSectionUrls($keyword, 'article', 'page', $artSet);
         }
 
-        $modellist = cache('Model');
-        if (!$modellist) {
-            return $this->error('没有可搜索模型~');
-        }
+        //模板段可见性：whole 三段并列（各自命中才会渲染），单一类型只渲染自己那一段
+        $hasApi   = ($type === 'whole' || $type === 'api') && $apiSet && $apiSet['total'] > 0;
+        $hasSkill = ($type === 'whole' || $type === 'skill') && $skillSet && $skillSet['total'] > 0;
+        $hasArt   = ($type === 'whole' || $type === 'article') && $artSet && $artSet['total'] > 0;
 
-        if ($modelid) {
-            if (!array_key_exists($modelid, $modellist)) {
-                $this->error('模型错误~');
-            }
-            $searchField = Db::name('model_field')->where('modelid', $modelid)->where('ifsystem', 1)->where('ifsearch', 1)->column('name');
-            if (empty($searchField)) {
-                $this->error('没有设置搜索字段~');
-            }
-            $where = '';
-            foreach ($searchField as $vo) {
-                $where .= "$vo like '%$keyword%' or ";
-            }
-            $where = '(' . substr($where, 0, -4) . ') ';
-            $where .= " AND status='1' $sql_time";
-            $list = $this->Cms_Model->getList($modelid, $where, false, '*', "listorder DESC,id DESC", 10, 1, false, ['query' => ['keyword' => $keyword, 'modelid' => $modelid]]);
-        } else {
-            foreach ($modellist as $key => $vo) {
-                // 仅搜索 CMS 模块的模型
-                if ($vo['module'] !== 'cms') {
-                    continue;
-                }
-                $searchField = Db::name('model_field')->where('modelid', $key)->where('ifsystem', 1)->where('ifsearch', 1)->column('name');
-                if (empty($searchField)) {
-                    continue;
-                }
-                $where = '';
-                foreach ($searchField as $v) {
-                    $where .= "$v like '%$keyword%' or ";
-                }
-                $where = '(' . substr($where, 0, -4) . ') ';
-                $where .= " AND status='1' $sql_time";
-                $list = $this->Cms_Model->getList($key, $where, false, '*', 'listorder DESC,id DESC', 10, 1, false, ['query' => ['keyword' => $keyword, 'modelid' => $modelid]]);
-                if ($list->isEmpty()) {
-                    continue;
-                } else {
-                    break;
-                }
-            }
-        }
-        $count = $list->total();
-        debug('end');
-        // SEO: 分页 prev/next 链接
-        $page_current = $list->currentPage();
-        $page_last    = $list->lastPage();
-        $page_prev_url = $page_next_url = '';
-        if ($page_current > 1) {
-            $page_prev_url = seo_page_url($page_current - 1);
-        }
-        if ($page_current < $page_last) {
-            $page_next_url = seo_page_url($page_current + 1);
-        }
-        $this->assign([
-            'time'        => $time,
-            'modelid'     => $modelid,
-            'keyword'     => $keyword,
-            'catid'       => 0,
-            'shistory'    => $shistory,
-            'SEO'         => $seo,
-            'list'        => $list,
-            'count'       => $count,
-            'modellist'   => $modellist,
-            'search_time' => debug('begin', 'end', 6), //运行时间
-            'pages'       => $list->render(),
-            'page_prev_url' => $page_prev_url,
-            'page_next_url' => $page_next_url,
-            'is_search'   => 1,
-        ]);
-        // 热门标签（Tag Cloud），仅搜索首页展示
-        if (empty($keyword)) {
-            $hotTags = Db::name('Tags')->order('hits DESC, listorder DESC')->limit(30)->select();
-            // 按 hits 计算权重 1~5
-            if (!empty($hotTags)) {
-                $maxHits = max(array_column($hotTags, 'hits'));
-                $minHits = min(array_column($hotTags, 'hits'));
-                $range = $maxHits > $minHits ? $maxHits - $minHits : 1;
-                foreach ($hotTags as &$t) {
-                    $t['weight'] = $maxHits == $minHits ? 3 : ceil(($t['hits'] - $minHits) / $range * 4) + 1;
-                }
-            }
-            $this->assign('hotTags', $hotTags);
-        }
-        if (!empty($keyword)) {
-            return $this->fetch('/search_result');
-        } else {
-            return $this->fetch('/search');
-        }
-
-    }
-
-    // tags 标签聚合页：同一标签下的文章 + API接口，左栏给栏目树与接口分类
-    public function tags()
-    {
-        $tag = trim((string) $this->request->param('tag', ''));
-        //如果条件为空，则显示标签首页
-        if ($tag === '') {
-            $data = Db::name('Tags')->order(['listorder' => 'DESC', 'hits' => 'DESC'])->limit(100)->select();
-            $this->assign("SEO", seo('', '标签'));
-            $this->assign('list', $data);
-            return $this->fetch('/tags_list');
-        }
-        //旧链接 /tag/{数字ID} 兼容：先换成标签词
-        if (is_numeric($tag)) {
-            $tag = (string) Db::name('Tags')->where('id', (int) $tag)->value('tag');
-        }
-        if ($tag === '') {
-            $this->error('抱歉，沒有找到您需要的内容！');
-        }
-        //文章与接口各走各的分页线，page 作为两者共用的兼容入口
-        $page     = $this->request->param('page/d', 1);
-        $articles = $this->tagArticles($tag, $this->request->param('apage/d', 0) ?: $page);
-        $apis     = $this->tagApis($tag, $this->request->param('bpage/d', 0) ?: $page);
-        if (empty($articles['total']) && empty($apis['total'])) {
-            $this->error('抱歉，沒有找到您需要的内容！');
-        }
-        //命中即维护标签字典（/tag 标签云首页要用）；字典写不进（如标签词超出 tag 列长度）不影响出页
-        if (!Db::name('Tags')->where('tag', $tag)->find()) {
-            try {
-                Db::name('Tags')->insert(['tag' => $tag, 'usetimes' => 0, 'hits' => 0, 'listorder' => 0]);
-            } catch (\Exception $e) {
-                //忽略重复插入与超长标签
-            }
-        }
-        Db::name('Tags')->where('tag', $tag)->setInc('hits');
-        $nav = $this->tagNav();
-        //翻页链接互带对方页码，保证翻文章不会把接口重置回第一页
-        $articles['urls'] = $this->tagPageUrls($tag, 'apage', $articles['page'], $articles['last_page'], 'bpage', $apis['page']);
-        $apis['urls']     = $this->tagPageUrls($tag, 'bpage', $apis['page'], $apis['last_page'], 'apage', $articles['page']);
-        $seo = seo('', '标签：' . $tag . '（文章与接口）', sprintf('标签「%s」下的相关 API 接口（共 %d 个）与文章教程（共 %d 篇），含接口价格、接入文档与相关使用说明。', $tag, $apis['total'], $articles['total']), $tag . ',' . $tag . '接口,' . $tag . '教程');
+        $seo = seo('', '搜索：' . $keyword, sprintf('与「%s」相关的 API 接口（%d 个）、Skill 技能（%d 个）与文章教程（%d 篇）。', $keyword, $counts['api'], $counts['skill'], $counts['article']), $keyword);
         $this->assign([
             'SEO'      => $seo,
-            'tag'      => $tag,
-            'tag_url'  => rawurlencode($tag),
-            'arts'     => $articles['list'],
-            'artMeta'  => $this->tagPageMeta($articles),
-            'apiList'  => $apis['list'],
-            'apiMeta'  => $this->tagPageMeta($apis),
-            'cats'     => $nav['categories'],
-            'api_cats' => $nav['api_categories'],
-            // 标签页没有栏目上下文，公共头部模板会引用 $catid，统一给空值
+            'keyword'  => $keyword,
+            'type'     => $type,
+            'typeNav'  => $typeNav,
+            'totalAll' => $counts['whole'],
+            'artSet'   => $artSet,
+            'apiSet'   => $apiSet,
+            'skillSet' => $skillSet,
+            //三段可见性 + 全空标记（模板只做输出，不做 null 判断）
+            'hasApi'   => $hasApi,
+            'hasSkill' => $hasSkill,
+            'hasArt'   => $hasArt,
+            'hasResult' => ($hasApi || $hasSkill || $hasArt),
+            //空态与落地页共用同一份热门搜索
+            'hotKeywords'   => $this->searchHotKeywords(),
+            'hotWindowDays' => SearchStat::WINDOW_DAYS,
+            //结果页没有栏目上下文，公共头部模板会引用 $catid，统一给空值
             'catid'    => 0,
         ]);
-        return $this->fetch('/tags');
+        return $this->fetch('/search_result');
     }
 
     /**
-     * 标签下的已发布文章（分页）
-     * 只按 article.tags 子串匹配：yzn_tags_content 关联表是历史口径，AI 发布等直写内容表的数据从未登记过，
-     * 拿它当主数据源会漏掉大半内容（实测「二维码」「IP归属地」在关联表里是 0 行）
+     * 旧搜索地址兼容 /search/{kw}：301 到新的统一搜索入口
      */
-    protected function tagArticles($tag, $page = 1, $size = 10)
+    public function searchLegacy($kw = '')
     {
-        $like  = $this->tagLike($tag);
-        $total = Db::name('article')->where('status', 1)->where('tags', 'like', $like)->count();
+        return redirect($this->searchUrl((string) $kw, 'whole'), 301);
+    }
+
+    /**
+     * 旧标签页 /tag/{标签} 已下线（2026-12）：301 到统一搜索入口，保住外链与收录权重
+     */
+    public function tagLegacy($tag = '')
+    {
+        $tag = trim((string) $tag);
+        if ($tag === '') {
+            return redirect('/search', 301);
+        }
+        return redirect('/search?type=whole&keyword=' . rawurlencode($tag), 301);
+    }
+
+    // 搜索落地页/空态用热门搜索（近 30 天内有结果词的搜索次数排名，最多 30 个）
+    protected function searchHotKeywords()
+    {
+        return SearchStat::hot(SearchStat::HOT_LIMIT);
+    }
+
+    // 统一搜索地址：/search?type=xxx&keyword=xxx（+ 页码等附加参数）
+    protected function searchUrl($keyword, $type, array $extra = [])
+    {
+        return '/search?' . http_build_query(array_merge(['type' => $type, 'keyword' => $keyword], $extra));
+    }
+
+    // whole 段尾的「查看剩余 X 条结果」：只补剩余量与单一类型入口，不生成段内翻页链接
+    protected function searchSectionMore($keyword, $typeKey, array $set)
+    {
+        $shown           = isset($set['list']) ? count($set['list']) : 0;
+        $set['shown']    = $shown;
+        $set['remain']   = max(0, (int) $set['total'] - $shown);
+        $set['more_url'] = $set['remain'] > 0 ? $this->searchUrl($keyword, $typeKey) : '';
+        return $set;
+    }
+
+    // 单段翻页链接：只有其它段确实多页时才带上其页码，URL 保持干净
+    protected function searchSectionUrls($keyword, $type, $key, $set, array $others = [])
+    {
+        $out = ['prev' => '', 'next' => ''];
+        foreach (['prev' => $set['page'] - 1, 'next' => $set['page'] + 1] as $k => $p) {
+            if ($p < 1 || $p > $set['last_page']) {
+                continue;
+            }
+            $extra = [$key => $p];
+            foreach ($others as $otherKey => $otherPage) {
+                if ($otherPage > 1) {
+                    $extra[$otherKey] = $otherPage;
+                }
+            }
+            $out[$k] = $this->searchUrl($keyword, $type, $extra);
+        }
+        return $out;
+    }
+
+    // 搜索命中的已发布文章（标题 / 标签）
+    protected function searchArticles($like, $page = 1, $size = 10)
+    {
+        $build = function () use ($like) {
+            return Db::name('article')->where('status', 1)->where('title|tags', 'like', $like);
+        };
+        $total = $build()->count();
         $pages = max(1, (int) ceil($total / $size));
         $page  = min(max(1, (int) $page), $pages);
         $list  = [];
         if ($total > 0) {
-            $list = Db::name('article')->where('status', 1)->where('tags', 'like', $like)
-                ->field('id,catid,title,thumb,description,author,hits,inputtime,updatetime,url')
+            $list = $build()->field('id,catid,title,thumb,description,author,hits,inputtime,updatetime,url')
                 ->order('listorder ASC, id DESC')->page($page, $size)->select();
+            $this->decorateArticles($list);
         }
+        return ['list' => $list, 'total' => $total, 'page' => $page, 'last_page' => $pages];
+    }
+
+    // 搜索命中的启用接口（名称 / 标签 / 标识）
+    protected function searchApis($like, $page = 1, $size = 10)
+    {
+        $build = function () use ($like) {
+            return Db::name('getapi_product')->where('status', 1)->where('name|tags|jk_mark', 'like', $like);
+        };
+        $total = $build()->count();
+        $pages = max(1, (int) ceil($total / $size));
+        $page  = min(max(1, (int) $page), $pages);
+        $list  = [];
+        if ($total > 0) {
+            $list = $build()->field('id,name,jk_mark,description,icon,price,price_mode,notice_api,category_id')
+                ->order('call_count DESC, id DESC')->page($page, $size)->select();
+            $this->decorateApis($list);
+        }
+        return ['list' => $list, 'total' => $total, 'page' => $page, 'last_page' => $pages];
+    }
+
+    // 搜索命中的上架 Skill（名称 / 标签 / 标识）；模块未安装时恒为 0
+    protected function searchSkills($like, $page = 1, $size = 10)
+    {
+        $total = $this->searchSkillCount($like);
+        $pages = max(1, (int) ceil($total / $size));
+        $page  = min(max(1, (int) $page), $pages);
+        $list  = [];
+        if ($total > 0) {
+            $list = Db::name('skill_list')->where('status', 1)->where('name|tags|mark', 'like', $like)
+                ->field('id,name,mark,description,icon,tags,classify,need_key,download_count,view_count')
+                ->order('listorder DESC, id DESC')->page($page, $size)->select();
+            $classifyNames = Db::name('skill_classify')->column('name', 'mark');
+            foreach ($list as &$vo) {
+                $vo['classify_name'] = isset($classifyNames[$vo['classify']]) ? $classifyNames[$vo['classify']] : '';
+            }
+            unset($vo);
+        }
+        return ['list' => $list, 'total' => $total, 'page' => $page, 'last_page' => $pages];
+    }
+
+    // Skill 命中量：模块未安装时直接 0（避免缺表报错）
+    protected function searchSkillCount($like)
+    {
+        if (!isModuleInstall('skill')) {
+            return 0;
+        }
+        return Db::name('skill_list')->where('status', 1)->where('name|tags|mark', 'like', $like)->count();
+    }
+
+    /**
+     * 文章列表字段装饰（缩略图/栏目/日期/详情链接），/search 各段共用
+     */
+    protected function decorateArticles(&$list)
+    {
         $Category = cache('Category') ?: [];
         $url_mode = isset(cache('Cms_Config')['site_url_mode']) ? cache('Cms_Config')['site_url_mode'] : 1;
         foreach ($list as &$vo) {
@@ -744,33 +810,19 @@ class Index extends Cmsbase {
             $vo['date_text'] = date('Y-m-d', $vo['updatetime'] ? $vo['updatetime'] : $vo['inputtime']);
         }
         unset($vo);
-        return ['list' => $list, 'total' => $total, 'page' => $page, 'last_page' => $pages];
     }
 
     /**
-     * 标签下的启用接口（分页）
-     * 名称也参与匹配：接口名常与文章标签同词（「手机号码归属地」接口的 tags 里写的是「手机归属地」），
-     * 只查 tags 会让这类标签的接口区永远为空
+     * 接口列表字段装饰（分类名/异步标记/价格文案/详情链接），/search 各段共用
      */
-    protected function tagApis($tag, $page = 1, $size = 12)
+    protected function decorateApis(&$list)
     {
-        $like = $this->tagLike($tag);
-        //字段组条件由 TP 展开成 (tags LIKE ? OR name LIKE ?)，与 getapi/Index::search 的写法同源
-        $build = function () use ($like) {
-            return Db::name('getapi_product')->where('status', 1)->where('tags|name', 'like', $like);
-        };
-        $total = $build()->count();
-        $pages = max(1, (int) ceil($total / $size));
-        $page  = min(max(1, (int) $page), $pages);
-        $list  = [];
-        if ($total > 0) {
-            $list = $build()->field('id,name,jk_mark,description,icon,price,price_mode,notice_api,category_id')
-                ->order('call_count DESC, id DESC')->page($page, $size)->select();
-        }
         $catNames = [];
         if (!empty($list)) {
             $ids = [];
-            foreach ($list as $vo) { $ids[$vo['category_id']] = 1; }
+            foreach ($list as $vo) {
+                $ids[$vo['category_id']] = 1;
+            }
             $catNames = Db::name('getapi_category')->whereIn('id', array_keys($ids))->column('name', 'id');
         }
         foreach ($list as &$vo) {
@@ -781,105 +833,14 @@ class Index extends Cmsbase {
             $vo['desc_text']  = mb_substr((string) $vo['description'], 0, 70);
         }
         unset($vo);
-        return ['list' => $list, 'total' => $total, 'page' => $page, 'last_page' => $pages];
     }
 
     /**
-     * 左栏导航：文章栏目两级树 + 接口分类
-     * 计数只算已发布内容，与右侧列表同一口径（category.items 含未发布与历史累计，两者放一起必然对不上）
-     * 树在此处摊平成一维数组并带上 level，模板只用单层 volist
+     * 统一 LIKE 匹配串（/search 共用）：转义 % 与 _，避免用户传入通配符后退化成全表匹配
      */
-    protected function tagNav()
+    protected function likeParam($kw)
     {
-        $cats = Db::name('category')->where('status', 1)
-            ->field('id,parentid,catname,catdir')->order('listorder ASC, id ASC')->select();
-        $artCnt = [];
-        foreach (Db::name('article')->where('status', 1)->field('catid,COUNT(*) cnt')->group('catid')->select() as $r) {
-            $artCnt[$r['catid']] = (int) $r['cnt'];
-        }
-        $tree  = [];
-        $child = [];
-        foreach ($cats as $vo) {
-            if ($vo['parentid'] > 0) { $child[$vo['parentid']][] = $vo; } else { $tree[] = $vo; }
-        }
-        $categories = [];
-        foreach ($tree as $top) {
-            $subs = isset($child[$top['id']]) ? $child[$top['id']] : [];
-            $sum  = isset($artCnt[$top['id']]) ? $artCnt[$top['id']] : 0;
-            foreach ($subs as $sub) {
-                $sum += isset($artCnt[$sub['id']]) ? $artCnt[$sub['id']] : 0;
-            }
-            $top['level'] = 1;
-            $top['count'] = $sum;
-            $top['url']   = $this->catUrl($top['id']);
-            $categories[] = $top;
-            foreach ($subs as $sub) {
-                $sub['level'] = 2;
-                $sub['count'] = isset($artCnt[$sub['id']]) ? $artCnt[$sub['id']] : 0;
-                $sub['url']   = $this->catUrl($sub['id']);
-                $categories[] = $sub;
-            }
-        }
-        $apiCats = Db::name('getapi_category')->where('status', 1)
-            ->field('id,name,code')->order('listorder DESC, id ASC')->select();
-        $apiCnt = [];
-        foreach (Db::name('getapi_product')->where('status', 1)->field('category_id,COUNT(*) cnt')->group('category_id')->select() as $r) {
-            $apiCnt[$r['category_id']] = (int) $r['cnt'];
-        }
-        $apiCategories = [];
-        foreach ($apiCats as $vo) {
-            //0 个接口的分类不进左栏，点进去只能看到空页
-            if (empty($apiCnt[$vo['id']])) {
-                continue;
-            }
-            $vo['count'] = $apiCnt[$vo['id']];
-            $vo['url']   = '/docs/c' . $vo['code'];
-            $apiCategories[] = $vo;
-        }
-        return ['categories' => $categories, 'api_categories' => $apiCategories];
-    }
-
-    // 把分页结果摊平成模板可直接输出的扁平数组
-    protected function tagPageMeta($data)
-    {
-        return [
-            'total'     => $data['total'],
-            'page'      => $data['page'],
-            'last_page' => $data['last_page'],
-            'prev'      => $data['urls']['prev'],
-            'next'      => $data['urls']['next'],
-        ];
-    }
-
-    /**
-     * LIKE 匹配串：转义 % 与 _，避免用户传入通配符后退化成全表匹配
-     * 这里只能用参数绑定的字面量条件：三张相关表的排序规则不一致
-     * （article.tags=utf8_unicode_ci、getapi_product.tags=utf8mb4_general_ci、tags.tag=utf8_general_ci），
-     * 任何跨列写法（如 FIND_IN_SET(t.tag, p.tags)）都会报 ERROR 1267 直接白页
-     */
-    protected function tagLike($tag)
-    {
-        return '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $tag) . '%';
-    }
-
-    /**
-     * 某一侧的翻页链接：只有对方确实存在多页时才带上其页码，否则 URL 保持干净
-     */
-    protected function tagPageUrls($tag, $key, $page, $pages, $otherKey = '', $otherPage = 0)
-    {
-        $base = '/tag/' . rawurlencode($tag);
-        $out  = ['prev' => '', 'next' => ''];
-        foreach (['prev' => $page - 1, 'next' => $page + 1] as $k => $p) {
-            if ($p < 1 || $p > $pages) {
-                continue;
-            }
-            $qs = [$key => $p];
-            if ($otherKey && $otherPage > 1) {
-                $qs[$otherKey] = $otherPage;
-            }
-            $out[$k] = $base . '?' . http_build_query($qs);
-        }
-        return $out;
+        return '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], (string) $kw) . '%';
     }
 
     // 栏目链接，跟随 site_url_mode 在 catid/catdir 两种模式间切换

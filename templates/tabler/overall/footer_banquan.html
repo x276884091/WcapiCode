@@ -1,0 +1,17 @@
+{if isMobile_overall()}
+	{include file="../../overall/wap/footer_banquan" /}
+{else}
+	
+	<div class="copy">
+		<div class="w1200 clearfix page-shell">
+			<div>
+				<p>{:config('web_site_icp')}&nbsp;| &nbsp;{:config('web_site_gaba')}&nbsp;| &nbsp;{:config('web_site_dxzzxkz')}
+				<p>版权所有： ©{:config('web_site_xtname')} （{:config('web_site_gsname')}）</p>
+			</div>
+		</div>
+	</div>
+	<!-- 统计代码 -->
+	{:config('web_site_statistics')}
+	<!-- 爱番番代码 -->
+	{:config('web_site_aifanfan')}
+{/if}

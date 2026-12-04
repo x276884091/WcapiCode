@@ -1,0 +1,73 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">后付费账单</div>
+    <div class="layui-card-body">
+        <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:10px;">
+            <i class="layui-icon layui-icon-tips" style="color:#1E9FFF;"></i>
+            按量付费接口的上游账单账本：入账方式「异步通知」为上游推送进来，「定时查询」为本站主动查账补录。账单是对账凭据，请勿随意删除。
+        </blockquote>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="settleStatusTpl">
+{{# if(d.settle_status == 'settled'){ }}
+    <span class="layui-badge layui-bg-green">已结算</span>
+{{# } else if(d.settle_status == 'failed'){ }}
+    <span class="layui-badge">结算失败</span>
+{{# } else { }}
+    <span class="layui-badge layui-bg-orange">未结算</span>
+{{# } }}
+</script>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("detail")}?id={{ d.id }}' class="layui-btn layui-btn-xs" title="账单详情">详情</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'layer'], function() {
+    var table = layui.yznTable;
+
+    // 金额统一 4 位小数展示，空值显示 -
+    function money(v) {
+        if (v === null || v === undefined || v === '') return '-';
+        var n = parseFloat(v);
+        return isNaN(n) ? String(v) : n.toFixed(4);
+    }
+
+    var init = {
+        table_elem: '#currentTable',
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh'],
+        url: '{:url("index")}',
+        cols: [
+            [
+                { field: 'id', title: 'ID', width: 70 },
+                { field: 'bill_no', width: 220, title: '账单号' },
+                { field: 'account', width: 120, title: '用户', search: false },
+                { field: 'uid', width: 80, title: '用户ID' },
+                // 接口名称不设 width，由 layui 均分剩余宽度（与 calllog 列表同构）；
+                // 全列定宽时列宽总和小于容器会多出一个无表头的空白填充列
+                { field: 'product_name', title: '接口名称', search: false },
+                { field: 'jk_mark', width: 130, title: '接口标识' },
+                { field: 'upstream_cost', width: 100, title: '成本(元)', search: false, templet: function(d){ return money(d.upstream_cost); } },
+                { field: 'markup_ratio', width: 90, title: '倍率', search: false },
+                { field: 'charge_amount', width: 100, title: '应付(元)', search: false, templet: function(d){ return money(d.charge_amount); } },
+                { field: 'deduct_amount', width: 100, title: '实扣(点)', search: false, templet: function(d){ return money(d.deduct_amount); } },
+                { field: 'settle_status', width: 90, title: '结算状态', templet: '#settleStatusTpl' },
+                { field: 'created_at', width: 160, title: '出账时间', search: false },
+                { field: 'settled_at', width: 160, title: '结算时间', search: false },
+                { fixed: 'right', width: 120, title: '操作', toolbar: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+});
+</script>
+{/block}

@@ -1,0 +1,50 @@
+    </main>
+</div>
+<script>
+Theme.ready(function () {
+    $.get('/member/Get/get_message_count?uid={$userinfo.id}', function (response) {
+        var count = Number(response && response.count || 0);
+        var badge = $('#mes_badge').text(count);
+        badge.prop('hidden', count <= 0);
+    });
+
+    if (window.top !== window.self) return;
+    window.setTimeout(function () {
+        $.get('/message/index/unread', {limit: 2, _t: Date.now()}, function (response) {
+            if (!response || Number(response.code) !== 0 || !response.data || !response.data.length) return;
+            var html = '<div class="message-popup">';
+            response.data.forEach(function (item) {
+                var action = item.url ? 'detail' : 'read';
+                html += '<article class="message-popup-item">' +
+                    '<strong>' + Theme.util.escape(item.subject || '系统消息') + '</strong>' +
+                    '<p>' + Theme.util.escape(item.content || '') + '</p>' +
+                    '<footer><time>' + Theme.util.formatDate(item.create_time) + '</time>' +
+                    '<button type="button" class="btn btn-sm ' + (item.url ? 'btn-primary' : 'btn-outline-secondary') + '" data-message-id="' + Theme.util.escape(item.id) + '" data-message-url="' + Theme.util.escape(item.url || '') + '" data-message-action="' + action + '">' + (item.url ? '查看详情' : '我知道了') + '</button></footer></article>';
+            });
+            html += '</div>';
+            Theme.dialog.open({
+                title: '系统通知（未读 ' + response.data.length + ' 条）',
+                content: html,
+                area: ['420px', '320px'],
+                offset: 'rb',
+                shade: 0,
+                shadeClose: false,
+                success: function (dialog, id) {
+                    dialog.on('click', '[data-message-id]', function () {
+                        var button = $(this);
+                        var messageId = button.attr('data-message-id');
+                        var messageUrl = button.attr('data-message-url');
+                        var action = button.attr('data-message-action');
+                        $.post('/message/index/mark_read', {id: messageId}, function () {
+                            if (action === 'detail' && messageUrl) window.open(messageUrl, '_blank', 'noopener');
+                            button.closest('.message-popup-item').remove();
+                            if (!dialog.find('.message-popup-item').length) Theme.dialog.close(id);
+                        });
+                    });
+                }
+            });
+        });
+    }, 800);
+});
+</script>
+{include file="../../overall/footer_common" /}

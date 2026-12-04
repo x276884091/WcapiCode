@@ -1,0 +1,76 @@
+{include file="../../overall/inc/inc" /}
+<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>{if condition="isset($SEO['title']) && !empty($SEO['title'])"}{:rtrim($SEO['title'], ' -')} - {$htm_qset['web_site_xtname']}{else}{$SEO['site_title']}{/if}</title>
+    <meta name="keywords" content="{$SEO['keyword']}">
+    <meta name="description" content="{$SEO['description']}">
+    {if isset($SEO['canonical_url']) && $SEO['canonical_url']}<link rel="canonical" href="{$SEO['canonical_url']}">{/if}
+    <link rel="alternate" type="application/rss+xml" title="{$htm_qset['web_site_jc']}" href="{:url('/feed')}">
+    {if !empty($page_prev_url)}<link rel="prev" href="{$page_prev_url}">{/if}
+    {if !empty($page_next_url)}<link rel="next" href="{$page_next_url}">{/if}
+    <meta property="og:title" content="{:rtrim(!empty($SEO['title'])?$SEO['title']:((isset($SEO['site_title'])?$SEO['site_title']:'')), ' -')}">
+    <meta property="og:description" content="{$SEO['description']}">
+    <meta property="og:type" content="{if isset($article)}article{else}website{/if}">
+    {if isset($SEO['canonical_url']) && $SEO['canonical_url']}<meta property="og:url" content="{$SEO['canonical_url']}">{/if}
+    {if isset($fujianurl) && $fujianurl}
+    <meta property="og:image" content="{if condition="substr($fujianurl,0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$fujianurl}">
+    {/if}
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler.min.css?v={$_theme_version}">
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler-icons.min.css?v={$_theme_version}">
+    <link rel="stylesheet" href="__STATIC__/font-awesome/css/font-awesome.min.css?v={$_theme_version}">
+    <!-- Py 侧 CMS 公共样式：直接复用 PythonCode app/static/cms/css/common.css（顶栏/导航/页脚/按钮/卡片） -->
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/py/common.css?v={$_theme_version}">
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/theme.css?v={$_theme_version}">
+    {if condition="file_exists(ROOT_PATH . 'public/static/themes/tabler/css/pages/' . request()->module() . '.css')"}
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/{:request()->module()}.css?v={$_theme_version}">
+    {/if}
+    {if condition="request()->module() == 'cms' && isMobile_overall() && file_exists(ROOT_PATH . 'public/static/themes/tabler/css/pages/wap.css')"}
+    <link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/wap.css?v={$_theme_version}">
+    {/if}
+    <script src="__STATIC__/libs/jquery/jquery.min.js"></script>
+    <script src="__STATIC__/themes/tabler/js/tabler.min.js?v={$_theme_version}"></script>
+    <script src="__STATIC__/themes/tabler/js/theme.js?v={$_theme_version}"></script>
+    <script>
+    var GV = {
+        site: {$site|raw|json_encode},
+        image_upload_url: '{$image_upload_url ? $image_upload_url : url("attachment/upload/upload", ["dir" => "images", "module" => request()->module()])}',
+        file_upload_url: '{$file_upload_url ? $file_upload_url : url("attachment/upload/upload", ["dir" => "files", "module" => request()->module()])}',
+        ueditor_upload_url: '{$ueditor_upload_url ? $ueditor_upload_url : url("attachment/upload/upload", ["dir" => "images", "from" => "ueditor", "module" => request()->module()])}'
+    };
+    </script>
+    {if isset($article)}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org", "@type": "Article",
+      "mainEntityOfPage": "{$article.mainEntityOfPage}", "headline": "{$article.title}",
+      "description": "{$article.description}",
+      "image": "{if condition="!empty($article.image) && substr($article.image,0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$article.image}",
+      "datePublished": "{$article.datePublished}", "dateModified": "{$article.dateModified}",
+      "articleSection": "{$article.articleSection}",
+      "author": {"@type": "Person", "name": "{$article.author}", "url": "{$article.author_url}"},
+      "publisher": {"@type": "Organization", "name": "{$htm_qset['web_site_jc']}", "logo": {"@type": "ImageObject", "url": "{if condition="substr($htm_qset['web_site_logo'],0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$htm_qset['web_site_logo']}"}}
+    }
+    </script>
+    {/if}
+    {if !empty($SEO['breadcrumb'])}
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+      {volist name="SEO['breadcrumb']" id="bc" key="idx"}
+      {"@type":"ListItem","position":{$idx},"name":"{$bc.name}","item":"{if condition="substr($bc.url,0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{$bc.url}{else}{$bc.url}{/if}"}{if $idx < count($SEO['breadcrumb'])},{/if}
+      {/volist}
+    ]}
+    </script>
+    {/if}
+    {if isset($article['faq_json']) && $article['faq_json']}
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":{$article.faq_json|raw}}</script>
+    {/if}
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"Organization","name":"{$htm_qset['web_site_jc']}","url":"https://{$htm_qset['web_site_domain']}","logo":"{if condition="substr($htm_qset['web_site_logo'],0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$htm_qset['web_site_logo']}","description":"{$SEO['description']|default=''}"}
+    </script>
+</head>
+<body>
+{:hook('captcha_render')}

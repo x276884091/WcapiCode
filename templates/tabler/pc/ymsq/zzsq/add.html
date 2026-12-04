@@ -1,0 +1,44 @@
+{include file="../../overall/header_common" /}
+
+<div class="tab-content"></div>
+<div class="card-body">
+<form class="theme-form" method="post" data-theme-form>
+	
+	<div class="theme-form-row">
+		<label class="form-label">产品标识</label>
+		<div class="form-text">
+			<span class="text-muted">{$dt['cpbs']}</span>
+		</div>
+	</div>
+		
+	<div class="theme-form-row">
+	<label class="form-label">网站名称</label>
+	<div class="field-control">
+		<input type="text" name="title" autocomplete="off" placeholder="" class="form-control" value="{$dt['title']}">
+		<div class="form-text">填写你的网站名称或企业名称。</div>
+	</div>
+	</div>
+	
+	<div class="theme-form-row">
+	<label class="form-label">网站域名</label>
+	<div class="field-control">
+		<input type="text" name="ym" autocomplete="off" placeholder="" class="form-control" value="{$dt['ym']}">
+		<div class="form-text">填写你正在使用的网站域名，如：www.phpwc.cn （不要带http也不要带/斜杠）</div>
+	</div>
+	</div>
+	
+	<div class="form-actions">
+		<button class="btn btn-primary" type="submit" data-tabs="*">立即提交</button>
+		<!-- <button type="reset" class="btn btn-primary">重置</button> -->
+	</div>
+
+</form>
+</div>
+
+<script type="text/javascript">
+
+    
+    Theme.form.listen();
+
+</script>
+{include file="../../overall/footer_common" /}

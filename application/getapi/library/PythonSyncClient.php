@@ -46,12 +46,10 @@ class PythonSyncClient
         }
 
         $ch = curl_init();
-        curl_setopt_array($ch, [
+        curl_setopt_array($ch, self::tlsOptions($url) + [
             CURLOPT_URL            => $url,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => $timeout,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
             CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $appkey],
         ]);
         $response = curl_exec($ch);
@@ -59,6 +57,61 @@ class PythonSyncClient
         curl_close($ch);
 
         return self::decode($endpoint, $response, $error);
+    }
+
+    /**
+     * GET 调用 /api-sync/{endpoint} 并返回原始二进制（不解 JSON）
+     *
+     * 【为什么单独一个方法】Skill 技能包端点 skill-package 成功时返回 zip 二进制，
+     * 走 get() 会被 json_decode 判成坏响应。凭证与 get() 同一份 auth()，不会漂移。
+     * 失败语义：curl 错误 / 非 200 / 对端回 JSON（code=1 无包等）均返回 false 并留日志；
+     * 只有 application/zip 响应才返回原始字节串。
+     *
+     * @param string $endpoint 端点名（如 skill-package）
+     * @param array  $params   查询参数（自动 http_build_query）
+     * @param int    $timeout  超时秒数（zip 包可能较大，调用方可适当放宽）
+     * @return string|false 成功返回原始二进制，失败返回 false
+     */
+    public static function getRaw($endpoint, array $params = [], $timeout = 60)
+    {
+        $auth = self::auth($endpoint);
+        if ($auth === null) {
+            return false;
+        }
+        list($baseUrl, $appkey) = $auth;
+
+        $url = rtrim($baseUrl, '/') . '/api-sync/' . $endpoint;
+        if (!empty($params)) {
+            $url .= '?' . http_build_query($params);
+        }
+
+        $ch = curl_init();
+        curl_setopt_array($ch, self::tlsOptions($url) + [
+            CURLOPT_URL            => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => $timeout,
+            CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $appkey],
+        ]);
+        $response    = curl_exec($ch);
+        $error       = curl_error($ch);
+        $httpCode    = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $contentType = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+        curl_close($ch);
+
+        if ($error) {
+            Log::error('PythonSyncClient: curl error on ' . $endpoint . ': ' . $error);
+            return false;
+        }
+        if ($httpCode !== 200) {
+            Log::error('PythonSyncClient: http ' . $httpCode . ' on ' . $endpoint);
+            return false;
+        }
+        // 对端用 JSON 回报业务失败（如无包 code=1）；只有 zip 才是成功载荷
+        if (stripos($contentType, 'application/zip') === false) {
+            Log::error('PythonSyncClient: non-zip response on ' . $endpoint . ': ' . substr((string) $response, 0, 200));
+            return false;
+        }
+        return (string) $response;
     }
 
     /**
@@ -81,14 +134,12 @@ class PythonSyncClient
         list($baseUrl, $appkey) = $auth;
 
         $ch = curl_init();
-        curl_setopt_array($ch, [
+        curl_setopt_array($ch, self::tlsOptions(rtrim($baseUrl, '/') . '/api-sync/' . $endpoint) + [
             CURLOPT_URL            => rtrim($baseUrl, '/') . '/api-sync/' . $endpoint,
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => json_encode($body, JSON_UNESCAPED_UNICODE),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => $timeout,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
             CURLOPT_HTTPHEADER     => [
                 'Authorization: Bearer ' . $appkey,
                 'Content-Type: application/json',
@@ -99,6 +150,113 @@ class PythonSyncClient
         curl_close($ch);
 
         return self::decode($endpoint, $response, $error);
+    }
+
+    /**
+     * 后付费 v2 keyset 查账。每次请求使用新 nonce，签名覆盖实际 query。
+     */
+    public static function getPostpaid(array $params = [], $timeout = 30)
+    {
+        return self::postpaidRequest('GET', 'postpaid-bills', $params, 'bill-pull', '', $timeout);
+    }
+
+    /**
+     * 后付费 v2 回写。body 只规范化一次，签名与 curl 发送同一组字节。
+     */
+    public static function postPostpaid(array $body = [], $timeout = 30)
+    {
+        return self::postpaidRequest('POST', 'postpaid-bills/settled', [], 'bill-ack', $body, $timeout);
+    }
+
+    private static function postpaidRequest($method, $endpoint, array $params, $purpose, $body, $timeout)
+    {
+        $auth = self::auth($endpoint);
+        if ($auth === null) {
+            return false;
+        }
+        list($baseUrl, $appkey) = $auth;
+        $path = '/api-sync/' . $endpoint;
+        $query = [];
+        foreach ($params as $key => $value) {
+            $query[] = [(string) $key, (string) $value];
+        }
+        $canonicalQuery = PostpaidProtocol::canonicalQuery($query);
+        $rawBody = $method === 'POST' ? PostpaidProtocol::canonicalJson($body) : '';
+        $timestamp = (string) time();
+        $nonce = bin2hex(random_bytes(16));
+        $signature = PostpaidProtocol::sign(
+            $appkey, $method, $path, $query, $purpose, $timestamp, $nonce, $rawBody
+        );
+        $url = rtrim($baseUrl, '/') . $path . ($canonicalQuery === '' ? '' : '?' . $canonicalQuery);
+        $options = self::tlsOptions($url) + [
+            CURLOPT_URL => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . $appkey,
+                'X-Postpaid-Version: v2',
+                'X-Postpaid-Purpose: ' . $purpose,
+                'X-Postpaid-Timestamp: ' . $timestamp,
+                'X-Postpaid-Nonce: ' . $nonce,
+                'X-Postpaid-Signature: ' . $signature,
+            ],
+        ];
+        if ($method === 'POST') {
+            $options[CURLOPT_POST] = true;
+            $options[CURLOPT_POSTFIELDS] = $rawBody;
+            $options[CURLOPT_HTTPHEADER][] = 'Content-Type: application/json';
+        }
+        $ch = curl_init();
+        curl_setopt_array($ch, $options);
+        $response = curl_exec($ch);
+        $error = curl_error($ch);
+        curl_close($ch);
+        return self::decode($endpoint, $response, $error);
+    }
+
+    /**
+     * 所有出站请求共用的 TLS 校验；HTTPS 找不到 CA bundle 时直接失败，绝不降级。
+     * 凭据只允许发往 HTTPS，或精确本机回环 HTTP；其它协议与远程 HTTP 一律拒绝。
+     */
+    private static function tlsOptions($url): array
+    {
+        $options = [
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ];
+        $parts = parse_url((string) $url);
+        if ($parts === false || empty($parts['scheme']) || empty($parts['host'])
+            || isset($parts['user']) || isset($parts['pass'])
+            || (isset($parts['port']) && ((int) $parts['port'] < 1 || (int) $parts['port'] > 65535))) {
+            throw new \RuntimeException('PythonSyncClient: 出站 URL 非法，拒绝携带凭据发起请求');
+        }
+        $scheme = strtolower((string) $parts['scheme']);
+        // PHP parse_url() 对 IPv6 返回带方括号的 host，回环比较前需去掉。
+        $host = strtolower(trim((string) $parts['host'], '[]'));
+        if ($scheme === 'http') {
+            if (!in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
+                throw new \RuntimeException('PythonSyncClient: 禁止向远程 HTTP 目标发送凭据');
+            }
+            return $options;
+        }
+        if ($scheme !== 'https') {
+            throw new \RuntimeException('PythonSyncClient: 仅允许 HTTPS 或本机回环 HTTP');
+        }
+
+        $candidates = [
+            (string) getenv('WCPYTHON_CA_BUNDLE'),
+            (string) ini_get('curl.cainfo'),
+            (string) ini_get('openssl.cafile'),
+            '/etc/ssl/certs/ca-certificates.crt',
+            '/etc/pki/tls/certs/ca-bundle.crt',
+        ];
+        foreach ($candidates as $candidate) {
+            if ($candidate !== '' && is_file($candidate)) {
+                $options[CURLOPT_CAINFO] = $candidate;
+                return $options;
+            }
+        }
+        throw new \RuntimeException('PythonSyncClient: 未找到有效 CA bundle，拒绝发起 HTTPS 请求');
     }
 
     /**

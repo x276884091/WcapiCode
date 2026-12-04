@@ -60,7 +60,7 @@ class DianshuTZ extends Command
             $siteDomain = 'www.phpwc.com';
         }
         $siteDomain = preg_replace('#^https?://#i', '', $siteDomain);
-        $payUrlBase = 'https://' . $siteDomain . '/pay/addmoney/pay?uid=';
+        $payUrlBase = 'https://' . $siteDomain . '/paypoint?uid=';
 
         // JOIN member_ext 拿阈值；直接使用 m.point（不除 10000）
         // 无 ext 记录的用户 LEFT JOIN 会得到 NULL，用 COALESCE 回退到默认阈值

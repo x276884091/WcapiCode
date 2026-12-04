@@ -115,8 +115,12 @@ class Tixian extends MemberBase {
 	// 查看提现详情
 	public function add() {
 		$id = $this->request->param('id/d', 0);
-		// 查主表
-		$dt = Db::name('member_tixian')->where('id',$id)->find();
+		// 归属校验：提现单是资金凭证，只能看自己的（index() 同样带 uid 条件，此处为漏项）
+		$dt = Db::name('member_tixian')->where('id',$id)->where('uid',$this->auth->id)->find();
+		if (empty($dt)) {
+			$this->error('提现记录不存在');
+			return;
+		}
 		$tixian_set = Db::name('member_tixian_set')->where('uid',$this->auth->id)->find();
 		// 模版赋值
 		$seo = [
@@ -134,12 +138,10 @@ class Tixian extends MemberBase {
 		return $this->fetch(); //模版文件
 	}
 
+	// 前台不提供删除：提现申请时余额已从 member.amount 扣走，用户自行物理删除
+	// 等于「钱消失且无凭据」；审核不通过由后台处理，撤销需求走客服/后台
+	// （pay/controller/admin/balance.php 仍保留后台删除能力）
 	public function dele() {
-		$id = $this->request->param('id/d', 0);
-		if (Db::name('member_tixian')->where('id', $id)->delete()) {
-			$this->success("删除成功！");
-		} else {
-			$this->error("删除失败！");
-		}
+		$this->error('提现记录不可删除，如需撤销请联系客服');
 	}
 }

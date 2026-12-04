@@ -1,0 +1,117 @@
+{include file="header" /}
+<nav class="nav nav-tabs theme-tabs theme-tabs-underline" aria-label="账号设置">
+    <a class="nav-link active" href="/member/index/profile">账号设置</a>
+    <a class="nav-link" href="/member/index/ext">资料设置</a>
+    <a class="nav-link" href="/member/index/tixian">提现设置</a>
+    <a class="nav-link" href="/member/index/tongzhi">通知设置</a>
+</nav>
+<div class="card">
+    <div class="card-header"><h5 class="mb-0"><i class="ti ti-user me-1"></i> 基本资料</h5></div>
+    <div class="card-body">
+        <form class="theme-form" action="{:url('member/index/profile')}" method="post" data-theme-form>
+            <div class="form-row"><label for="profile-uid">UID</label><div class="form-control-wrap"><input id="profile-uid" class="form-control field-control" value="{$userinfo.id}" disabled></div></div>
+            <div class="form-row"><label for="profile-username">用户名</label><div class="form-control-wrap"><input id="profile-username" class="form-control field-control" value="{$userinfo.username}" disabled><div class="form-help">用户名注册后不可修改。</div></div></div>
+            <div class="form-row"><label for="profile-nickname">昵称</label><div class="form-control-wrap"><input id="profile-nickname" class="form-control field-control" type="text" name="nickname" value="{$userinfo.nickname}" required minlength="3" maxlength="20" autocomplete="off"></div></div>
+            <div class="form-row"><label>头像</label><div class="form-control-wrap">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <img id="avatar-preview" class="avatar avatar-lg" src="{$userinfo.avatar}" alt="当前头像">
+                    <button id="avatar-upload" class="theme-upload-picker" type="button"><i class="ti ti-upload me-2"></i><span class="theme-upload-label">更换头像</span></button>
+                </div>
+                <input type="hidden" name="avatar" id="c-avatar" value="{$userinfo.avatar}">
+                <div class="form-help">支持 JPG、PNG、GIF，上传后点击保存生效。</div>
+            </div></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit"><i class="ti ti-check me-2"></i>保存资料</button></div>
+        </form>
+    </div>
+</div>
+<div class="card mt-4">
+    <div class="card-header"><h5 class="mb-0"><i class="ti ti-shield-lock me-1"></i> 账号与安全</h5></div>
+    <div class="card-body">
+        <div class="form-row"><label>安全邮箱</label><div class="form-control-wrap">
+            <div class="input-with-action"><input class="form-control" type="email" value="{$userinfo.email}" disabled>{if $userinfo.ischeck_email == 1}<button class="btn btn-outline-primary" type="button" data-change-email>修改</button>{else}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/actemail')}" data-title="绑定邮箱" data-width="560px">绑定</button>{/if}</div>
+            <div class="form-help">{if $userinfo.ischeck_email == 1}邮箱已验证，修改时需验证操作密码。{else}绑定并验证邮箱后可用于找回密码和接收通知。{/if}</div>
+        </div></div>
+        <div class="form-row"><label>操作密码</label><div class="form-control-wrap">
+            <div class="input-with-action"><input class="form-control" value="{if $userinfo.op_password && $userinfo.op_encrypt}已设置{else/}未设置{/if}" disabled>{if $userinfo.op_password && $userinfo.op_encrypt}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/resetoppwd')}" data-title="重置操作密码" data-width="560px">重置</button>{else}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/setoppwd')}" data-title="设置操作密码" data-width="560px">设置</button>{/if}</div>
+            <div class="form-help">6 位纯数字，用于退款、重置 AppKey 等危险操作的二次校验。</div>
+        </div></div>
+        <div class="form-row"><label>微信绑定</label><div class="form-control-wrap"><div class="input-with-action"><input class="form-control" value="{if $weixin_login.openid}{$weixin_login.openname}{else/}未绑定{/if}" disabled>{if $weixin_login.openid}<button class="btn btn-outline-danger" type="button" data-theme-confirm="确认解绑当前微信账号？" data-title="解绑微信" data-url="/addons/synclogin/unBind/type/weixin.html">解绑</button>{else}<a class="btn btn-outline-primary" href="/addons/synclogin/login/type/weixin.html">绑定</a>{/if}</div></div></div>
+        {if $weixin_login.openid && $gzh_ready}
+        <div class="form-row"><label>公众号关注</label><div class="form-control-wrap"><div class="input-with-action"><input class="form-control" value="{if $gzh_subscribed}已关注{if $gzh_fans.nickname}（{$gzh_fans.nickname}）{/if}{else/}未关注{/if}" disabled>{if !$gzh_subscribed}<button class="btn btn-outline-primary" type="button" id="btn_wxgzh_qr">扫码关注</button>{/if}</div></div></div>
+        {/if}
+        <div class="form-row"><label>QQ 绑定</label><div class="form-control-wrap"><div class="input-with-action"><input class="form-control" value="{if $qq_login.openid}{$qq_login.openname}{else/}未绑定{/if}" disabled>{if $qq_login.openid}<button class="btn btn-outline-danger" type="button" data-theme-confirm="确认解绑当前 QQ 账号？" data-title="解绑 QQ" data-url="/addons/synclogin/unBind/type/qq.html">解绑</button>{else}<a class="btn btn-outline-primary" href="/addons/synclogin/login/type/qq.html">绑定</a>{/if}</div></div></div>
+    </div>
+</div>
+<script>
+Theme.ready(function () {
+    Theme.form.listen(function (response) {
+        Theme.dialog.msg(response.msg || '保存成功', 'success');
+        $('#avatar-preview').attr('src', $('#c-avatar').val());
+        return false;
+    });
+    Theme.upload.render({
+        elem: '#avatar-upload',
+        url: GV.image_upload_url,
+        done: function (response) {
+            $('#c-avatar').val(response.url).trigger('change');
+            $('#avatar-preview').attr('src', response.url);
+            Theme.dialog.msg('头像已上传，请保存资料', 'success');
+        }
+    });
+
+    function openChangeEmail() {
+        Theme.dialog.open({type: 2, title: '修改邮箱', area: ['560px', 'auto'], content: '{:url("member/index/changeemail")}'});
+    }
+    $(document).on('click', '[data-change-email]', function () {
+        {if $userinfo.op_password && $userinfo.op_encrypt}
+        Theme.dialog.prompt({title: '请输入操作密码（6 位数字）', formType: 1, maxlength: 6}, function (value) {
+            if (!/^\d{6}$/.test(value)) return Theme.dialog.msg('请输入 6 位纯数字操作密码', 'error');
+            var loading = Theme.dialog.load();
+            $.post('{:url("member/index/verifyOpPassword")}', {op_password: value}, function (response) {
+                Theme.dialog.close(loading);
+                if (Number(response.code) === 1) openChangeEmail();
+                else Theme.dialog.msg(response.msg || '操作密码验证失败', 'error');
+            }, 'json').fail(function () { Theme.dialog.close(loading); Theme.dialog.msg('网络异常，请重试', 'error'); });
+        });
+        {else}
+        Theme.dialog.open({type: 2, title: '设置操作密码', area: ['560px', 'auto'], content: '{:url("member/index/setoppwd")}', end: function () { window.location.reload(); }});
+        {/if}
+    });
+
+    var wxTimer = null;
+    var wxDialog = null;
+    var wxScene = '';
+    function stopWxPoll() {
+        if (wxTimer) window.clearInterval(wxTimer);
+        wxTimer = null;
+    }
+    $('#btn_wxgzh_qr').on('click', function () {
+        var loading = Theme.dialog.load();
+        $.post('/member/wxoauth/create_bind_qr', {}, function (response) {
+            Theme.dialog.close(loading);
+            if (!response || Number(response.code) !== 0) return Theme.dialog.msg(response && response.msg || '生成二维码失败', 'error');
+            wxScene = response.scene || '';
+            wxDialog = Theme.dialog.open({
+                title: '扫码关注公众号', area: ['360px', '420px'], shadeClose: false,
+                content: '<div class="qr-panel"><img src="' + Theme.util.escape(response.qr_url) + '" alt="公众号关注二维码"><p>请使用微信扫码关注公众号</p><p id="wxgzh-status" class="form-text">等待扫码中…</p></div>',
+                end: function () { stopWxPoll(); wxScene = ''; }
+            });
+            var tries = 0;
+            wxTimer = window.setInterval(function () {
+                if (++tries > 120) { stopWxPoll(); $('#wxgzh-status').text('二维码已过期，请关闭后重试'); return; }
+                $.get('/member/wxoauth/check_bind', {scene: wxScene}, function (result) {
+                    if (!result || Number(result.code) !== 0) return;
+                    if (Number(result.subscribed) === 1) {
+                        stopWxPoll();
+                        $('#wxgzh-status').text('关注成功，即将刷新…');
+                        window.setTimeout(function () { Theme.dialog.close(wxDialog); window.location.reload(); }, 1200);
+                    } else if (Number(result.done) === 1 || Number(result.bound) === 1) {
+                        $('#wxgzh-status').text('已识别，请在微信中点击“关注公众号”');
+                    }
+                }, 'json');
+            }, 3000);
+        }, 'json').fail(function () { Theme.dialog.close(loading); Theme.dialog.msg('请求异常，请重试', 'error'); });
+    });
+});
+</script>
+{include file="footer" /}

@@ -1,0 +1,402 @@
+{include file="header" /}
+
+
+
+<div class="theme-tabs theme-tabs-wrap" data-tabs="appkey">
+	<ul class="nav nav-tabs" role="tablist"  id="LAY_appkey">
+		<li class="active nav-item"><a class="nav-link" data-target="#pane-main">主key配置</a></li>
+		<li class="nav-item"><a class="nav-link" data-target="#pane-dep">副key配置</a></li>
+		<li class="nav-item"><a class="nav-link" data-target="#pane-common">通用配置</a></li>
+	</ul>
+	<div class="tab-content">
+
+		<!-- ==================== 主key ==================== -->
+		<!-- 仅保留：key 本身 + key 安全设置。调用地址 / 调用方式 / 示例一律见开发者文档。 -->
+		<div class="tab-pane show active" id="pane-main">
+
+			<!-- 页面头部使用建议 -->
+			<div class="theme-tip">
+				<b>主key（appkey）</b>建议用于运行在固定IP设备上的工具调用，如：运行在云服务器上的web网站，并将固定IP添加到IP白名单，防止key泄露被盗用。
+			</div>
+
+			<!-- 卡片1：主key 密钥 -->
+			<div class="card card-stack">
+				<div class="card-header"><h5 class="mb-0"><i class="ti ti-key me-1"></i> 主key获取</h5><a href="/doc" target="_blank" class="card-header-link">开发者文档</a></div>
+				<div class="card-body">
+					{if $dt['appkey']}
+					<div class="theme-form-row">
+						<label class="form-label">主key（appkey）</label>
+						<div class="field-control field-wide input-with-action">
+							<input id="main-key-input" type="text" class="form-control key-input" value="{$dt['appkey_mask']}" autocomplete="off" disabled>
+							<a class="btn btn-outline-warning" id="btn-main-key" data-field="main_key">查看全部</a>
+						</div>
+					</div>
+					<div class="theme-form-row">
+						<div class="field-control">
+							<a class="btn btn-outline-warning" id="btn-main-reset">重置主key</a>
+						</div>
+					</div>
+					{else}
+					<form class="theme-form" method="post" data-theme-form>
+						<div class="theme-form-row">
+							<div class="field-control">
+								<p class="theme-muted theme-note">您尚未生成主key。</p>
+								<button class="btn btn-primary" type="submit">生成主key</button>
+							</div>
+						</div>
+					</form>
+					{/if}
+				</div>
+			</div>
+
+			{if $dt['appkey']}
+			<!-- 卡片2：主key 安全设置 -->
+			<div class="card">
+				<div class="card-header"><h5 class="mb-0"><i class="ti ti-shield-lock me-1"></i> 主key 安全设置</h5></div>
+				<div class="card-body">
+					<form class="theme-form" method="post" data-theme-form>
+						<input type="hidden" name="action" value="save_main" />
+						<div class="theme-form-row">
+							<label class="form-label">主key 调用开关</label>
+							<div class="field-control form-check-list">
+								<label class="form-check"><input class="form-check-input" type="radio" name="appkey_enabled" value="1" {if $dt['appkey_enabled'] == 1}checked{/if}><span class="form-check-label">开启</span></label>
+								<label class="form-check"><input class="form-check-input" type="radio" name="appkey_enabled" value="0" {if $dt['appkey_enabled'] == 0}checked{/if}><span class="form-check-label">关闭</span></label>
+							</div>
+						</div>
+						<div class="theme-form-row">
+							<label class="form-label">主key IP白名单开关</label>
+							<div class="field-control form-check-list">
+								<label class="form-check"><input class="form-check-input" type="radio" name="ip_whitelist_enabled" value="1" {if $dt['ip_whitelist_enabled'] == 1}checked{/if} data-form-filter="mainIpSwitch"><span class="form-check-label">开启</span></label>
+								<label class="form-check"><input class="form-check-input" type="radio" name="ip_whitelist_enabled" value="0" {if $dt['ip_whitelist_enabled'] == 0}checked{/if} data-form-filter="mainIpSwitch"><span class="form-check-label">关闭</span></label>
+							</div>
+							<div class="form-text">启用后仅白名单内的 IP/IP段 可调用接口。<b>开关开启而列表为空 = 全部拒绝</b></div>
+						</div>
+						<div class="theme-form-row theme-ip-block{if $dt['ip_whitelist_enabled'] == 1} is-open{/if}" id="mainIpBlock">
+							<label class="form-label">主key IP白名单列表</label>
+							<div class="field-control">
+								<textarea name="ip_whitelist" placeholder="每行一个 IP 或 CIDR 网段，如：&#10;192.168.1.1&#10;10.0.0.0/8&#10;2408:8207::/32" class="form-control theme-textarea">{$dt['ip_whitelist']}</textarea>
+								<div class="form-text">支持 IPv4 / IPv6 精确地址与 CIDR 网段，可用换行或逗号分隔</div>
+							</div>
+						</div>
+						<div class="form-actions">
+							<button class="btn btn-primary" type="submit">保存设置</button>
+						</div>
+					</form>
+				</div>
+			</div>
+			{/if}
+		</div>
+
+		<!-- ==================== 副key ==================== -->
+		<!-- 结构与主key 完全一致：key 本身 + key 安全设置。调用地址 / 调用方式 / 示例一律见开发者文档。 -->
+		<div class="tab-pane" id="pane-dep">
+
+			<!-- 页面头部使用建议 -->
+			<div class="theme-tip">
+				<b>副key（dep_key）</b>建议用于运行在非固定IP设备上的工具调用，如：本地电脑/手机，不建议开启IP白名单（如开启则建议配置ip段）。
+			</div>
+
+			<!-- 卡片1：副key 密钥 -->
+			<div class="card card-stack">
+				<div class="card-header"><h5 class="mb-0"><i class="ti ti-key me-1"></i> 副key获取</h5><a href="/doc" target="_blank" class="card-header-link">开发者文档</a></div>
+				<div class="card-body">
+					{if $dt['dep_key']}
+					<div class="theme-form-row">
+						<label class="form-label">副key（dep_key）</label>
+						<div class="field-control field-wide input-with-action">
+							<input id="dep-key-input" type="text" class="form-control key-input" value="{$dt['dep_key_mask']}" autocomplete="off" disabled>
+							<a class="btn btn-outline-warning" id="btn-dep-key" data-field="dep_key">查看全部</a>
+						</div>
+					</div>
+					<div class="theme-form-row">
+						<div class="field-control">
+							<a class="btn btn-outline-warning" id="btn-dep-reset">重置副key</a>
+						</div>
+					</div>
+					{else}
+					<div class="theme-form-row">
+						<div class="field-control">
+							<p class="theme-muted theme-note">您尚未生成副key。</p>
+							<a class="btn btn-primary" id="btn-dep-gen">生成副key</a>
+						</div>
+					</div>
+					{/if}
+				</div>
+			</div>
+
+			<!-- 卡片2：副key 安全设置 -->
+			{if $dt['dep_key']}
+			<div class="card">
+				<div class="card-header"><h5 class="mb-0"><i class="ti ti-shield-lock me-1"></i> 副key 安全设置</h5></div>
+				<div class="card-body">
+					<form class="theme-form" method="post" data-theme-form>
+						<input type="hidden" name="action" value="save_dep" />
+						<div class="theme-form-row">
+							<label class="form-label">副key 调用开关</label>
+							<div class="field-control form-check-list">
+								<label class="form-check"><input class="form-check-input" type="radio" name="dep_enabled" value="1" {if $dt['dep_enabled'] == 1}checked{/if}><span class="form-check-label">开启</span></label>
+								<label class="form-check"><input class="form-check-input" type="radio" name="dep_enabled" value="0" {if $dt['dep_enabled'] == 0}checked{/if}><span class="form-check-label">关闭</span></label>
+							</div>
+						</div>
+						<div class="theme-form-row">
+							<label class="form-label">副key IP白名单开关</label>
+							<div class="field-control form-check-list">
+								<label class="form-check"><input class="form-check-input" type="radio" name="dep_ip_whitelist_enabled" value="1" {if $dt['dep_ip_whitelist_enabled'] == 1}checked{/if} data-form-filter="depIpSwitch"><span class="form-check-label">开启</span></label>
+								<label class="form-check"><input class="form-check-input" type="radio" name="dep_ip_whitelist_enabled" value="0" {if $dt['dep_ip_whitelist_enabled'] == 0}checked{/if} data-form-filter="depIpSwitch"><span class="form-check-label">关闭</span></label>
+							</div>
+							<div class="form-text">启用后仅白名单内的 IP/IP段 可调用接口。<b>开关开启而列表为空 = 全部拒绝</b></div>
+						</div>
+						<div class="theme-form-row theme-ip-block{if $dt['dep_ip_whitelist_enabled'] == 1} is-open{/if}" id="depIpBlock">
+							<label class="form-label">副key IP白名单列表</label>
+							<div class="field-control">
+								<textarea name="dep_ip_whitelist" placeholder="每行一个 IP 或 CIDR 网段，如：&#10;192.168.1.1&#10;10.0.0.0/8&#10;2408:8207::/32" class="form-control theme-textarea">{$dt['dep_ip_whitelist']}</textarea>
+								<div class="form-text">支持 IPv4 / IPv6 精确地址与 CIDR 网段，可用换行或逗号分隔</div>
+							</div>
+						</div>
+						<div class="form-actions">
+							<button class="btn btn-primary" type="submit">保存设置</button>
+						</div>
+					</form>
+				</div>
+			</div>
+			{/if}
+		</div>
+
+		<!-- ==================== 通用配置 ==================== -->
+		<div class="tab-pane" id="pane-common">
+			<div class="card card-stack">
+				<div class="card-header"><h5 class="mb-0"><i class="ti ti-adjustments me-1"></i> 账号级调用配置（主key 与副key 共用）</h5></div>
+				<div class="card-body">
+					<form class="theme-form" method="post" data-theme-form>
+						<input type="hidden" name="action" value="save_common" />
+						<div class="theme-form-row">
+							<label class="form-label">API 调用总开关</label>
+							<div class="field-control form-check-list">
+								<label class="form-check"><input class="form-check-input" type="radio" name="api_enabled" value="1" {if $dt['api_enabled'] == 1}checked{/if}><span class="form-check-label">开启</span></label>
+								<label class="form-check"><input class="form-check-input" type="radio" name="api_enabled" value="0" {if $dt['api_enabled'] == 0}checked{/if}><span class="form-check-label">关闭</span></label>
+							</div>
+							<div class="form-text">账号级总闸：关闭后<b>两把 key 在 API 与 MCP 两个通道全部被拒</b>。只想停一把 key 请到对应的「主key」/「副key」Tab 关它自己的开关</div>
+						</div>
+						<div class="theme-form-row">
+							<label class="form-label">自动添加接口开关</label>
+							<div class="field-control form-check-list">
+								<label class="form-check"><input class="form-check-input" type="radio" name="adj_api_open" value="1" {if $dt['adj_api_open'] == 1}checked{/if}><span class="form-check-label">开启</span></label>
+								<label class="form-check"><input class="form-check-input" type="radio" name="adj_api_open" value="0" {if $dt['adj_api_open'] == 0}checked{/if}><span class="form-check-label">关闭</span></label>
+							</div>
+							<div class="form-text">开启后，调用未申请的接口时将自动为您添加，无需手动申请（两把 key 共用）</div>
+						</div>
+						<div class="form-actions">
+							<button class="btn btn-primary" type="submit">保存设置</button>
+						</div>
+					</form>
+				</div>
+			</div>
+
+		</div>
+
+	</div>
+</div>
+
+
+<script type="text/javascript">
+// Hash 驱动的选项卡切换：#main / #dep / #common（面板 id 用 pane- 前缀，
+// 避免 hash 与 DOM id 同名触发浏览器原生锚点滚动，进页自动下拉）
+// 兼容旧深链：#appkey → 主key，#mcp → 副key（历史书签与站内链接仍在用）
+// 注意：必须用 Theme.ready 而不是 $(function(){})——jQuery 的 ready 监听在 jQuery 解析时就注册了，
+// 比 theme.js 的 Theme.ready 更早，用它会在 Theme.tabs 绑定前触发，点击会丢事件。
+Theme.ready(function () {
+    var hashMap = { '#main': 0, '#dep': 1, '#common': 2, '#appkey': 0, '#mcp': 1 };
+    var idx = hashMap[location.hash];
+    if (idx !== undefined) {
+        // 交给 Theme.tabs 处理：同时切换面板与 tab 高亮
+        var $links = $('#LAY_appkey .nav-link');
+        if ($links.length > idx) $links.eq(idx).trigger('click');
+    }
+    $(window).on('hashchange', function() {
+        if (hashMap[location.hash] !== undefined) {
+            location.reload();
+        }
+    });
+});
+</script>
+
+<script type="text/javascript">
+
+
+    
+    var form = Theme.form;
+    // 主key IP白名单开关
+    $(document).on('change', '[data-form-filter="mainIpSwitch"]', function () { var data = {elem: this, value: this.value};
+        document.getElementById('mainIpBlock').classList.toggle('is-open', data.value == '1');
+    });
+    // 副key IP白名单开关
+    $(document).on('change', '[data-form-filter="depIpSwitch"]', function () { var data = {elem: this, value: this.value};
+        document.getElementById('depIpBlock').classList.toggle('is-open', data.value == '1');
+    });
+    Theme.form.listen('', function (res) {
+        Theme.dialog.msg(res.msg, {
+            offset: '35%',
+            icon: 1,
+            time: 2000
+        }, function() {
+            window.location.href = res.url;
+        });
+        return false;
+    });
+
+
+</script>
+
+<script type="text/javascript">
+// ==================== 敏感字段：查看 / 复制 联动 ====================
+// 页面源码不携带任何真实凭证：真值一律由 get_key 接口按需下发，
+// 只存在 JS 内存变量里，绝不写进 HTML 属性或 onclick。
+// 操作密码：主key 的查看与重置都需校验；副key 免校验（用户口径，仅当前登录态可见）。
+var POST_URL   = '{:url("member/settings/appkey")}';
+var SETOP_URL  = '{:url("member/index/setoppwd")}';
+var HAS_OP_PWD = {if $userinfo['op_password'] && $userinfo['op_encrypt']}true{else /}false{/if};
+
+var _keys = { main: '', dep: '' };
+var _revealed = {};
+
+var FIELDS = {
+    main_key: { which: 'main', input: 'main-key-input', btn: 'btn-main-key', label: '主key' },
+    dep_key:  { which: 'dep',  input: 'dep-key-input',  btn: 'btn-dep-key',  label: '副key' }
+};
+
+function copyText(text, okMsg) {
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function() {
+            Theme.dialog.msg(okMsg, { icon: 1, time: 1500 });
+        }, function() {
+            fallbackCopy(text, okMsg);
+        });
+    } else {
+        fallbackCopy(text, okMsg);
+    }
+}
+
+function fallbackCopy(text, okMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    Theme.dialog.msg(okMsg, { icon: 1, time: 1500 });
+}
+
+function openSetOpPwd() {
+    Theme.dialog.open({
+        type: 2,
+        title: '设置操作密码',
+        area: ['560px', 'auto'],
+        content: SETOP_URL,
+        end: function() { location.reload(); }
+    });
+}
+
+// 取真实 key：已取过直接用内存值；副key 直接下发，主key 先验操作密码
+function fetchKey(which, cb) {
+    if (_keys[which]) { cb(_keys[which]); return; }
+    if (which === 'dep') { requestKey(which, '', cb); return; }
+    if (!HAS_OP_PWD) { openSetOpPwd(); return; }
+    Theme.dialog.prompt({ title: '请输入操作密码（6位数字）', formType: 1, maxlength: 6, area: ['380px', '180px'] }, function(val, index) {
+        Theme.dialog.close(index);
+        requestKey(which, val, cb);
+    });
+}
+
+// get_key 请求体：op_password 为空串（副key 分支）时不带该参数
+function requestKey(which, opPwd, cb) {
+    var data = { action: 'get_key', which: which };
+    if (opPwd !== '') data.op_password = opPwd;
+    var loadIdx = Theme.dialog.load(2);
+    $.post(POST_URL, data, function(res) {
+        Theme.dialog.close(loadIdx);
+        if (res.code == 1) {
+            var k = (res.data && res.data.key) ? res.data.key : '';
+            if (!k) { Theme.dialog.msg('该 key 尚未生成', { icon: 2 }); return; }
+            _keys[which] = k;
+            cb(k);
+        } else {
+            Theme.dialog.msg(res.msg || '操作失败', { icon: 2 });
+        }
+    }, 'json');
+}
+
+// 首次点「查看」才把真实值填进 DOM，之后按钮变「复制」
+function handleField(name) {
+    var cfg = FIELDS[name];
+    if (!cfg) return;
+    var el = document.getElementById(cfg.input);
+    if (!el) return;
+    var btn = document.getElementById(cfg.btn);
+    if (_revealed[name]) {
+        copyText(el.value, cfg.label + '已复制到剪贴板');
+        return;
+    }
+    fetchKey(cfg.which, function(k) {
+        el.value = k;
+        if (el.type === 'password') el.type = 'text';
+        _revealed[name] = true;
+        if (btn) btn.textContent = '复制';
+    });
+}
+
+function doReset(which) {
+    var isDep  = which === 'dep';
+    var label  = isDep ? '副key' : '主key';
+    var action = isDep ? 'reset_dep_key' : 'reset_main_key';
+    var hash   = isDep ? '#dep' : '#main';
+    var warn   = isDep
+        ? '重置后旧副key立即失效，需更新所有使用它的客户端配置，确定重置吗？'
+        : '危险操作提醒：重置主key后旧主key立即失效，需同步更新您项目中配置的主key，确定重置吗？';
+    var confirmReset = function(opPwd) {
+        Theme.dialog.confirm(warn, { icon: 0, title: '重置' + label }, function(idx) {
+            Theme.dialog.close(idx);
+            var data = { action: action };
+            if (opPwd !== '') data.op_password = opPwd;
+            var loadIdx = Theme.dialog.load(2);
+            $.post(POST_URL, data, function(res) {
+                Theme.dialog.close(loadIdx);
+                if (res.code == 1) {
+                    Theme.dialog.msg(res.msg, { icon: 1, time: 1500 }, function() { location.href = POST_URL + hash; });
+                } else {
+                    Theme.dialog.msg(res.msg, { icon: 2 });
+                }
+            }, 'json');
+        });
+    };
+    // 副key 免操作密码，只做一次危险确认
+    if (isDep) { confirmReset(''); return; }
+    if (!HAS_OP_PWD) { openSetOpPwd(); return; }
+    Theme.dialog.prompt({ title: '请输入操作密码（6位数字）', formType: 1, maxlength: 6, area: ['380px', '180px'] }, function(val, index) {
+        Theme.dialog.close(index);
+        confirmReset(val);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    $(document).on('click', '[data-field]', function() {
+        handleField(this.getAttribute('data-field'));
+    });
+
+    $('#btn-main-reset').on('click', function() { doReset('main'); });
+    $('#btn-dep-reset').on('click', function() { doReset('dep'); });
+
+    $('#btn-dep-gen').on('click', function() {
+        var loadIdx = Theme.dialog.load(2);
+        $.post(POST_URL, { action: 'generate_dep_key' }, function(res) {
+            Theme.dialog.close(loadIdx);
+            if (res.code == 1) {
+                Theme.dialog.msg(res.msg, { icon: 1, time: 1500 }, function() { location.href = POST_URL + '#dep'; });
+            } else {
+                Theme.dialog.msg(res.msg, { icon: 2 });
+            }
+        }, 'json');
+    });
+});
+</script>
+
+{include file="footer" /}

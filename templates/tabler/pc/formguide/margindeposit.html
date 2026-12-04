@@ -1,0 +1,34 @@
+{include file="header" /}
+
+{if $bdset['description']}
+<div class="fg-hint">{$bdset['description']}</div>
+{/if}
+
+<div class="fg-amount">
+	<span>当前保证金</span>
+	<strong>{$member['amount']}</strong>
+	<span>元</span>
+	<em>充值后请核对</em>
+</div>
+
+<form class="theme-form fg-form" method="post" action="{:url('formguide/index/post')}">
+	{:token()}
+	<input type="hidden" name="id" value="{$id}" />
+	{include file="inputItem" /}
+	{if count($fieldList)}
+	{if $modelInfo.setting.isverify}
+	<div class="theme-form-row verify-box">
+		<label class="form-label">验证码 <span class="req-mark">*</span></label>
+		<div class="field-control">
+			<input type="text" name="captcha" placeholder="请输入验证码" value="" class="form-control">
+			<img id="verify" src="{:captcha_src()}" title="点击刷新" alt="验证码" class="captcha">
+		</div>
+	</div>
+	{/if}
+	<div class="fg-actions">
+		<button class="btn btn-primary w-100">立即提交</button>
+	</div>
+	{/if}
+</form>
+
+{include file="footer" /}

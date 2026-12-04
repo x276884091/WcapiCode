@@ -1,0 +1,104 @@
+{include file="../member/header" /}
+
+<div class="theme-tabs theme-tabs-brief">
+	<div class="tab-content">
+		<!-- 推广信息（只读展示表单，与下方表格卡同构：card > card-header 标题条 + card-body） -->
+		<div class="card mb-3">
+			<div class="card-header"><h5 class="mb-0"><i class="ti ti-users me-1"></i> 推广信息</h5></div>
+			<div class="card-body">
+				<form class="theme-form">
+					<div class="theme-form-row">
+						<label class="form-label">邀请URL</label>
+						<div class="field-control field-wide">
+							<input type="text" class="form-control" value="{$invite_url}" readonly>
+						</div>
+						<div class="form-text">将此链接发给好友注册，即可成为您的下级</div>
+					</div>
+					{if $rebate_on}
+					<div class="theme-form-row">
+						<label class="form-label">返佣比例</label>
+						<div class="field-control field-wide">
+							<input type="text" class="form-control" value="{$rebate_rate} %" readonly>
+						</div>
+						<div class="form-text">下级每充值 100 元，您获得 {$rebate_rate} 元佣金</div>
+					</div>
+					{/if}
+					<div class="theme-form-row">
+						<label class="form-label">累计已返佣</label>
+						<div class="field-control field-wide">
+							<input type="text" class="form-control theme-money" value="{$total_rebate} 元" readonly>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+		<!-- 返佣订单表格 -->
+		<div class="tab-pane show active">
+			<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="statusTpl">
+{literal}{{if d.status == 0}}{/literal}
+	<span class="btn btn-status-warn btn-sm">待结算</span>
+{{ else if d.status == 1 }}
+	<span class="btn btn-status-ok btn-sm">已结算</span>
+{{ else if d.status == 2 }}
+	<span class="btn btn-status-danger btn-sm">已撤销</span>
+{literal}{{else}}{/literal}
+	<span class="btn btn-status-muted btn-sm">未知</span>
+{literal}{{/if}}{/literal}
+</script>
+
+<!-- 表格内容充填 -->
+<script>
+
+var table = Theme.table;
+var util = Theme.util;
+
+    var table = Theme.table;
+	
+	var init = {
+        table_elem: '#currentTable',
+    };
+
+    table.render({
+		init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        title: '返佣订单',
+        toolbar: ['refresh'],
+		url: "{:url('rebate')}?ymid=list",
+        cols: [[
+			{ field: 'id', width: 80, title: 'ID' },
+			{ field: 'uid', width: 100, title: '用户UID' },
+			{ field: 'order_no', minWidth: 230, title: '订单号',
+				templet: function(data){
+					return '<span class="theme-link">' + data.order_no + '</span>';
+				}
+			},
+			{ field: 'recharge_amount', width: 120, title: '充值金额(元)',
+				templet:function(data){
+					return parseFloat(data.recharge_amount).toFixed(3);
+				}
+			},
+			{ field: 'rebate_amount', width: 120, title: '返佣金额(元)',
+				templet:function(data){
+					return '<span class="theme-money">' + parseFloat(data.rebate_amount).toFixed(3) + '</span>';
+				}
+			},
+			{ field: 'create_time', width: 150, title: '创建时间',
+				templet:function(data){
+					return Theme.util.toDateString(data.create_time*1000, "yyyy-MM-dd HH:mm");
+				}
+			},
+			{ field: 'status', width: 90, title: '状态', templet: '#statusTpl'}
+        ]],
+		page: {}
+    });
+
+
+</script>
+
+{include file="../member/footer" /}

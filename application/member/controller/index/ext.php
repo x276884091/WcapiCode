@@ -18,6 +18,14 @@ if ($this->request->isPost()) {
 	} else {
 		$save['birthday'] = 0;
 	}
+	// reg_*_id 是 int 列，线上 MySQL 非严格模式（sql_mode 只有 NO_ENGINE_SUBSTITUTION）会把空串
+	// 静默存成 0；前端拿到 0 匹配不到任何 option，下拉框会显示成空白而不是「请选择省」。
+	// 空值统一存 NULL，避免继续产生 0 脏数据。
+	foreach (['reg_prov_id', 'reg_area_id', 'reg_district_id'] as $f) {
+		if (array_key_exists($f, $save) && ($save[$f] === '' || (int) $save[$f] === 0)) {
+			$save[$f] = null;
+		}
+	}
 	if ($extData) {
 		Db::name('member_ext')->where('uid', $uid)->update($save);
 	} else {

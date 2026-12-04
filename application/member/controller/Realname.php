@@ -1,6 +1,7 @@
 <?php
 namespace app\member\controller;
 
+use app\common\library\Mask;
 use app\common\library\Sms;
 use addons\wcjuiheapi\library\Facade;
 use think\Db;
@@ -34,10 +35,19 @@ class Realname extends MemberBase
         // 上传组件 HTML
         $legalPhotoHtml = Form::images('legal_photo', 'legal_photo', isset($record['legal_photo']) ? $record['legal_photo'] : '');
         $bodyPhotoHtml  = Form::images('body_photo', 'body_photo', isset($record['body_photo']) ? $record['body_photo'] : '');
+
+        // 展示用脱敏值：已认证信息只给部分字符，完整值仅保留在 record 里供失败重填表单使用
+        $legalNameMasked = Mask::name(isset($record['legal_name']) ? $record['legal_name'] : '');
+        $legalIdMasked   = Mask::idNumber(isset($record['legal_id']) ? $record['legal_id'] : '');
+        $mobileMasked    = Mask::mobile(isset($record['mobile']) ? $record['mobile'] : '');
+
         $this->assign('SEO', SEO('实名认证', '实名认证', '实名认证'));
         $this->assign([
             '_W'     => $this->_W,
             'record' => $record,
+            'legalNameMasked' => $legalNameMasked,
+            'legalIdMasked'   => $legalIdMasked,
+            'mobileMasked'    => $mobileMasked,
             'statusCode' => $statusCode,
             'legalPhotoHtml' => $legalPhotoHtml,
             'bodyPhotoHtml'  => $bodyPhotoHtml,

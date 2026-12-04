@@ -221,9 +221,9 @@ class ContentCleaner
 
     /**
      * 规范化标签串
-     * AI 常常输出 `` `#标签` `#标签` 或「标签, 标签」，这类原文入库后会让 /tag/{标签} 精确匹配不上，
+     * AI 常常输出 `` `#标签` `#标签` 或「标签, 标签」，这类原文入库后会让搜索 / 标签云聚合切出脏词，
      * 统一清洗为英文逗号分隔的纯净串（去 # 反引号 首尾标点、全角分隔转英文、去重）
-     * 注：yzn_tags/yzn_tags_content 的 tag 列是 char(20)，单个标签超长会被截断
+     * 注：单个标签截断 20 字，保证标签云与搜索结果页能完整回查
      *
      * @param  string $tags 原始标签串
      * @return string 清洗后的标签串，无有效标签返回空串
@@ -235,7 +235,7 @@ class ContentCleaner
 
     /**
      * 拆分并清洗标签串为数组
-     * 分隔符判定与 Cms::tagDispose 保持一致：含英文逗号按逗号切，否则按空白切
+     * 分隔符判定与 common\library\TagCloud 保持一致：含英文逗号按逗号切，否则按空白切
      *
      * @param  string $tags 原始标签串
      * @return array  清洗后的标签数组

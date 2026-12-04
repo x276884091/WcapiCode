@@ -1,0 +1,100 @@
+{include file="../../overall/header_common" /}
+<div class="card-body">
+<form class="theme-form">
+	<div class="theme-form-row">
+		<label class="form-label">接口名称</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="{$product.name|default='未知接口'}" disabled="disabled">
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">接口标识</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="{$bill.jk_mark|default='-'}" disabled="disabled">
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">请求ID</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="{$bill.tracking_id|default='-'}" disabled="disabled">
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">计费模式</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="按用量后付费" disabled="disabled">
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">用量</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="{$bill.usage_text|default='-'}" disabled="disabled">
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">扣费</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="{:number_format($bill['charge_amount'], 4, '.', '')} 元" disabled="disabled">
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">结算状态</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="{if $bill.settle_status=='settled'}已结算{else}未结算{/if}｜{if $bill.settle_way=='pull'}定时主动查询入账{else}异步通知入账{/if}" disabled="disabled">
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">扣费明细</label>
+		<div class="field-control field-wide">
+			<table class="table theme-detail-table">
+				<thead><tr><th>计费项</th><th>用量</th><th>单价(元)</th><th>小计(元)</th></tr></thead>
+				<tbody>
+				{volist name="billingItems" id="it"}
+					<tr>
+						<td>{$it.label|default='-'}</td>
+						<td>{$it.usage|default='0'}</td>
+						<td>{:number_format((isset($it['unit_price']) ? $it['unit_price'] : 0), 5, '.', '')}{if $it.unit_name}/{$it.unit_name}{/if}</td>
+						<td>{:number_format((isset($it['amount']) ? $it['amount'] : 0), 6, '.', '')}</td>
+					</tr>
+				{/volist}
+				{empty name="billingItems"}<tr><td colspan="4" class="theme-muted">本笔账单未带档位明细（零成本账单或整改前的历史账单）</td></tr>{/empty}
+				</tbody>
+			</table>
+			<div class="theme-muted-sm">账单号 {$bill.bill_no}</div>
+		</div>
+	</div>
+	<!-- 原始计量用量：供用户核对本笔到底消耗了多少。 -->
+	<div class="theme-form-row">
+		<label class="form-label">计量原文</label>
+		<div class="field-control field-wide">
+			{if $usageJson}
+			<pre class="theme-pre">{$usagePretty}</pre>
+			{else/}
+			<div class="theme-muted">本笔账单未落原始计量（整改前的历史账单），或该接口未返回结构化用量。</div>
+			{/if}
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">出账时间</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="{$bill.created_at|default='-'}" disabled="disabled">
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label">结算时间</label>
+		<div class="field-control field-wide">
+			<input type="text" class="form-control" value="{$bill.settled_at|default='-'}" disabled="disabled">
+		</div>
+	</div>
+</form>
+</div>
+
+<script type="text/javascript">
+
+
+    
+    Theme.form.listen();
+
+
+</script>
+{include file="../../overall/footer_common" /}

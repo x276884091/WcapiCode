@@ -1,0 +1,27 @@
+{if condition="isset($category['allow_comments']) && $category['allow_comments'] == 1"}
+<!--S 评论区 -->
+<link rel="stylesheet" type="text/css" href="__STATIC__/modules/comments/css/embed.css?v={$_theme_version}">
+<link rel="stylesheet" type="text/css" href="__STATIC__/addons/ajcaptcha/css/ajcaptcha.css?v={$_theme_version}">
+<script src="__STATIC__/addons/ajcaptcha/js/ajcaptcha.js?v={$_theme_version}"></script>
+<script>
+var commentsQuery = {
+    domain: "{:request()->domain()}/",
+    catid: "{$catid}",
+    id: "{$id}",
+    size: 10
+};
+</script>
+
+<section class="duoshuo" aria-label="评论">
+    <h2>评论 <span id="ds-comment-count"></span></h2>
+    <div class="ds-thread" id="ds-thread">
+        <div id="ds-reset">
+            <!-- SSR 服务端直出评论内容 -->
+            {:comments_render_html($catid, $id)}
+        </div>
+    </div>
+</section>
+<script src="__STATIC__/modules/comments/js/ajaxForm.js?v={$_theme_version}"></script>
+<script src="__STATIC__/modules/comments/js/embed.js?v={$_theme_version}"></script>
+<!--E 评论区 -->
+{/if}

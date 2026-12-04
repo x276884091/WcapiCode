@@ -13,14 +13,18 @@ Disallow: /cgi-bin/
 Disallow: /wechatgzh/
 Disallow: /aimodule/
 Disallow: /seotool/
+# /cms/ 为 TP 长链接形态，与 /lists/、/shows/、/search 短路由内容重复，
+# 一律禁止抓取，避免重复 URL 稀释收录
+Disallow: /cms/
 
 # === 允许抓取的公开内容路径 ===
+Allow: /docs
 Allow: /doc
 Allow: /lists/
 Allow: /shows/
-Allow: /tag/
 Allow: /search
 Allow: /about/
-Allow: /cms/
+Allow: /skill
+Allow: /rss.xml
 
 # 如需站点地图，可在后台 SEO 工具生成后在此添加 Sitemap: https://你的域名/sitemap.xml

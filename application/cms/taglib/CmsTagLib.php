@@ -86,8 +86,11 @@ class CmsTagLib
         if (!isset($data['limit'])) {
             $data['limit'] = 0 == (int) (isset($data['num']) ? $data['num'] : 0) ? 10 : (int) $data['num'];
         }
-        if (empty($data['order'])) {
-            $data['order'] = array('updatetime' => 'DESC', 'id' => 'DESC');
+        //文章列表统一按发布时间倒序：id 只是入库顺序，导库/补录的旧文章 id 更大但发布时间更早，
+        //只写 id 排序会把旧文章顶到列表最前（栏目 lbpxff 历史数据里还留着 'id'、'id desc'）。
+        //空值、'0'、只写 id 的口径一律收紧成 inputtime DESC,id DESC；显式写了 updatetime/listorder 等字段的保持原样。
+        if (self::orderOnlyById(isset($data['order']) ? $data['order'] : '')) {
+            $data['order'] = array('inputtime' => 'DESC', 'id' => 'DESC');
         }
         if (isset($data['flag'])) {
             $flag = [];
@@ -118,107 +121,35 @@ class CmsTagLib
     }
 
     /**
-     * Tags标签
+     * 判断排序口径是不是只按 id（空值、'0'、'id'、'id desc' 都算）
+     * @param mixed $order 标签传入的 order，可能是字符串，也可能是 array('字段' => '方向')
+     * @return bool
      */
-    public function tags($data)
+    private static function orderOnlyById($order)
     {
-        $where     = [];
-        $tagTokens = [];
-        // 原此处误写为 $attr（本方法入参是 $data），导致未定义变量并让 where 属性失效
-        if (isset($data['where']) && $data['where']) {
-            array_push($where, $data['where']);
-        }
-        if (isset($data['tagid'])) {
-            if (strpos($data['tagid'], ',') !== false) {
-                $r = Db::name('Tags')->where('id', 'in', $data['tagid'])->value('tagid,tag');
-                array_push($where, "tag in(" . $r . ")");
-            } else {
-                $r = Db::name('Tags')->where(['id' => (int) $data['tagid']])->find();
-                array_push($where, "tag = '" . $r['tag'] . "'");
+        if (is_array($order)) {
+            if (empty($order)) {
+                return true;
             }
-        } else {
-            if (!isset($data['tag'])) {
-                return [];
-            }
-            if (is_array($data['tag'])) {
-                $tagTokens   = $data['tag'];
-                array_push($where, "tag in(" . $data['tag'] . ")");
-            } else {
-                $tags = strpos($data['tag'], ',') !== false ? explode(',', $data['tag']) : explode(' ', $data['tag']);
-                $tagTokens = $tags;
-                if (count($tags) == 1) {
-                    array_push($where, "tag = '" . $data['tag'] . "'");
-                } else {
-                    array_push($where, "tag in('" . implode("', '", $tags) . "')");
+            foreach ($order as $field => $direction) {
+                if (strtolower(trim($field, " \t\n\r\0\x0B`")) !== 'id') {
+                    return false;
                 }
             }
+            return true;
         }
-        $where_str = "";
-        if (0 < count($where)) {
-            $where_str = implode(" AND ", $where);
+        $order = strtolower(trim(preg_replace('/\s+/', ' ', (string) $order)));
+        if ($order === '' || $order === '0') {
+            return true;
         }
-        if (!isset($data['limit'])) {
-            $data['limit'] = 0 == (int) (isset($data['num']) ? $data['num'] : 0) ? 10 : (int) $data['num'];
-        }
-        //分页参数与 limit 同理兜底，模板未声明 page 时按不分页处理
-        if (!isset($data['page'])) {
-            $data['page'] = 0;
-        }
-        $return = [];
-        $res = Db::name('TagsContent')->where($where_str)->limit($data['limit'])->select();
-        //关联表里没有该标签的记录（AI 发布等直写内容表的旧数据从未登记），回退按内容表 tags 字段查
-        if (empty($res)) {
-            return $this->tagsByContentField($tagTokens, $data);
-        }
-        //读取文章信息
-        foreach ($res as $k => $v) {
-            $r = model('cms/Cms')->getContent($v['modelid'], "`id` = " . $v['contentid'], false, '*', $data['limit'], $data['page']);
-            if ($r) {
-                $return[$k] = array_merge($v, $r);
+        foreach (explode(',', $order) as $part) {
+            $part = trim($part, " \t\n\r\0\x0B`");
+            $part = preg_replace('/\s+(asc|desc)$/', '', $part);
+            if ($part !== 'id') {
+                return false;
             }
         }
-        return $return;
-
-    }
-
-    /**
-     * 标签兜底查询：直接按各内容表的 tags 字段匹配已发布内容
-     * 与 cms/Index::tags() 判定标签是否存在的兜底同源，区别是这里返回可渲染的列表数据
-     * @param  array $tagTokens 标签数组
-     * @param  array $data      模板标签属性
-     * @return array
-     */
-    protected function tagsByContentField($tagTokens, $data)
-    {
-        $tagTokens = array_values(array_filter(array_map('trim', (array) $tagTokens)));
-        if (empty($tagTokens)) {
-            return [];
-        }
-        $order  = !empty($data['order']) ? $data['order'] : 'listorder ASC,id DESC';
-        $models = cache('Model') ?: [];
-        $return = [];
-        foreach ($models as $modelid => $model) {
-            //表单类模型可能没有 tags 字段或表尚未创建，单个失败不能影响整页
-            try {
-                $tablename = $model['tablename'];
-                //Query 没有 getFields()方法，取字段列表必须用 getTableFields（返回数字数组）
-                $fields    = Db::name($tablename)->getTableFields();
-                if (!in_array('tags', $fields) || !in_array('status', $fields)) {
-                    continue;
-                }
-                $like = [];
-                foreach ($tagTokens as $token) {
-                    $like[] = "`tags` LIKE '%" . addslashes($token) . "%'";
-                }
-                $list = model('cms/Cms')->getList($modelid, "`status`=1 AND (" . implode(' OR ', $like) . ")", false, '*', $order, $data['limit'], 0, false);
-            } catch (\Throwable $e) {
-                continue;
-            }
-            if (!empty($list)) {
-                $return = array_merge($return, $list);
-            }
-        }
-        return $return;
+        return true;
     }
 
     /**

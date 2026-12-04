@@ -1,0 +1,25 @@
+{include file="header" /}
+<!-- 中间内容层统一走 .page-shell（原来用 Bootstrap .container，宽度是 1140/1320 与导航不一致） -->
+<div class="page-shell">
+	<div class="card mt-4">
+		<div class="card-header">
+			<h3 class="card-title"><i class="ti ti-world-search"></i> 网址查询</h3>
+		</div>
+		<div class="card-body">
+			<form class="theme-form" method="post">
+				<div class="theme-form-row">
+					<label class="form-label">网址URL</label>
+					<div class="field-control">
+						<input type="text" name="url" class="form-control">
+						<div class="form-text">输入你要查询的网址，如：https://www.zhihu.com/ 即可查询。</div>
+					</div>
+				</div>
+				<div class="form-actions">
+					<button class="btn btn-primary" type="submit">立即查询</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+{include file="footer" /}

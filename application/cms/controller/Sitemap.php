@@ -11,6 +11,7 @@
 // +----------------------------------------------------------------------
 namespace app\cms\controller;
 
+use app\common\library\TagCloud;
 use think\Db;
 use think\Response;
 
@@ -62,10 +63,35 @@ class Sitemap extends Cmsbase
             $xml .= $this->buildUrl($artUrl, $lastmod, 'weekly', '0.6', $image);
         }
 
-        // 4. 标签页
-        $tags = Db::name('Tags')->field('id,tag,listorder,hits')->order(['listorder' => 'DESC', 'hits' => 'DESC'])->limit(500)->select();
+        // 4. Skill 大厅与详情页（/skill、/skill/{mark}，取全部已上线技能）
+        $skills = [];
+        try {
+            $skills = Db::name('skill_list')
+                ->where('status', 1)
+                ->field('id,mark,update_time,create_time')
+                ->order('listorder desc, id desc')
+                ->select();
+        } catch (\Exception $e) {
+            // Skill 模块未安装时不阻断整份 sitemap（大厅页也不入列，避免收录 404）
+            $skills = [];
+        }
+        if (!empty($skills)) {
+            $xml .= $this->buildUrl($domain . '/skill', date('Y-m-d'), 'weekly', '0.8');
+        }
+        foreach ($skills as $skill) {
+            $mark = trim((string) $skill['mark']);
+            if ($mark === '') {
+                continue;
+            }
+            $ts      = $skill['update_time'] ?: $skill['create_time'];
+            $lastmod = $ts ? date('Y-m-d', (int) $ts) : date('Y-m-d');
+            $xml .= $this->buildUrl($domain . '/skill/' . $mark, $lastmod, 'weekly', '0.7');
+        }
+
+        // 5. 标签聚合页（/tag 已下线，统一指向搜索入口）
+        $tags = TagCloud::rank(500);
         foreach ($tags as $tag) {
-            $tagUrl = $domain . '/tag/' . $tag['tag'];
+            $tagUrl = $domain . '/search?type=whole&keyword=' . rawurlencode($tag['tag']);
             $xml .= $this->buildUrl($tagUrl, date('Y-m-d'), 'weekly', '0.4');
         }
 
