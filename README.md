@@ -2,10 +2,26 @@
 
 > 基于 **ThinkPHP 5.1** 的聚合 API 平台：接口产品管理 + 密钥鉴权 + 调用计费 + 用户中心 + 聚合支付 + CMS 内容管理，内置一键 Web 在线安装器，**下载即用，无需 Composer**。
 
-- 当前版本：**v1.0.0**
+- 当前版本：**v1.1.0**
 - 运行环境：PHP 7.4+（不建议 8.0+）· MySQL 5.7/8.0（utf8mb4）· Nginx/Apache
 - 表前缀：`yzn_`（安装器固定）
 - 许可证：**Apache-2.0**（见 LICENSE；各文件保留原作者版权头）
+
+## 演示网站
+
+**在线演示：<https://www.phpwc.com>**（本系统官方运营站点，可直接注册体验「注册 → 申请接口 → 充值 → 在线测试调用」完整流程）
+
+**首页**
+
+![演示站首页](screenshots/home.png)
+
+**API 接口大厅**（分类筛选、搜索、按次标价、一键申请）
+
+![API 接口大厅](screenshots/api-market.png)
+
+**Skill 大厅**（即装即用的 AI 技能包，一键复制安装指令）
+
+![Skill 大厅](screenshots/skill-hall.png)
 
 ## 它能帮你做什么
 
