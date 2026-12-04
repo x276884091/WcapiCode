@@ -224,7 +224,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
                     insert_row($pdo, $prefix . 'cache', $row);
                 }
             }
-            // 后台菜单树（默认从源站导出；缺省则后台侧栏空白）
+            // 后台菜单树（随安装包内置；缺省则后台侧栏空白）
             if (!empty($defaults['menu'])) {
                 foreach ($defaults['menu'] as $row) {
                     insert_row($pdo, $prefix . 'menu', $row);

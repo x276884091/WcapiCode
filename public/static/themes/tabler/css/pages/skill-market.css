@@ -2,7 +2,7 @@
  * Tabler · Skill 大厅（/skill）
  * --------------------------------------------------------------------------
  * 自包含实现：不再依赖 public/static/cssjs/skill_index_index.css（layui 时代的
- * #1E9FFF 硬编码色值）。头部对齐 PythonCode 版（cms/skill/index）：蓝色渐变横幅
+ * #1E9FFF 硬编码色值）。头部对齐上游  版（cms/skill/index）：蓝色渐变横幅
  * + 叠在横幅下沿的白色工具栏（搜索 + 分类/KEY/排序文字筛选），卡片网格沿用
  * 品牌蓝卡片，全部色值取自 theme.css 的设计令牌。
  *
@@ -16,7 +16,7 @@
   padding: 0 0 36px;
 }
 
-/* —— 横幅：通栏色带，与 API 大厅 Hero 同款深蓝渐变（复用 PythonCode
+/* —— 横幅：通栏色带，与 API 大厅 Hero 同款深蓝渐变（复用上游
    wap_market.css .wm-hero 口径 #0f172a→#1e3a8a，2026-12-03 用户要求两大厅顶部统一），
    文字收在容器内 —— */
 .skillmarket-banner {
@@ -96,7 +96,7 @@
 }
 .skillmarket-search-form .skillmarket-search-btn:hover { background: var(--brand-strong); }
 
-/* —— 筛选行：分类 / KEY / 排序（文字链接，与 PythonCode 版一致）—— */
+/* —— 筛选行：分类 / KEY / 排序（文字链接，与上游  版一致）—— */
 .skillmarket-filters {
   display: flex;
   flex-wrap: wrap;
@@ -110,7 +110,7 @@
   padding: 4px 8px 4px 0;
   color: var(--muted-2);
 }
-/* PC 端标签冒号由 CSS 补（与 PythonCode PC 版 cms/skill/index 口径一致），
+/* PC 端标签冒号由 CSS 补（与上游  PC 版 cms/skill/index 口径一致），
    手机端对齐 Py wap（wsk-filters）无冒号，在 768 分支里 content: none 隐藏 */
 .skillmarket-filters .lb::after { content: '：'; }
 .skillmarket-filters .lb-gap { margin-left: 16px; }
@@ -309,7 +309,7 @@
 @media (max-width: 992px) {
   .skillmarket-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* 手机端上半区整体对齐 PythonCode wap Skill 大厅（cms/wap/skill/index 的 wsk-*）：
+/* 手机端上半区整体对齐上游  wap Skill 大厅（cms/wap/skill/index 的 wsk-*）：
    亮蓝三段渐变紧凑横幅 + 白底通栏工具栏（不再负边距叠卡片）+ 搜索行内排列
    + 分类 / KEY·排序各自单行药丸横滑 */
 @media (max-width: 768px) {

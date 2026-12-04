@@ -9,8 +9,8 @@
 // +----------------------------------------------------------------------
 // | 文档服务
 // | JSON 文件导入已废弃（2026-09），文档直接维护在数据库中：
-// |   - PhpCode 侧：yzn_getapi_product.api_field 字段
-// |   - PythonCode 侧：apicontrol_list.api_field 字段
+// |   - 本站：yzn_getapi_product.api_field 字段
+// |   - 上游：apicontrol_list.api_field 字段
 // | 本类仅保留调用示例生成方法（phpExample/curlExample/pythonExample）
 // |
 // | 【示例形态】凭证走 Authorization: Bearer 头（也可改用 URL ?appkey=），业务参数走 JSON body。

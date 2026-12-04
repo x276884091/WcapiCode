@@ -424,8 +424,8 @@ function check_cors_request()
 }
 
 // ==================== IP 白名单匹配（精确 IP + CIDR，双栈） ====================
-// 与 PythonCode app/utils/ip_match.py 逐条对齐，两侧共用同一份判据
-// PythonCode/tests/fixtures/ip_match_cases.json（39 条），改一侧必须同步另一侧。
+// 与上游  app/utils/ip_match.py 逐条对齐，两侧共用同一份判据
+// 上游/tests/fixtures/ip_match_cases.json（39 条），改一侧必须同步另一侧。
 //
 // 匹配规则：
 //   1. 分隔符：换行、回车、逗号均可，逐段 trim，空段忽略；也接受已切好的数组。
@@ -566,7 +566,7 @@ function ip_in_list($ip, $whitelist)
 
 /**
  * 返回白名单里非法的段（供用户中心/Admin 保存前校验与回显提示）
- * 对应 PythonCode app/utils/ip_match.py::invalid_lines()
+ * 对应上游  app/utils/ip_match.py::invalid_lines()
  * @param string|array $whitelist
  * @return array
  */

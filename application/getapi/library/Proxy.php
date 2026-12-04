@@ -1,13 +1,13 @@
 <?php
 // +----------------------------------------------------------------------
-// | getapi - PythonCode 后端通用代理
+// | getapi - 上游后端通用代理
 // +----------------------------------------------------------------------
 namespace app\getapi\library;
 
 use app\getapi\model\GetapiSetting;
 
 /**
- * 所有 API 统一由本类转发到 PythonCode 后端服务，
+ * 所有 API 统一由本类转发到上游后端服务，
  * 按产品的「后端接口标识」(jk_mark) 动态路由。
  *
  * 协议约定（AppKey 鉴权，Header 传凭证与元数据，JSON 传业务参数）：
@@ -20,7 +20,7 @@ use app\getapi\model\GetapiSetting;
  * 【已下线】pid + sign 静态签名（X-Pid / X-Sign）。签名输入只含 pid，不含业务参数、
  * 时间戳与 nonce，既无防篡改也无防重放，安全等级与直接传 key 等价，故整体取消。
  * 【已废弃】X-AppKey 头（2026-11-15 载体收敛），改发 Authorization: Bearer。
- * wcpython_appkey 从此是本网关的唯一凭证，它与 PythonCode 侧网关账号（uid=1）的
+ * wcpython_appkey 从此是本网关的唯一凭证，它与上游网关账号（uid=1）的
  * 主key（member_api.appkey）是同一份值的两处存储，改一处必须同步改另一处。
  */
 class Proxy extends ApiBackendBase
@@ -33,13 +33,13 @@ class Proxy extends ApiBackendBase
         // 调用地址：统一从模块设置读取
         $baseUrl = $this->setting('wcpython_url', 'http://127.0.0.1:8900');
 
-        // PhpCode 在 PythonCode 侧的主key（网关唯一凭证，wcpython_pid 已废弃不再读取）
+        // 本站账号在上游平台的主key（网关唯一凭证，wcpython_pid 已废弃不再读取）
         $appkey = (string) $this->setting('wcpython_appkey', '');
         if ($appkey === '') {
             return $this->error('Python后端未配置 wcpython_appkey，请在后台「API平台设置」中填写', 50001);
         }
 
-        // 超时(秒)：从模块设置读取，默认 30 秒（生产现配 185，必须 > PythonCode 侧 gunicorn 超时，
+        // 超时(秒)：从模块设置读取，默认 30 秒（生产现配 185，必须 > 上游 gunicorn 超时，
         // 让 App 先返回干净错误而不是本侧中断）
         $timeout = max(1, (int) $this->setting('wcpython_timeout', 30));
 
@@ -49,8 +49,8 @@ class Proxy extends ApiBackendBase
         $url = rtrim($baseUrl, '/') . '/api/' . rawurlencode($this->api);
 
         // 请求头：鉴权(Authorization: Bearer) + 追踪ID + 调用来源 + 终端用户信息
-        // X-Call-Source: gateway —— 告知 PythonCode「本次调用经本站网关发起」。
-        // PythonCode 会把它记进 api_call_log.call_source，并在异步任务完成后随账单通知
+        // X-Call-Source: gateway —— 告知上游「本次调用经本站网关发起」。
+        // 上游会把它记进 api_call_log.call_source，并在异步任务完成后随账单通知
         // (notice_info.source) 回传；Acceptnotice 据此判定该不该扣费——
         // 非 gateway 的通知（对方内部直连测试等）一律不扣费、直接结束，避免无谓重试。
         // 头名只能用连字符：Nginx 默认丢弃含下划线的请求头（underscores_in_headers off）。
@@ -93,7 +93,7 @@ class Proxy extends ApiBackendBase
             return $this->error('Python后端响应解析失败', 50002);
         }
         // 空对象保真：assoc 解码把 {} 变成 []，下游 json_encode 会输出 [] 而非 {}
-        // （实测：PythonCode taskresult 未完成时 returns_data 恒 {}，代理后变 []）。
+        // （实测：上游 taskresult 未完成时 returns_data 恒 {}，代理后变 []）。
         // 对照对象形态参考只还原「空对象」，非空 dict 仍保持关联数组，下游数组访问不受影响。
         $objRef = json_decode($resp, false);
         if ($objRef instanceof \stdClass) {
@@ -103,7 +103,7 @@ class Proxy extends ApiBackendBase
         if (!isset($data['code']) && isset($data['detail'])) {
             return $this->error('Python后端路由错误: ' . $data['detail'], 50003);
         }
-        // 提取 PythonCode 侧日志追踪ID
+        // 提取上游日志追踪ID
         if (isset($data['request_id']) && $data['request_id'] !== '') {
             $this->lastCall['upstream_request_id'] = (string) $data['request_id'];
         }

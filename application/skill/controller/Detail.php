@@ -22,7 +22,7 @@ use app\getapi\model\GetapiProduct as GetapiModel;
 
 class Detail extends Homebase
 {
-    // 文件预览上限：超出拒预览（与 PythonCode 侧 FILE_PREVIEW_MAX_BYTES 同口径）
+    // 文件预览上限：超出拒预览（与上游  FILE_PREVIEW_MAX_BYTES 同口径）
     const FILE_PREVIEW_MAX = 524288;
 
     public function detail($mark = '')
@@ -164,7 +164,7 @@ class Detail extends Homebase
     /**
      * 包内文件预览（JSON）：仅允许当前版本 listFiles 清单内的文本文件，
      * 目录外/隐藏文件/二进制/超上限拒绝。频控 IP+mark 60 次/分（点选多个文件属正常浏览）。
-     * 响应 data: {path, size, truncated, content}（与 PythonCode 侧 /skill/{mark}/file 同契约）
+     * 响应 data: {path, size, truncated, content}（与上游  /skill/{mark}/file 同契约）
      */
     public function file($mark = '')
     {

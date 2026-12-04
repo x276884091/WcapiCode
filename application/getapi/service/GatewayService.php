@@ -279,7 +279,7 @@ class GatewayService
             }
         }
 
-        // 6. 分发给插件（统一走 wcpython 通道转发到 PythonCode）
+        // 6. 分发给插件（统一走 wcpython 通道转发到上游）
         $plugin = PluginService::create($product['jk_mark']);
         $ctx->plugin = $plugin;
         $plugin->setContext(['request_id' => $ctx->requestId]);
@@ -355,7 +355,7 @@ class GatewayService
         // 【后付费互斥守卫】per_upstream_cost 的结算主体 uid 完全靠调用流水定位
         // （PostpaidSettleService::findCallLog）。一旦这类产品被同步了 log_disabled=1，
         // 流水不写 → 通知与 cron 两条路径都找不到扣费对象 → 上游真实成本永久收不回且不告警。
-        // log_disabled 由 PythonCode 后台同步而来，与本站计费模式无任何互斥校验，故在此强制忽略。
+        // log_disabled 由上游后台同步而来，与本站计费模式无任何互斥校验，故在此强制忽略。
         $logDisabled = !empty($ctx->product['log_disabled']) && $ctx->priceMode() !== 'per_upstream_cost';
 
         // 8. 调用日志：同步写 DB（log_disabled=1 时跳过）

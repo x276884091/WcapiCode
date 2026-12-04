@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="__STATIC__/addons/editormd/editormd.replenish.css?v={$_theme_version}">
 {/if}
 <div class="doc-wrap doc-page page-shell">
-    <!-- 接口头部间距优化（2026-11-25 用户报「头部太挤」）：间距/换行样式由 pages/api-detail.css + theme.css 基线承载 -->
+    <!-- 接口头部间距/换行样式由 pages/api-detail.css + theme.css 承载 -->
     <div class="doc-header-card">
     <div class="doc-header">
         <div class="doc-icon">
@@ -308,7 +308,7 @@
                 {/if}
 
                 {if $product.doc_describe}
-                <!-- 补充说明（doc_describe，由 PythonCode 后台配置，本站后台不可编辑） -->
+                <!-- 补充说明（doc_describe，由上游后台配置，本站后台不可编辑） -->
                 <div class="doc-section doc-block">
                     <div class="doc-section-head">补充说明</div>
                     <div class="doc-section-body doc-content-body">

@@ -50,7 +50,7 @@ class PostpaidRetention
     }
 
     // F8：nonce 仅防 ±300s 重放，30 天留存纯审计；过期即可删，无资金关联、无需守卫。
-    // 与 PythonCode cleanup_postpaid_nonce.py 同口径（用户 2026-11-30 批准）。
+    // 与上游  cleanup_postpaid_nonce.py 同口径（用户 2026-11-30 批准）。
     public static function nonceCleanupQuery($query)
     {
         return $query->where('created_at', '<', time() - 30 * 86400);

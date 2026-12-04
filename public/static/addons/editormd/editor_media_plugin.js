@@ -1,5 +1,5 @@
 /**
- * editormd 媒体增强插件（PhpCode 适配版）
+ * editormd 媒体增强插件（本站适配版）
  * 功能：音频/视频/附件上传与 URL 插入
  * 依赖：jQuery、editormd、layui layer、EditorImagePlugin
  * 使用：在 editor_image_plugin.js 之后加载

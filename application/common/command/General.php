@@ -177,7 +177,7 @@ class General extends Command {
 	}
 
 	// 回写网关调用计数 gw:call_count:{id} → yzn_getapi_product.call_count（前台“最热”排序用）
-	// （整改 A2：请求路径改为 Redis INCR，由此定时任务回写 DB；用 getSet 原子取增量，幂等且不丢并发计数）
+	// （计数迁移：请求路径改为 Redis INCR，由此定时任务回写 DB；用 getSet 原子取增量，幂等且不丢并发计数）
 	protected function call_count_flush() {
 		$r = $this->getRedis();
 		if (!$r) {
@@ -212,7 +212,7 @@ class General extends Command {
 		echo PHP_EOL;
 	}
 
-	// 对账快照与 PythonCode worker 使用同一原子导出入口；失败开响，不静默跳过。
+	// 对账快照与上游  worker 使用同一原子导出入口；失败开响，不静默跳过。
 	protected function postpaid_reconcile() {
 		$path = PostpaidReconcileService::exportSnapshot();
 		echo "后付费双侧只读对账 - 快照已导出：{$path}" . PHP_EOL;

@@ -1,5 +1,5 @@
 <?php
-/** 后付费双侧只读对账：导出 PhpCode 中间态快照，可选读取 PythonCode 快照比较。 */
+/** 后付费双侧只读对账：导出本站  中间态快照，可选读取上游  快照比较。 */
 namespace app\common\command;
 
 use think\console\Command;
@@ -12,7 +12,7 @@ class PostpaidReconcile extends Command
     protected function configure()
     {
         $this->setName('PostpaidReconcile')
-            ->setDescription('只读导出后付费对账快照，可选与 PythonCode 快照比较');
+            ->setDescription('只读导出后付费对账快照，可选与上游  快照比较');
     }
 
     protected function execute(Input $input, Output $output)

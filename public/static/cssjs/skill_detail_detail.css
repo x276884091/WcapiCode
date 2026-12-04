@@ -167,7 +167,7 @@
 .skill-ver-size{font-size:12px;color:#999;}
 .skill-ver-log{margin-top:8px;font-size:13px;color:#666;line-height:1.7;white-space:pre-wrap;word-break:break-all;}
 
-/* ===== 包文件主从式浏览器（左清单右预览，懒加载 GET /skill/{mark}/file；与 PythonCode 侧 skd-file-* 同语义） ===== */
+/* ===== 包文件主从式浏览器（左清单右预览，懒加载 GET /skill/{mark}/file；与上游  skd-file-* 同语义） ===== */
 .skill-fb{display:flex;align-items:stretch;min-height:660px;}
 .skill-fb-list{width:262px;flex-shrink:0;border-right:1px solid #e6e6e6;max-height:930px;overflow:auto;}
 .skill-fb-fl-title{position:sticky;top:0;z-index:1;padding:8px 12px;font-size:12px;color:#999;background:#fafafa;border-bottom:1px solid #f0f0f0;font-family:Consolas,Monaco,'Courier New',monospace;}
@@ -186,7 +186,7 @@
 .skill-fb-body .skill-script{border:none;background:none;padding:0;margin:0;max-height:none;white-space:pre-wrap;word-break:break-all;}
 .skill-fb-empty{padding:60px 0;text-align:center;color:#bbb;font-size:13px;}
 .skill-fb-note{margin:0 0 12px;padding:8px 12px;background:#fff7e6;border:1px solid #ffd591;border-radius:4px;color:#d46b08;font-size:12px;}
-/* 目录树（前端按 data-file 分层重排）：文件夹可折叠、子级缩进；与 PythonCode 侧 tv-* 同构 */
+/* 目录树（前端按 data-file 分层重排）：文件夹可折叠、子级缩进；与上游  tv-* 同构 */
 .skill-fb-list .tv-dir{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;color:#666;cursor:pointer;border-bottom:1px solid #f7f7f7;transition:background .15s;}
 .skill-fb-list .tv-dir:hover{background:var(--brand-soft, #f0f7ff);}
 .skill-fb-list .tv-caret{width:14px;text-align:center;color:#999;font-size:12px;flex-shrink:0;transition:transform .15s;}
@@ -225,7 +225,7 @@
     .skill-ver-head{gap:6px;}
     .skill-stats-row{gap:6px;}
     .skill-stats-item{padding:2px 10px;}
-    /* 窄屏：主从浏览器改纵向堆叠（上清单下预览），与 PythonCode WAP 端同语义 */
+    /* 窄屏：主从浏览器改纵向堆叠（上清单下预览），与上游  WAP 端同语义 */
     .skill-fb{flex-direction:column;min-height:0;}
     .skill-fb-list{width:100%;max-height:230px;border-right:none;border-bottom:1px solid #e6e6e6;}
     .skill-fb-item.on{border-right:none;border-bottom:2px solid var(--brand, #1E9FFF);}

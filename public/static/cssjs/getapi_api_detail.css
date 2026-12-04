@@ -19,7 +19,7 @@
 .doc-table th,.doc-table td{padding:10px 12px;border:1px solid #e6e6e6;font-size:13px;text-align:left;}
 .doc-table th{background:#f8f8f8;color:#666;font-weight:bold;}
 /* 表格横向滑动容器（2026-11-21 七期）：表格保持正常表格样式，列宽合计超出容器时由容器左右滑动
-   （小屏手机 / 窄窗口同理）；六期的小屏卡片化方案已按用户裁定撤销，两侧与 PythonCode 同构 */
+   （小屏手机 / 窄窗口同理）；六期的小屏卡片化方案已按用户裁定撤销，两侧与上游  同构 */
 .doc-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .doc-code{background:#000;color:#cdd6f4;border:none;border-radius:6px;padding:16px;font-family:'Consolas','Monaco','Courier New',monospace;font-size:13px;line-height:1.6;overflow-x:auto;white-space:pre;tab-size:2;}
 .json-key{color:#89b4fa;}.json-string{color:#a6e3a1;}.json-number{color:#fab387;}.json-boolean{color:#cba6f7;}.json-null{color:#f38ba8;}.json-brace{color:#89dceb;}.json-comment{color:#6c7086;font-style:italic;}.php-keyword{color:#cba6f7;}.php-var{color:#89b4fa;}

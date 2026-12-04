@@ -560,9 +560,9 @@ body.is-picture .case_ny_list li ._img{padding-bottom:365px;}
    正好落在容器边缘上；这里只保留纵向留白。 */
 .cat-page-list,
 .cat-page-detail{margin-block:28px 48px;}
-/* CMS 栏目卡片：只声明与 theme.css 基线真正的差异（圆角 12px 比全站 8px 更柔和，
+/* CMS 栏目卡片：只声明与 theme.css 全局样式的真正差异（圆角 12px 比全站 8px 更柔和，
    文章卡片面积大，8px 会显得有点硬），其余 border / background / box-shadow /
-   overflow 全部继承 .card，不再重复声明——重复声明会把基线锁死，
+   overflow 全部继承 .card，不再重复声明——重复声明会把全局样式锁死，
    以后改 theme.css 的卡片边框或阴影时 CMS 侧会默默不生效。 */
 .cat-page .card{border-radius:var(--radius-md);}
 .cat-page .card-header{border-bottom:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;}

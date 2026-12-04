@@ -35,7 +35,7 @@ class WcapiSync extends Command
     {
         $this->setName('WcapiSync')
             ->addArgument('action', Argument::OPTIONAL, '执行动作：auto/category/group/incremental/full/skill', 'auto')
-            ->setDescription('自动同步网程API接口（分类/关联组/接口信息/Skill，从 PythonCode /api-sync 拉取）');
+            ->setDescription('自动同步网程API接口（分类/关联组/接口信息/Skill，从上游  /api-sync 拉取）');
     }
 
     protected function execute(Input $input, Output $output)

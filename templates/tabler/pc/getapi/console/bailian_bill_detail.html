@@ -57,7 +57,7 @@
 						<td>{:number_format((isset($it['amount']) ? $it['amount'] : 0), 6, '.', '')}</td>
 					</tr>
 				{/volist}
-				{empty name="billingItems"}<tr><td colspan="4" class="theme-muted">本笔账单未带档位明细（零成本账单或整改前的历史账单）</td></tr>{/empty}
+				{empty name="billingItems"}<tr><td colspan="4" class="theme-muted">本笔账单未带档位明细（零成本账单或早期版本的历史账单）</td></tr>{/empty}
 				</tbody>
 			</table>
 			<div class="theme-muted-sm">账单号 {$bill.bill_no}</div>
@@ -70,7 +70,7 @@
 			{if $usageJson}
 			<pre class="theme-pre">{$usagePretty}</pre>
 			{else/}
-			<div class="theme-muted">本笔账单未落原始计量（整改前的历史账单），或该接口未返回结构化用量。</div>
+			<div class="theme-muted">本笔账单未落原始计量（早期版本的历史账单），或该接口未返回结构化用量。</div>
 			{/if}
 		</div>
 	</div>

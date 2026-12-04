@@ -20,7 +20,7 @@ class RateLimit
     const WINDOW = 60;
 
     // 各动作窗口内上限（下载、复制与文件预览共用同一套机制，独立计数；
-    // file=60 因点选多个文件属正常浏览，与 PythonCode 侧 skill_file 同口径）
+    // file=60 因点选多个文件属正常浏览，与上游  skill_file 同口径）
     public static $limits = [
         'download' => 10,
         'copy'     => 30,

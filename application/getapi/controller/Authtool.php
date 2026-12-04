@@ -8,7 +8,7 @@
 
 // +----------------------------------------------------------------------
 // | 需鉴权的非接口类 GET 端点（/authtool/* 命名空间）
-// | 与 PythonCode app/authtool/router.py 逐字段同构，供技能包在
+// | 与上游  app/authtool/router.py 逐字段同构，供技能包在
 // | 「调用因点数不足失败」后引导用户充值：拿账户信息与本站充值链接。
 // |
 // | 与免鉴权的 /tool（公共元查询）区分：/authtool 一律要求携带调用凭证
@@ -18,7 +18,7 @@
 // | - 鉴权：复用 AuthService::extractKey() + verifyByKey()，与网关 _authenticate
 // |   同一套（含账号级开关、key 级开关、IP 白名单）；失败按 40101/40104/40106 返回。
 // | - 限流：按凭证（key）维度，60 分钟窗口内最多 2 次，超限 42901。
-// |   用 Cache 计数（首次钉 TTL，与 Py 侧 INCR+首次 EXPIRE 的固定窗口同语义）。
+// |   用 Cache 计数（首次钉 TTL，与上游  INCR+首次 EXPIRE 的固定窗口同语义）。
 // | - 不扣点、不写调用日志：/authtool/* 不进 api/:api 网关分发。
 // +----------------------------------------------------------------------
 namespace app\getapi\controller;
@@ -96,7 +96,7 @@ class Authtool extends ApiController
 
     /**
      * 点数预警阈值：读 member_ext.point_yjz（0=不预警），无记录回退默认 10。
-     * 以字符串返回，与 Py 侧 point_warn_threshold 字段同类型。
+     * 以字符串返回，与上游  point_warn_threshold 字段同类型。
      */
     private function pointWarnThreshold($uid)
     {

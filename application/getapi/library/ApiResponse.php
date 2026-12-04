@@ -54,7 +54,7 @@ class ApiResponse
      *          500xx平台系统 501xx上游鉴权配额 502xx上游业务 503xx通道停用
      *
      * 401xx 段内有一处刻意例外：40104（该 key 已关闭）与 40106（IP 不在白名单）
-     * 属于「凭证有效但被策略拒绝」，返回 403 而不是 401，与 PythonCode
+     * 属于「凭证有效但被策略拒绝」，返回 403 而不是 401，与上游
      * app/middleware/auth.py 及本侧 Mcp.php 逐条同口径——调用方据此判断
      * 「该改凭证」（401）还是「该改配置」（403）。只有 40101 才是 401。
      *
@@ -75,7 +75,7 @@ class ApiResponse
             case 401: return 401;
             case 402: return 402;
             case 403: return 403;
-            case 404: return 404; // 40404 等，与 PythonCode error_not_found 的 HTTP 404 同口径
+            case 404: return 404; // 40404 等，与上游  error_not_found 的 HTTP 404 同口径
             case 429: return 429;
             case 500: return 500;
             case 501: return 502;

@@ -49,7 +49,7 @@
 						<td>{:number_format((isset($it['amount']) ? $it['amount'] : 0), 6, '.', '')}</td>
 					</tr>
 				{/volist}
-				{empty name="billingItems"}<tr><td colspan="4" class="theme-muted">本笔账单未带档位明细（零成本账单或整改前的历史账单）</td></tr>{/empty}
+				{empty name="billingItems"}<tr><td colspan="4" class="theme-muted">本笔账单未带档位明细（零成本账单或早期版本的历史账单）</td></tr>{/empty}
 				</tbody>
 			</table>
 			<div class="theme-muted-sm">账单号 {$postpaid.bill_no}｜结算状态：{if $postpaid.settle_status=='settled'}已结算{else}未结算（点数将在账单到达时扣除）{/if}{if $postpaid.settle_way=='pull'}｜由定时主动查询入账{else/}｜由异步通知入账{/if}</div>

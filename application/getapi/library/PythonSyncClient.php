@@ -7,10 +7,10 @@
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
-// | PythonCode /api-sync 数据同步客户端（唯一实现）
+// | 上游 /api-sync 数据同步客户端（唯一实现）
 // |
 // | 【为什么抽出来】后台同步（Sync 控制器）与定时任务（General::postpaid_bill_pull）
-// |   都要带凭证调 PythonCode 的 /api-sync/* 端点。凭证与 curl 逻辑只此一份，
+// |   都要带凭证调上游  的 /api-sync/* 端点。凭证与 curl 逻辑只此一份，
 // |   两处共用，避免第三份拷贝漂移（鉴权方式改一处忘另一处 = 整条同步链路静默失败）。
 // |
 // | 【已下线】pid + sign 静态签名（X-Pid / X-Sign），改为单一 Authorization: Bearer 头。
@@ -25,7 +25,7 @@ use think\facade\Log;
 class PythonSyncClient
 {
     /**
-     * GET 调用 PythonCode /api-sync/{endpoint}
+     * GET 调用上游  /api-sync/{endpoint}
      *
      * @param string $endpoint 端点名（如 products / categories / postpaid-bills）
      * @param array  $params   查询参数（自动 http_build_query）
@@ -115,7 +115,7 @@ class PythonSyncClient
     }
 
     /**
-     * POST 调用 PythonCode /api-sync/{endpoint}（JSON body）
+     * POST 调用上游  /api-sync/{endpoint}（JSON body）
      *
      * 【为什么不用 get() 发】结算回写要带一批 bill_no，塞 query string 受 URL 长度
      * 限制且日志难看。凭证与 GET 逐字相同（同一份 auth()），不会两处漂移。

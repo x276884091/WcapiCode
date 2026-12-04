@@ -17,7 +17,7 @@ namespace util;
 
 class MediaExtractor
 {
-    // Markdown 图片 ![alt](url)：取到 url（遇空白或右括号即止，与 PythonCode 侧口径一致）
+    // Markdown 图片 ![alt](url)：取到 url（遇空白或右括号即止，与上游口径一致）
     const RE_MD_IMG   = '/!\[[^\]]*\]\(\s*([^)\s]+)/';
     // HTML <img src="url">
     const RE_HTML_IMG = '/<img[^>]+src\s*=\s*["\']?([^"\'\s>]+)["\']?/i';

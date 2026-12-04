@@ -48,7 +48,7 @@ class Calllog extends Adminbase
      * 清空全部调用日志（保留未结算的按量计费流水）
      *
      * 为什么不能无脑全删：price_mode='per_upstream_cost' 的产品，调用发生时网关
-     * 并不扣费，要等 PythonCode 侧任务完成后回传账单通知（getapi/acceptnotice/cost）
+     * 并不扣费，要等上游任务完成后回传账单通知（getapi/acceptnotice/cost）
      * 才按「上游实际成本 × 加价倍数」扣点。长音频转写 / 文生视频这类任务可能延后
      * 数分钟到数小时才回调。若在此期间清空日志，Acceptnotice 会因查不到流水而
      * 无法扣费 —— 这笔钱永久收不回来，通知方还会白重试 5 次（跨 31 小时）。

@@ -9,7 +9,7 @@
 // +----------------------------------------------------------------------
 // | 鉴权服务（主key / 副key 两把平权凭证，API 与 MCP 共用同一入口）
 // |
-// | 凭证载体优先级（与 PythonCode app/middleware/auth.py 逐条一致）：
+// | 凭证载体优先级（与上游  app/middleware/auth.py 逐条一致）：
 // |   Authorization: Bearer <key>  >  query ?appkey=<key>
 // | **只有这两种**（命中即止）。值可填主key（member_api.appkey）或副key（member_api.dep_key）
 // | 任一把，权限等同，区别只在各自独立的调用开关与 IP 白名单。
@@ -20,7 +20,7 @@
 // | 已废弃（2026-11-15 载体收敛）：X-AppKey 头与 POST form appkey。前者与 Bearer 语义重复，
 // | 后者会把凭证与业务参数塞进同一命名空间；两者只带其一一律 40101。
 // |
-// | 本类是 PhpCode 侧唯一的取 key 入口：Gateway.php（API）与 Mcp.php（MCP）都必须
+// | 本类是 本站唯一的取 key 入口：Gateway.php（API）与 Mcp.php（MCP）都必须
 // | 走 resolveKey() + checkKeyAccess()，不得各自另写一份 OR 查询——否则入口硬校验
 // | 会在某个通道被遗漏（空串凭证可冒用账号）。
 // +----------------------------------------------------------------------
@@ -93,7 +93,7 @@ class AuthService
      *
      * 只读 Header 与 $_GET，**不读请求体**：不支持 JSON body 或 POST form 里放 appkey，
      * 那会把凭证与业务参数塞进同一命名空间，后续接口新增同名参数就冲突
-     * （PythonCode 侧同样不支持，且其鉴权中间件已升级为全路径永不读 body）。
+     * （上游同样不支持，且其鉴权中间件已升级为全路径永不读 body）。
      *
      * ⚠ 不能从 Gateway::call() 合并后的 $params 取值：那份数组同时承载业务参数，
      *   且 post 覆盖 get，无法区分凭证到底来自 query 还是 form。
@@ -125,8 +125,8 @@ class AuthService
     /**
      * 统一取 key 入口：非空/长度/空白校验 -> SQL（两列 OR）
      *
-     * 与 PythonCode app/member/db/api_key.py::resolve_key() 同构。
-     * 刻意不加缓存：PhpCode 侧本来就没有鉴权缓存，两列均已建索引，
+     * 与上游  app/member/db/api_key.py::resolve_key() 同构。
+     * 刻意不加缓存：本站本来就没有鉴权缓存，两列均已建索引，
      * 单次索引查询的代价远小于"用户关了 key 却还能用满 TTL"的风险。
      *
      * @param string $rawKey
@@ -165,10 +165,10 @@ class AuthService
     /**
      * 按命中的 key_type 选对应配置做判定，API 与 MCP 共用同一份规则
      *
-     * 判定顺序与 PythonCode check_key_access() 一致：
+     * 判定顺序与上游  check_key_access() 一致：
      *   账号级（member.status -> api_enabled）-> key 级开关 -> key 级 IP 白名单
-     * 差异一处：PhpCode 的 member_api 无 risk_status 列（实测确认），故无风控判定；
-     * 该列只存在于 PythonCode，两侧账号级口径以各自实际列为准。
+     * 差异一处：本站的 member_api 无 risk_status 列（实测确认），故无风控判定；
+     * 该列只存在于上游，两侧账号级口径以各自实际列为准。
      *
      * @param array  $row      resolveKey() 的返回值
      * @param string $clientIp 客户端 IP
@@ -210,11 +210,11 @@ class AuthService
     }
 
     /**
-     * 客户端真实 IP —— 与 PythonCode 侧口径逐字一致：
+     * 客户端真实 IP —— 与上游口径逐字一致：
      *   X-Real-IP > X-Forwarded-For 最后一段 > REMOTE_ADDR
      *
      * 不用 request()->ip()：ThinkPHP 取 XFF 的**首段**，而首段是客户端可自行伪造的，
-     * 且与 PythonCode 的末段口径不一致 —— 同一份白名单会出现"走 API 放行、走 MCP 被拒"。
+     * 且与上游  的末段口径不一致 —— 同一份白名单会出现"走 API 放行、走 MCP 被拒"。
      * 末段是最近一跳代理追加的，在本站 Nginx 前置的部署下才是可信值。
      *
      * @return string

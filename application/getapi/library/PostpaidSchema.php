@@ -84,7 +84,7 @@ class PostpaidSchema
     public static function billColumns()
     {
         return [
-            'platform_uid' => "INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'PythonCode 平台 UID'",
+            'platform_uid' => "INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '上游平台 UID'",
             'intent_no' => "VARCHAR(32) NOT NULL DEFAULT '' COMMENT '调用前 intent 编号'",
             'deduct_amount' => "DECIMAL(14,4) NULL COMMENT '4位实扣点数'",
             'payload_hash' => "CHAR(64) NOT NULL DEFAULT '' COMMENT 'v2报文哈希'",
@@ -110,7 +110,7 @@ class PostpaidSchema
     }
 
     /**
-     * 执行 PhpCode 后付费 additive schema；可重复运行，返回变更项。
+     * 执行本站  后付费 additive schema；可重复运行，返回变更项。
      */
     public static function ensure($db, $prefix = '')
     {

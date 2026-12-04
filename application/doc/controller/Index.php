@@ -22,7 +22,7 @@ class Index extends Homebase
      * sign / examples / sdk：旧按钮与 llms-full.txt 旧索引用的非规范 key。
      * quickstart / simple_examples / mcp_prepare / mcp_quickstart：2026-11-15 导航重构下线。
      * api_url：2026-11-15 下线（URL 载体不推荐，不再提供示例）。
-     * 目标页与 PythonCode app/cms/app.py::DOC_RETIRED_PAGES 逐项一致。
+     * 目标页与上游  app/cms/app.py::DOC_RETIRED_PAGES 逐项一致。
      */
     protected $retiredPages = [
         'safe_sign'     => 'api_bearer',

@@ -413,7 +413,7 @@
                 previous.find('.table-filter > form').insertBefore(previous);
                 previous.remove();
             }
-            /* 卡片化表格（结构对齐 PythonCode 会员中心 /member/developer/call-log）：
+            /* 卡片化表格（结构对齐上游  会员中心 /member/developer/call-log）：
                .card > .card-header(标题 + 共 N 条) > 可选筛选 .card-body >
                .card-body.p-0 > .table-responsive > table.table.card-table > .card-footer 分页。
                数据契约不变：仍然是 AJAX 取 data/count，page/limit/sort/order/where 原样带过去。 */
@@ -751,7 +751,7 @@
         $(document).on('keyup', function (event) {
             if (event.key === 'Escape') closeNavDrawer();
         });
-        /* WAP 手机端导航（结构与 PythonCode cms/wap/base.html 一致：#wapMenuBtn + #wapNav 下拉） */
+        /* WAP 手机端导航（结构与上游  cms/wap/base.html 一致：#wapMenuBtn + #wapNav 下拉） */
         function closeWapNav() {
             var nav = document.getElementById('wapNav');
             if (!nav || !nav.classList.contains('open')) return;

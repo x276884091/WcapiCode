@@ -153,7 +153,7 @@ class Product extends Adminbase
                 // 已本地的相对 URL 再扫描时经 isLocal() 跳过，不会重复下载。
                 if (array_key_exists('content', $params)) {
                     $params['media_localized'] = 0;
-                    // 手工编辑后指纹失效：下次全量同步按「以 PythonCode 数据为准」重新覆盖正文并重新入队本地化
+                    // 手工编辑后指纹失效：下次全量同步按「以上游  数据为准」重新覆盖正文并重新入队本地化
                     $params['sync_media_hash'] = '';
                 }
                 $result = false;
@@ -253,7 +253,7 @@ class Product extends Adminbase
 
     /**
      * 字段配置（请求字段 / 响应字段）只读查看
-     * 字段由 PythonCode 同步，不支持修改/排序/删除
+     * 字段由上游  同步，不支持修改/排序/删除
      */
     public function docFields()
     {

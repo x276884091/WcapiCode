@@ -21,7 +21,7 @@ Route::get('skill/:mark/download', 'skill/Index/download')->pattern(['mark' => '
 // 复制计数上报 /skill/{mark}/copy（三段，先于详情注册；fire-and-forget）
 Route::post('skill/:mark/copy', 'skill/Detail/copy')->pattern(['mark' => '[a-z][a-z_]*']);
 
-// 包内文件预览 /skill/{mark}/file（三段，先于详情注册；JSON 懒加载，与 PythonCode 侧同契约）
+// 包内文件预览 /skill/{mark}/file（三段，先于详情注册；JSON 懒加载，与上游同契约）
 Route::get('skill/:mark/file', 'skill/Detail/file')->pattern(['mark' => '[a-z][a-z_]*']);
 
 // 安装指南（text/markdown，AI Agent 按提示词抓取；动态域名）

@@ -3,6 +3,6 @@
  * 由 overall/header_common.html 按 request()->module() 自动以 <link> 加载（getapi 全部页面）。
  *
  * 说明：接口详情页（pc/getapi/api/detail.html）的 .doc-* 头部间距样式已由
- * pages/api-detail.css + theme.css 基线承载，本文件不再重复覆盖，
+ * pages/api-detail.css + theme.css 全局样式承载，本文件不再重复覆盖，
  * 避免与共享样式产生加载顺序冲突。如需为 getapi 模块追加全局样式，写在此处。
  */

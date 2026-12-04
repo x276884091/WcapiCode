@@ -60,7 +60,7 @@ class Mcp extends ApiController
             try {
                 $member = $this->authKey();
             } catch (\Exception $e) {
-                // 与 PythonCode app/mcp/auth.py 同口径：
+                // 与上游  app/mcp/auth.py 同口径：
                 // 40101（凭证无效 / 账号级拒绝）-> 401 + WWW-Authenticate
                 // 40104（该 key 已关闭）/ 40106（IP 不在白名单）-> 403
                 $status  = ((int) $e->getCode() === 40101) ? 401 : 403;
@@ -171,7 +171,7 @@ class Mcp extends ApiController
         // 【旧行为】该位只在 tools/list 里生效，tools/call 只按 status=1 放行，
         // 导致「不支持MCP调用」的接口虽不出现在列表里，却仍可被直接调用并扣费——
         // 后台勾选项的语义（能否被 AI 客户端调用）与实际行为不符。
-        // 该值由 PythonCode apicontrol_list.mcp_enabled 经 /api-sync/products 同步而来。
+        // 该值由上游  apicontrol_list.mcp_enabled 经 /api-sync/products 同步而来。
         if (isset($product['mcp_enabled']) && (int) $product['mcp_enabled'] !== 1) {
             throw new \Exception("Tool not available via MCP: {$toolName}（该接口未开启MCP调用支持）");
         }
@@ -245,7 +245,7 @@ class Mcp extends ApiController
     /**
      * 提取 MCP 凭证：?token= 优先，回退两种等价 Header（命中即止）
      *
-     * 与 PythonCode app/mcp/auth.py::_extract_token() 逐条对齐：
+     * 与上游  app/mcp/auth.py::_extract_token() 逐条对齐：
      *   1. Query ?token=xxx（MCP 客户端粘贴 URL 的标准形态）
      *   2. Authorization: Bearer {key}
      *   3. token: {key}（兼容豆包等只允许配置自定义 Header 的客户端，故保留）

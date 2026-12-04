@@ -58,7 +58,7 @@ class SyncRewriter
     /** 本批默认条数 */
     const DEFAULT_BATCH = 20;
 
-    /** Py 侧下发的改写兜底 meta（配置为空时回落，见 buildPairsFromMeta） */
+    /** 上游下发的改写兜底 meta（配置为空时回落，见 buildPairsFromMeta） */
     const META_KEY = 'skill_sync_meta';
 
     /** 批内 pairs 缓存，避免轮询/循环时反复读配置与拼正则 */
@@ -237,7 +237,7 @@ class SyncRewriter
     }
 
     /**
-     * 旧口径兜底：源串取 PythonCode /api-sync/skills 下发的 meta
+     * 旧口径兜底：源串取上游  /api-sync/skills 下发的 meta
      * （site_name_variants 已按长度降序、api_domain 取上游 basic.site_domain），
      * 目标串仍取本站配置。仅在【同步改写配置】留空时生效。
      * @return array

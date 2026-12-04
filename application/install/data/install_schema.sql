@@ -544,7 +544,7 @@ DROP TABLE IF EXISTS `yzn_getapi_postpaid_bill`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `yzn_getapi_postpaid_bill` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `bill_no` varchar(32) NOT NULL COMMENT '账单号，与 PythonCode postpaid_bill.bill_no 一致',
+  `bill_no` varchar(32) NOT NULL COMMENT '账单号，与上游  postpaid_bill.bill_no 一致',
   `jk_mark` varchar(64) NOT NULL COMMENT '接口标识',
   `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '扣费会员 uid',
   `cx_code` varchar(64) NOT NULL DEFAULT '' COMMENT '应用标识',
@@ -560,7 +560,7 @@ CREATE TABLE `yzn_getapi_postpaid_bill` (
   `spend_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT 'pay_spend 流水号',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `settled_at` datetime DEFAULT NULL,
-  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT 'PythonCode 平台 UID',
+  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '上游平台 UID',
   `intent_no` varchar(32) NOT NULL DEFAULT '' COMMENT '调用前 intent 编号',
   `deduct_amount` decimal(14,4) DEFAULT NULL COMMENT '4位实扣点数',
   `payload_hash` char(64) NOT NULL DEFAULT '' COMMENT 'v2报文哈希',
@@ -572,7 +572,7 @@ CREATE TABLE `yzn_getapi_postpaid_bill` (
   KEY `idx_cx` (`cx_code`),
   KEY `idx_platform_bill` (`platform_uid`,`bill_no`),
   KEY `idx_intent` (`intent_no`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（PhpCode 侧）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（本站）';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_getapi_postpaid_intent`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -663,7 +663,7 @@ CREATE TABLE `yzn_getapi_product` (
   `sync_media_hash` varchar(32) NOT NULL DEFAULT '' COMMENT 'Python侧正文+封面指纹:未变且已本地化则跳过重复下载',
   `description` varchar(500) NOT NULL DEFAULT '' COMMENT '????',
   `content` mediumtext COMMENT '接口介绍(markdown)',
-  `doc_describe` mediumtext COMMENT '文档补充说明(markdown,由PythonCode后台配置并同步)',
+  `doc_describe` mediumtext COMMENT '文档补充说明(markdown,由上游后台配置并同步)',
   `seo_title` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO标题',
   `seo_keywords` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO关键字',
   `seo_description` varchar(500) NOT NULL DEFAULT '' COMMENT 'SEO摘要',
@@ -675,7 +675,7 @@ CREATE TABLE `yzn_getapi_product` (
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数(per_upstream_cost专用,实际扣费=上游成本×倍数)',
   `prepay_point` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '按量付费预扣点数金额(元)，0=未配置禁调',
   `price_des` varchar(255) NOT NULL DEFAULT '' COMMENT '后付费价格描述(per_upstream_cost专用,前台展示,如1.00元/每秒)',
-  `price_rules` text COMMENT '后付费档位展示 JSON，源自 PythonCode billing.py 派生',
+  `price_rules` text COMMENT '后付费档位展示 JSON，源自上游  billing.py 派生',
   `api_doc_url` varchar(500) NOT NULL DEFAULT '' COMMENT 'API??URL',
   `is_hot` tinyint(1) NOT NULL DEFAULT '0' COMMENT '热门推荐:1是0否',
   `log_disabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '日志开关 0=开启 1=关闭',

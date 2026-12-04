@@ -251,7 +251,7 @@ Theme.ready(function () {
 // ==================== 敏感字段：查看 / 复制 联动 ====================
 // 页面源码不携带任何真实凭证：真值一律由 get_key 接口按需下发，
 // 只存在 JS 内存变量里，绝不写进 HTML 属性或 onclick。
-// 操作密码：主key 的查看与重置都需校验；副key 免校验（用户口径，仅当前登录态可见）。
+// 操作密码：主key 的查看与重置都需校验；副key 免校验（副key 仅当前登录态可见）。
 var POST_URL   = '{:url("member/settings/appkey")}';
 var SETOP_URL  = '{:url("member/index/setoppwd")}';
 var HAS_OP_PWD = {if $userinfo['op_password'] && $userinfo['op_encrypt']}true{else /}false{/if};

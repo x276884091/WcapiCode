@@ -19,7 +19,7 @@ use think\Db;
 class Index extends Homebase
 {
     /**
-     * 分页变量：复用 PythonCode 手机端 wm-page 结构（wap/market.html 手写窗口分页），
+     * 分页变量：复用上游  手机端 wm-page 结构（wap/market.html 手写窗口分页），
      * 不再输出 {$list|raw} 的 bootstrap 分页（«» 图标 + 全量页码会换行）。
      * $params 为需保留在分页链接里的查询参数（空值自动丢弃）。
      */
@@ -55,9 +55,9 @@ class Index extends Homebase
             return in_array($cat['id'], $nonEmptyCatIds);
         });
 
-        // 热搜词：与 PythonCode get_hot_keywords 同口径——取最新 8 个启用接口名称
+        // 热搜词：与上游  get_hot_keywords 同口径——取最新 8 个启用接口名称
         // （ORDER BY id DESC LIMIT 8）。此前用 is_hot=1 过滤，而线上 188 个接口 is_hot
-        // 全为 0，导致首页热搜胶囊整行渲染为空，顶部区域比 Py 侧空秃。
+        // 全为 0，导致首页热搜胶囊整行渲染为空，顶部区域比上游空秃。
         $hotKeywords = GetapiProduct::where('status', 1)
             ->order('id desc')
             ->limit(8)

@@ -14,7 +14,7 @@ use think\facade\Request;
  * 2. API 端点请求（/api/*、/mcp、/tool/*）→ 应在 API 域名，否则 301 到 API 域名
  * 3. 非 API 请求 → 应在主域名，否则 301 到主域名
  * 不会死循环：跳到目标域名后命中对应分支的 return 条件即停止
- * /tool/* 为免鉴权公共 GET 元查询（与上游 PythonCode 同构），属 API 侧端点
+ * /tool/* 为免鉴权公共 GET 元查询（与上游上游  同构），属 API 侧端点
  */
 class DomainRoute
 {

@@ -86,8 +86,8 @@ class Gateway extends ApiController
         }
 
         // 文件上传处理：将 $_FILES 中的文件读取并 base64 编码注入 $params
-        // fileupload 接口：注入 input_file（data URI），PythonCode 侧自行解析 MIME/扩展名
-        // 其他接口：注入 file（data URI 格式），PythonCode 侧 resolve_file_param 自动识别
+        // fileupload 接口：注入 input_file（data URI），上游自行解析 MIME/扩展名
+        // 其他接口：注入 file（data URI 格式），上游 resolve_file_param 自动识别
         $uploadedFile = $this->request->file('input_file');
         if ($uploadedFile && $uploadedFile->isValid()) {
             // 读入内存前按硬上限拦截，超限可读拒绝而非 502

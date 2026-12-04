@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler.min.css?v={$_theme_version}">
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler-icons.min.css?v={$_theme_version}">
     <link rel="stylesheet" href="__STATIC__/font-awesome/css/font-awesome.min.css?v={$_theme_version}">
-    <!-- Py 侧 CMS 公共样式：直接复用 PythonCode app/static/cms/css/common.css（顶栏/导航/页脚/按钮/卡片） -->
+    <!-- 上游 CMS 公共样式：直接复用上游  app/static/cms/css/common.css（顶栏/导航/页脚/按钮/卡片） -->
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/py/common.css?v={$_theme_version}">
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/theme.css?v={$_theme_version}">
     {if condition="file_exists(ROOT_PATH . 'public/static/themes/tabler/css/pages/' . request()->module() . '.css')"}

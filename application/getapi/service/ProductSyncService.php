@@ -7,7 +7,7 @@
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
-// | 接口数据同步服务（从 PythonCode /api-sync 拉取并落库）
+// | 接口数据同步服务（从上游  /api-sync 拉取并落库）
 // | 【为什么抽出来】后台手动同步（Sync 控制器）与计划任务（WcapiSync 命令）
 // |   共用同一套同步逻辑，业务实现只此一份；控制器/命令各自只负责读参数与
 // |   组织展示文案，避免第三份拷贝漂移。签名/curl 统一交给 PythonSyncClient。
@@ -116,7 +116,7 @@ class ProductSyncService
     }
 
     /**
-     * 增量同步接口：仅新增 PhpCode 侧不存在的 jk_mark
+     * 增量同步接口：仅新增 本站不存在的 jk_mark
      * @param array $groups 要同步的字段分组，如 ['basic','seo','price','other']
      * @return array ['added' => int, 'skipped' => int]
      * @throws \Exception
@@ -198,8 +198,8 @@ class ProductSyncService
 
             if (isset($existingProducts[$jkMark])) {
                 $old = $existingProducts[$jkMark];
-                // F1：price 组同步时检测计费口径漂移（PhpCode 后台被手动改过 / PythonCode 侧变更），
-                // 留痕便于排查「两侧 price_mode 不一致导致的静默漏账」；最终以 PythonCode below_set 为准覆盖
+                // F1：price 组同步时检测计费口径漂移（本站后台被手动改过 / 上游变更），
+                // 留痕便于排查「两侧 price_mode 不一致导致的静默漏账」；最终以上游  below_set 为准覆盖
                 if (in_array('price', $groups, true)) {
                     if (isset($syncFields['price_mode']) && (string) $old['price_mode'] !== (string) $syncFields['price_mode']) {
                         Log::warning("sync drift: {$jkMark} price_mode {$old['price_mode']} -> {$syncFields['price_mode']}");
@@ -230,7 +230,7 @@ class ProductSyncService
             }
         }
 
-        // PhpCode 有但 PythonCode 无 → 删除
+        // 本站有但上游  无 → 删除
         $deleted = 0;
         $deleteGuarded = false;
         if (!empty($pyMarks)) {
@@ -265,7 +265,7 @@ class ProductSyncService
 
     /**
      * 根据选中的分组构建同步字段数组
-     * @param array $prod      PythonCode 产品原始数据
+     * @param array $prod      上游产品原始数据
      * @param array $codeToId  分类 code→本地 id 映射
      * @param array $groups    选中分组 ['basic','seo','price','other']
      * @return array
@@ -287,10 +287,10 @@ class ProductSyncService
             $fields['api_field']    = $prod['api_field'] ?? '';
             $fields['description']  = $prod['description'] ?? '';
             $fields['content']      = $prod['content'] ?? '';   // 原样保留远程 URL（不下载，避免同步超时）
-            // 文档补充说明（PythonCode 后台专用，本站后台不可编辑/不可见），随 basic 组同步
+            // 文档补充说明（上游后台专用，本站后台不可编辑/不可见），随 basic 组同步
             $fields['doc_describe'] = (string) ($prod['doc_describe'] ?? '');
             $fields['icon']         = $prod['icon'] ?? '';
-            // 封面图：同步不做兜底（为空保持空，兜底只在 PythonCode/PhpCode 编辑保存时发生）
+            // 封面图：同步不做兜底（为空保持空，兜底只在上游/本站编辑保存时发生）
             $fields['cover_image']     = $prod['cover_image'] ?? '';
             // 写了正文/封面 → 重新进入本地化队列，由 Web 轮询 / cron 分批转存为本地文件
             $fields['media_localized'] = 0;
@@ -312,7 +312,7 @@ class ProductSyncService
             $fields['tags']            = $prod['tags'] ?? '';
         }
 
-        // 价格信息（来自 PythonCode below_set 展开字段，禁止同步 call_price）
+        // 价格信息（来自上游  below_set 展开字段，禁止同步 call_price）
         if (in_array('price', $groups)) {
             $fields['price_mode'] = $prod['price_mode'] ?? 'per_call';
             $fields['price'] = floatval($prod['price_yuan'] ?? 0);
@@ -323,8 +323,8 @@ class ProductSyncService
             $pp = floatval($prod['prepay_point'] ?? 0);
             $fields['prepay_point'] = sprintf('%.4f', $pp > 0 ? $pp : 0);
             $fields['price_des'] = $prod['price_des'] ?? '';
-            // 后付费档位展示（源自 PythonCode billing.py 派生）：前台详情页「计费规则」表读它。
-            // PythonCode 下发已是 JSON 串，原样存；空值也照写，否则档位被删后本地会残留旧价。
+            // 后付费档位展示（源自上游  billing.py 派生）：前台详情页「计费规则」表读它。
+            // 上游下发已是 JSON 串，原样存；空值也照写，否则档位被删后本地会残留旧价。
             $fields['price_rules'] = (string) ($prod['price_rules'] ?? '');
         }
 
@@ -337,7 +337,7 @@ class ProductSyncService
     }
 
     /**
-     * 将 PythonCode 侧 status 值映射为 PhpCode 侧整数状态
+     * 将上游  status 值映射为 本站整数状态
      * apicontrol_list.status 为 VARCHAR('enabled'/'disabled')，getapi_product.status 为 TINYINT(1/0)
      * 兼容两种格式：字符串 'enabled'/'disabled' 或整数 1/0
      */

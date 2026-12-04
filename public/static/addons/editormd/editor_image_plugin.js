@@ -1,5 +1,5 @@
 /**
- * editormd 图片增强插件（PhpCode 适配版）
+ * editormd 图片增强插件（本站适配版）
  * 功能：自定义图片弹窗（URL输入 + 本地上传）+ 粘贴图片自动上传
  * 依赖：jQuery、editormd、layui layer
  * 使用：在 editormd.html 中自动加载

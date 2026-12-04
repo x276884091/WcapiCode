@@ -252,9 +252,9 @@ class Console extends MemberBase
                 ->column('name,jk_mark', 'id');
         }
 
-        // 后付费账单（§5.5）：按 request_id 批量取回本用户的账单。列表页也必须带上：
+        // 后付费账单：按 request_id 批量取回本用户的账单。列表页也必须带上：
         // 后付费是「先调用、后扣费」，流水刚写时 point_cost 必为 0，只看流水会把一笔
-        // 将来要扣钱的调用显示成「免费」。本处不重算金额，只原样展示 PythonCode 传来的应付额。
+        // 将来要扣钱的调用显示成「免费」。本处不重算金额，只原样展示上游  传来的应付额。
         $trackIds = [];
         foreach ($list as $row) {
             if (isset($row['price_mode']) && $row['price_mode'] === 'per_upstream_cost' && $row['request_id'] !== '') {
@@ -325,8 +325,8 @@ class Console extends MemberBase
 
         $product = GetapiProduct::where('id', $row['product_id'])->find();
 
-        // 后付费扣费明细（§5.5）：把「这笔钱怎么算出来的」逐档摊开给用户看。
-        // billing_items 是 PythonCode cost_engine.make_item 产出的同一结构
+        // 后付费扣费明细：把「这笔钱怎么算出来的」逐档摊开给用户看。
+        // billing_items 是上游  cost_engine.make_item 产出的同一结构
         // （label/usage/unit_name/unit_price/amount），前台与账单通知用词因此不会分叉。
         // 只按 uid+tracking_id 双条件取，避免越权读到别人的账单。
         $postpaid     = null;

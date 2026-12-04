@@ -18,7 +18,7 @@ class PostpaidReconcile
     ];
 
     // 快照窗口：只导出最近 N 天有变动的账单 + 全部未终态账单（不论年龄）。
-    // 重复跟踪号另走全历史聚合；双侧同口径（PythonCode _SNAPSHOT_WINDOW_DAYS 同值）。
+    // 重复跟踪号另走全历史聚合；双侧同口径（上游 _SNAPSHOT_WINDOW_DAYS 同值）。
     const SNAPSHOT_WINDOW_DAYS = 15;
     const SETTLE_EVENT = 'getapi/PostpaidSettle/settle';
     const PREPAY_EVENT = 'getapi/Gateway/handle';
