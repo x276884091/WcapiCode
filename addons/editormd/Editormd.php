@@ -34,6 +34,9 @@ class Editormd extends Addons
     public function markdown($data)
     {
         $this->assign('vo', $data);
-        return $this->fetch('editormd_tabler');
+        // 后台走 layui 版：模板自带 editormd 资源与初始化，后台布局不加载 cms-markdown.js；
+        // 前台 Tabler 走精简版：只输出结构，由 cms-markdown.js 统一挂载。
+        $template = defined('IN_ADMIN') ? 'editormd' : 'editormd_tabler';
+        return $this->fetch($template);
     }
 }

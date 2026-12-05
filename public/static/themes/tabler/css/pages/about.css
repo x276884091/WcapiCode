@@ -128,13 +128,59 @@
     /* 手机端顶部留白已由 .page-shell 的 padding-top:15px 提供，这里不叠加
        （旧值 18px 会叠成 33px） */
     .about-layout { margin-top: 0; }
-    .about-side-nav { display: flex; flex-wrap: wrap; padding: 8px; }
-    .about-side-nav li { border-left: 0; border-bottom: 2px solid transparent; margin-right: 4px; }
-    .about-side-nav li a { padding: 8px 14px; font-size: 13px; }
+
+    /* 容器宽度：全站 .page-shell 手机端是 calc(100% - 20px)（左右各留 10px），
+       本页按 上游 wap /about 的形态整块铺满，覆盖为 calc(100%)；左右呼吸改由卡片
+       内部提供（.about-side-nav 左右 6px、.about-main-body 16px）。
+       .main.page-shell 特异性高于 theme.css 的 .page-shell，且本文件后加载。 */
+    .main.page-shell { width: calc(100%); }
+
+    /* 手机端复用 上游 wap /about 的 wa-tabs + wa-content 形态：
+       侧栏卡片与内容卡片合并成一张卡——顶部横向 Tab 条（可横滑）、下方内容直连，
+       去掉 PC 的「页面标题」行与面包屑，避免出现两个分离卡片的割裂感。 */
+    .about-layout > [class*="col-"] { margin-top: 0; }
+    .about-side,
+    .about-main { box-shadow: none; }
+    .about-side {
+        border-radius: var(--radius-md) var(--radius-md) 0 0;
+        border-bottom: 0;
+    }
+    .about-side-title { display: none; }
+    .about-side-nav {
+        display: flex;
+        align-items: stretch;
+        margin: 0;
+        padding: 0 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .about-side-nav::-webkit-scrollbar { display: none; }
+    .about-side-nav li {
+        flex: 0 0 auto;
+        margin: 0;
+        border-left: 0;
+        border-bottom: 2px solid transparent;
+    }
+    .about-side-nav li a {
+        display: block;
+        padding: 12px 14px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
     .about-side-nav li.on,
-    .about-side-nav li:hover { border-bottom-color: var(--brand); border-left-color: transparent; }
-    .about-main-header { padding: 10px 18px; }
-    .about-main-body { padding: 20px 18px; }
+    .about-side-nav li:hover {
+        border-left-color: transparent;
+        border-bottom-color: var(--brand);
+        background: transparent;
+    }
+    .about-main {
+        border-radius: 0 0 var(--radius-md) var(--radius-md);
+    }
+    .about-main-header { display: none; }
+    .about-main-body { padding: 16px; }
+
     .contact-kf-banner { align-items: flex-start; flex-wrap: wrap; padding: 18px; }
     .contact-kf-banner .go { margin-left: 50px; }
 }

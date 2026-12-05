@@ -23,7 +23,9 @@
             </div>
             <div class="nav fl">
                 <ul class="navlist">
-                    <li class="{if !isset($catid) && !isset($is_search) && $Request.module != 'getapi' && $Request.module != 'doc' && $Request.module != 'skill'}hover{/if}">
+                    {/* 首页高亮只认首页本身（路由 cms/index/index）。旧写法用「排除某些模块」的反向判断，
+                       about / member 等模块不在排除名单里，会造成 /about 同时高亮「首页」和「关于我们」。 */}
+                    <li class="{if $Request.module == 'cms' && $Request.controller.true == 'index' && $Request.action == 'index'}hover{/if}">
                         <a href="/" title="首页">首页</a>
                     </li>
                     <li class="{if $Request.module == 'getapi'}hover{/if}">
