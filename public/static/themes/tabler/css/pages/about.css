@@ -183,6 +183,8 @@
 
     .contact-kf-banner { align-items: flex-start; flex-wrap: wrap; padding: 18px; }
     .contact-kf-banner .go { margin-left: 50px; }
+    /* 手机竖屏隐藏横幅描述，避免小屏换行拥挤 */
+    .contact-kf-banner .txt span { display: none; }
 }
 @media (max-width: 576px) {
     .aptitude-list { grid-template-columns: 1fr; }
