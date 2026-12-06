@@ -66,10 +66,10 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_product` (
   `price` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '售价(元，单位由price_mode决定)',
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数(per_upstream_cost专用,实际扣费=上游成本×倍数)',
   `price_des` varchar(255) NOT NULL DEFAULT '' COMMENT '后付费价格描述(per_upstream_cost专用,前台展示,如1.00元/每秒)',
-  `price_rules` text COMMENT '后付费档位展示 JSON，源自上游  billing.py 派生',
+  `price_rules` text COMMENT '后付费档位展示 JSON，源自 上游 billing.py 派生',
   `free_quota` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '免费次数/每用户',
   `is_hot` tinyint(1) NOT NULL DEFAULT '0' COMMENT '热门推荐:1是0否',
-  `log_disabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '日志开关 0=开启 1=关闭（由上游  同步；per_upstream_cost 下被强制忽略以保证结算能定位流水）',
+  `log_disabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '日志开关 0=开启 1=关闭（由 上游 同步；per_upstream_cost 下被强制忽略以保证结算能定位流水）',
   `mcp_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT 'MCP调用支持 0=不支持 1=支持（同时约束 tools/list 可见性与 tools/call 可调用性）',
   `listorder` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '排序权重',
   `notice_api` tinyint(1) NOT NULL DEFAULT '0' COMMENT '任务类接口:0否1是',
@@ -253,23 +253,23 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_log` (
 
 -- -----------------------------------------------------------
 -- 9. 按量后付费账单表（本站）
---     bill_no 与上游  postpaid_bill.bill_no 逐字一致，uk_bill_no 是【防重扣
+--     bill_no 与 上游 postpaid_bill.bill_no 逐字一致，uk_bill_no 是【防重扣
 --     闸口】：被动通知重放、通知与 cron 主动查询双触发，都靠它天然幂等。
---     本表与上游那张不是重复建模：那边记【上游成本与计价依据】
+--     本表与 上游那张不是重复建模：那边记【上游成本与计价依据】
 --     （usage_json / price_snapshot / refill 状态），本表只记【本站扣费与结算】。
 -- -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_bill` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `bill_no` varchar(32) NOT NULL COMMENT '账单号，与上游  postpaid_bill.bill_no 一致',
+  `bill_no` varchar(32) NOT NULL COMMENT '账单号，与 上游 postpaid_bill.bill_no 一致',
   `jk_mark` varchar(64) NOT NULL COMMENT '接口标识',
   `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '扣费会员 uid',
-  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '上游平台 UID',
+  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '上游 平台 UID',
   `cx_code` varchar(64) NOT NULL DEFAULT '' COMMENT '应用标识',
   `tracking_id` varchar(64) NOT NULL DEFAULT '' COMMENT '上游任务号/请求号',
   `intent_no` varchar(32) NOT NULL DEFAULT '' COMMENT '调用前 intent 编号',
   `usage_text` varchar(255) NOT NULL DEFAULT '' COMMENT '用量文案',
   `billing_items` text COMMENT '计费明细 JSON：档位名/用量/单价/小计',
-  `usage_json` text COMMENT '上游原始计量用量 JSON（上游透传，供「百炼账单明细」页逐字展示）',
+  `usage_json` text COMMENT '上游原始计量用量 JSON（上游 透传，供「百炼账单明细」页逐字展示）',
   `upstream_cost` decimal(14,6) NOT NULL DEFAULT '0.000000' COMMENT '上游原价（元）',
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数',
   `charge_amount` decimal(14,6) NOT NULL DEFAULT '0.000000' COMMENT '实际扣费金额（元）',
@@ -400,7 +400,7 @@ INSERT INTO `__PREFIX__getapi_setting` (`name`, `title`, `value`, `type`, `group
 ('wcpython_min_memory', '内存恢复阈值(%)', '70', 'number', 'wcpython', 7, UNIX_TIMESTAMP(), UNIX_TIMESTAMP());
 
 -- -----------------------------------------------------------
--- 接口自动同步设置 (sync 分组，共9项)
+-- 接口自动同步设置 (sync 分组，共11项)
 -- -----------------------------------------------------------
 INSERT INTO `__PREFIX__getapi_setting` (`name`, `title`, `value`, `type`, `group`, `listorder`, `create_time`, `update_time`) VALUES
 ('sync_cron_open', '开启计划任务', '0', 'switch', 'sync', 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
@@ -411,7 +411,9 @@ INSERT INTO `__PREFIX__getapi_setting` (`name`, `title`, `value`, `type`, `group
 ('sync_seo', '接口SEO信息', '0', 'switch', 'sync', 6, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('sync_price', '接口预设价格', '0', 'switch', 'sync', 7, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('sync_other', '接口其他信息', '0', 'switch', 'sync', 8, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
-('sync_localize_batch_size', '媒体本地化每批数量', '10', 'number', 'sync', 9, UNIX_TIMESTAMP(), UNIX_TIMESTAMP());
+('sync_localize_batch_size', '媒体本地化每批数量', '10', 'number', 'sync', 9, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+('sync_exclude_apis', '排除的API接口', '', 'text', 'sync', 10, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+('sync_exclude_skills', '排除的Skill', '', 'text', 'sync', 11, UNIX_TIMESTAMP(), UNIX_TIMESTAMP());
 
 -- -----------------------------------------------------------
 -- 分类 (8个)

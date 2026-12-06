@@ -86,6 +86,7 @@
     <a data-open='{:url("edit")}?id={{ d.id }}' class="layui-btn layui-btn-xs" data-width="1050" data-height="900" title="编辑接口">查看/编辑</a>
     <a data-open='{:url("docFields")}?id={{ d.id }}' class="layui-btn layui-btn-warm layui-btn-xs" data-width="1200" data-height="900" title="查看字段">查看字段</a>
     <a href="/docs/api/{{ d.jk_mark }}" target="_blank" class="layui-btn layui-btn-normal layui-btn-xs" title="查看前端页面">前端URL</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
 </script>
 {/block}
 {block name="script"}
@@ -107,7 +108,7 @@ layui.use(['yznTable', 'form'], function() {
         id: 'currentTable',
         elem: '#currentTable',
         toolbar: [
-            'refresh',
+            'refresh', 'delete',
         ],
         url: '{:url("index")}',
         cols: [
@@ -121,7 +122,7 @@ layui.use(['yznTable', 'form'], function() {
                 { field: 'price_display', width: 110, title: '销售价', templet: '#priceTpl' },
                 { field: 'status', width: 80, title: '状态', templet: '#statusTpl' },
                 //{ field: 'listorder', width: 70, title: '排序' },
-                { fixed: 'right', width: 235, title: '操作', templet: '#barTool' }
+                { fixed: 'right', width: 290, title: '操作', templet: '#barTool' }
             ]
         ],
         page: {}

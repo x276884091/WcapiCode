@@ -7,7 +7,7 @@
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
-// | 接口同步（后台） — 从上游拉取数据同步到 本站
+// | 接口同步（后台） — 从 上游拉取数据同步到 本站
 // | 纯同步逻辑已下沉到 ProductSyncService（与计划任务 WcapiSync 共用同一实现），
 // | 本控制器只负责：读 request 参数分组 + 组织展示文案 + HTTP 响应。
 // +----------------------------------------------------------------------
@@ -59,15 +59,16 @@ class Sync extends Adminbase
         $groupLabel = $this->groupsLabel($groups);
         $pending = (int) ($r['pending_localize'] ?? 0);
         $tip = $pending > 0 ? "，待本地化 {$pending} 条" : '';
+        $exTip = !empty($r['excluded']) ? "，排除 {$r['excluded']} 条" : '';
         // 接口同步不再触发表字段改写（2026-11-21 定稿：只改技能包 manifest.json）；本地化仍按 pending_localize 启轮询
         $data = [
             'pending_localize' => $pending,
         ];
-        return $this->success("接口增量同步完成：新增 {$r['added']} 条，跳过 {$r['skipped']} 条（{$groupLabel}）{$tip}", null, $data);
+        return $this->success("接口增量同步完成：新增 {$r['added']} 条，跳过 {$r['skipped']} 条{$exTip}（{$groupLabel}）{$tip}", null, $data);
     }
 
     /**
-     * 全量同步接口（本站有则更新，无则新增，上游无则停用/删除）
+     * 全量同步接口（本站 有则更新，无则新增，上游 无则停用/删除）
      * 手动场景不加删除护栏（guardDelete=false），计划任务才加。
      */
     public function syncProductFull()
@@ -81,10 +82,11 @@ class Sync extends Adminbase
         $groupLabel = $this->groupsLabel($groups);
         $pending = (int) ($r['pending_localize'] ?? 0);
         $tip = $pending > 0 ? "，待本地化 {$pending} 条" : '';
+        $exTip = !empty($r['excluded']) ? "，排除 {$r['excluded']} 条" : '';
         $data = [
             'pending_localize' => $pending,
         ];
-        return $this->success("接口全量同步完成：新增 {$r['added']} 条，更新 {$r['updated']} 条，删除 {$r['deleted']} 条（{$groupLabel}）{$tip}", null, $data);
+        return $this->success("接口全量同步完成：新增 {$r['added']} 条，更新 {$r['updated']} 条，删除 {$r['deleted']} 条{$exTip}（{$groupLabel}）{$tip}", null, $data);
     }
 
     /**
@@ -129,10 +131,12 @@ class Sync extends Adminbase
 
     /**
      * Skill 同步（独立卡片入口，两张卡片共用）：
-     * ?mode=full（默认）全量：表全部 upsert + 一切有包的 mark 重下（兼作刷正历史数据、重试失败入口）；
-     * ?mode=incr 增量：表按 update_time 跳过未变更行，包只下本地缺失的版本。
+     * ?mode=full（默认）全量：表全部 upsert + 删除上游不再下发（below_sync=1 或已删除）的行
+     *     并清理技能包目录 + 一切有包的 mark 重下（兼作刷正历史数据、重试失败入口）；
+     * ?mode=incr 增量：表按 update_time 跳过未变更行，包只下本地缺失的版本，不删除本地行。
      * 分类+表同步在本请求完成（快），包下载由 syncSkillPackages 分批轮询消费。
-     * Skill 同步语义不删除本地独有数据，与 product 的全量/增量模式无关。
+     * 删除口径与接口全量同步一致（ProductSyncService）：同步排除名单视为不托管不删；
+     * 手动入口不加删除护栏，护栏只在计划任务全量生效。
      */
     public function syncSkill()
     {
@@ -221,19 +225,23 @@ class Sync extends Adminbase
     {
         try {
             $c = SkillSyncService::syncClassifies($incremental);
-            $s = SkillSyncService::syncSkills($incremental);
+            // 手动同步不加删除护栏（同 syncProductFull 的 false 口径），护栏只在计划任务全量生效
+            $s = SkillSyncService::syncSkills($incremental, false);
         } catch (\Exception $e) {
             return ['ok' => false, 'msg' => 'Skill 同步失败：' . $e->getMessage(), 'data' => []];
         }
         return [
             'ok'   => true,
             'msg'  => "Skill 分类新增 {$c['added']} 条、更新 {$c['updated']} 条、跳过 {$c['skipped']} 条；"
-                . "Skill 新增 {$s['added']} 条、更新 {$s['updated']} 条、跳过 {$s['skipped']} 条，"
-                . "待下载包 {$s['pending_packages']} 个",
+                . "Skill 新增 {$s['added']} 条、更新 {$s['updated']} 条、跳过 {$s['skipped']} 条"
+                . ($incremental ? '' : "、删除 {$s['deleted']} 条")
+                . (!empty($s['excluded']) ? "、排除 {$s['excluded']} 条" : '')
+                . "，待下载包 {$s['pending_packages']} 个",
             'data' => [
                 'skill_added'       => $s['added'],
                 'skill_updated'     => $s['updated'],
                 'skill_skipped'     => $s['skipped'],
+                'skill_deleted'     => $s['deleted'],
                 'pending_packages'  => $s['pending_packages'],
             ],
         ];

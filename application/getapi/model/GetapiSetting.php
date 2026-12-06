@@ -53,6 +53,29 @@ class GetapiSetting extends Model
     }
 
     /**
+     * 读取逗号分隔的列表型设置（如「同步排除」的接口/Skill 标识）
+     * 约定英文逗号分隔；实际也兼容中文逗号、换行与空白（多行文本框容易混入），
+     * 去空去重且保持原顺序，返回纯标识数组。
+     * @param string $name 设置名
+     * @return array
+     */
+    public static function getCommaList($name)
+    {
+        $raw = (string) self::get($name, '');
+        if ($raw === '') {
+            return [];
+        }
+        $list = [];
+        foreach ((array) preg_split('/[,，\s]+/u', $raw) as $item) {
+            $item = trim($item);
+            if ($item !== '' && !in_array($item, $list, true)) {
+                $list[] = $item;
+            }
+        }
+        return $list;
+    }
+
+    /**
      * 保存设置（自动加密 password 类型，清空缓存）
      * password 类型约定：空值保留原值；掩码回显值（如前4****后4）需由调用方自行剔除，
      * 本方法不识别掩码，直接传入会把掩码加密后覆盖真实密钥

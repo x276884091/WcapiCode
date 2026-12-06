@@ -34,8 +34,15 @@ class Calllog extends Adminbase
             $productMap = ProductModel::column('name,jk_mark', 'id');
             foreach ($data as &$row) {
                 $pid = $row['product_id'];
-                $row['product_name'] = isset($productMap[$pid]) ? $productMap[$pid]['name'] : '-';
-                $row['jk_mark']  = isset($productMap[$pid]) ? $productMap[$pid]['jk_mark'] : '-';
+                // 接口已被删除 / 不存在时只把名称回落为「-」，标识保留日志里的原始 jk_mark：
+                // 一并覆盖成「-」会让整行看起来像一条空日志（名称与标识同时为空），
+                // 无法看出到底是谁在调哪个不存在的接口
+                if (isset($productMap[$pid])) {
+                    $row['product_name'] = $productMap[$pid]['name'];
+                    $row['jk_mark']      = $productMap[$pid]['jk_mark'];
+                } else {
+                    $row['product_name'] = '-';
+                }
             }
             unset($row);
 
@@ -48,7 +55,7 @@ class Calllog extends Adminbase
      * 清空全部调用日志（保留未结算的按量计费流水）
      *
      * 为什么不能无脑全删：price_mode='per_upstream_cost' 的产品，调用发生时网关
-     * 并不扣费，要等上游任务完成后回传账单通知（getapi/acceptnotice/cost）
+     * 并不扣费，要等 上游任务完成后回传账单通知（getapi/acceptnotice/cost）
      * 才按「上游实际成本 × 加价倍数」扣点。长音频转写 / 文生视频这类任务可能延后
      * 数分钟到数小时才回调。若在此期间清空日志，Acceptnotice 会因查不到流水而
      * 无法扣费 —— 这笔钱永久收不回来，通知方还会白重试 5 次（跨 31 小时）。
@@ -80,10 +87,12 @@ class Calllog extends Adminbase
         if (!$row) {
             $this->error('记录未找到');
         }
-        // 补充接口名称和标识
+        // 补充接口名称和标识（接口已删除时名称回落「-」，标识保留日志原值）
         $product = ProductModel::get($row['product_id']);
         $row['product_name'] = $product ? $product['name'] : '-';
-        $row['jk_mark']  = $product ? $product['jk_mark'] : '-';
+        if ($product) {
+            $row['jk_mark'] = $product['jk_mark'];
+        }
 
         if ($this->request->isAjax()) {
             $this->success('success', '', $row);

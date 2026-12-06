@@ -7,7 +7,7 @@
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
-// | 接口数据同步服务（从上游  /api-sync 拉取并落库）
+// | 接口数据同步服务（从上游 /api-sync 拉取并落库）
 // | 【为什么抽出来】后台手动同步（Sync 控制器）与计划任务（WcapiSync 命令）
 // |   共用同一套同步逻辑，业务实现只此一份；控制器/命令各自只负责读参数与
 // |   组织展示文案，避免第三份拷贝漂移。签名/curl 统一交给 PythonSyncClient。
@@ -134,14 +134,18 @@ class ProductSyncService
 
         $codeToId = Db::name('getapi_category')->column('id', 'code');
         $existingMap = array_flip(Db::name('getapi_product')->column('jk_mark'));
+        // 同步排除（后台「同步排除」配置）：命中的接口一律不落库
+        $excludeMap = array_flip(GetapiSetting::getCommaList('sync_exclude_apis'));
 
         $added = 0;
         $skipped = 0;
+        $excluded = 0;
         $now = time();
 
         foreach ($products as $prod) {
             $jkMark = $prod['jk_mark'] ?? '';
             if ($jkMark === '') continue;
+            if (isset($excludeMap[$jkMark])) { $excluded++; continue; }
             if (isset($existingMap[$jkMark])) { $skipped++; continue; }
 
             $data = self::buildSyncFields($prod, $codeToId, $groups);
@@ -155,7 +159,7 @@ class ProductSyncService
 
         // 待本地化条数：供 Web 决定是否启动轮询、cron 决定是否循环消费队列
         $pendingLocalize = (int) Db::name('getapi_product')->where('media_localized', 0)->count();
-        return ['added' => $added, 'skipped' => $skipped, 'pending_localize' => $pendingLocalize];
+        return ['added' => $added, 'skipped' => $skipped, 'excluded' => $excluded, 'pending_localize' => $pendingLocalize];
     }
 
     /**
@@ -183,14 +187,18 @@ class ProductSyncService
             $existingProducts[$r['jk_mark']] = $r;
         }
         $pyMarks = [];
+        // 同步排除（后台「同步排除」配置）：命中的接口不新增/不更新，且本地已有记录不参与删除
+        $excludeMap = array_flip(GetapiSetting::getCommaList('sync_exclude_apis'));
         $now = time();
 
         $added = 0;
         $updated = 0;
+        $excluded = 0;
 
         foreach ($products as $prod) {
             $jkMark = $prod['jk_mark'] ?? '';
             if ($jkMark === '') continue;
+            if (isset($excludeMap[$jkMark])) { $excluded++; continue; }
             $pyMarks[] = $jkMark;
 
             $syncFields = self::buildSyncFields($prod, $codeToId, $groups);
@@ -198,8 +206,8 @@ class ProductSyncService
 
             if (isset($existingProducts[$jkMark])) {
                 $old = $existingProducts[$jkMark];
-                // F1：price 组同步时检测计费口径漂移（本站后台被手动改过 / 上游变更），
-                // 留痕便于排查「两侧 price_mode 不一致导致的静默漏账」；最终以上游  below_set 为准覆盖
+                // F1：price 组同步时检测计费口径漂移（本站 后台被手动改过 / 上游变更），
+                // 留痕便于排查「两侧 price_mode 不一致导致的静默漏账」；最终以上游 below_set 为准覆盖
                 if (in_array('price', $groups, true)) {
                     if (isset($syncFields['price_mode']) && (string) $old['price_mode'] !== (string) $syncFields['price_mode']) {
                         Log::warning("sync drift: {$jkMark} price_mode {$old['price_mode']} -> {$syncFields['price_mode']}");
@@ -230,12 +238,13 @@ class ProductSyncService
             }
         }
 
-        // 本站有但上游  无 → 删除
+        // 本站有但上游无 → 删除（排除名单内的接口剔除，排除即“不托管”，不应被删）
         $deleted = 0;
         $deleteGuarded = false;
-        if (!empty($pyMarks)) {
+        $keepMarks = array_merge($pyMarks, array_keys($excludeMap));
+        if (!empty($keepMarks)) {
             $toDelete = Db::name('getapi_product')
-                ->whereNotIn('jk_mark', $pyMarks)
+                ->whereNotIn('jk_mark', $keepMarks)
                 ->column('id');
             $toDeleteCount = count($toDelete);
             $localTotal = count($existingProducts);
@@ -258,7 +267,7 @@ class ProductSyncService
 
         // 待本地化条数：供 Web 决定是否启动轮询、cron 决定是否循环消费队列
         $pendingLocalize = (int) Db::name('getapi_product')->where('media_localized', 0)->count();
-        return ['added' => $added, 'updated' => $updated, 'deleted' => $deleted, 'delete_guarded' => $deleteGuarded, 'pending_localize' => $pendingLocalize];
+        return ['added' => $added, 'updated' => $updated, 'deleted' => $deleted, 'excluded' => $excluded, 'delete_guarded' => $deleteGuarded, 'pending_localize' => $pendingLocalize];
     }
 
     // ==================== 私有：字段构建 ====================
@@ -287,7 +296,7 @@ class ProductSyncService
             $fields['api_field']    = $prod['api_field'] ?? '';
             $fields['description']  = $prod['description'] ?? '';
             $fields['content']      = $prod['content'] ?? '';   // 原样保留远程 URL（不下载，避免同步超时）
-            // 文档补充说明（上游后台专用，本站后台不可编辑/不可见），随 basic 组同步
+            // 文档补充说明（上游 后台专用，本站后台不可编辑/不可见），随 basic 组同步
             $fields['doc_describe'] = (string) ($prod['doc_describe'] ?? '');
             $fields['icon']         = $prod['icon'] ?? '';
             // 封面图：同步不做兜底（为空保持空，兜底只在上游/本站编辑保存时发生）
@@ -312,7 +321,7 @@ class ProductSyncService
             $fields['tags']            = $prod['tags'] ?? '';
         }
 
-        // 价格信息（来自上游  below_set 展开字段，禁止同步 call_price）
+        // 价格信息（来自上游 below_set 展开字段，禁止同步 call_price）
         if (in_array('price', $groups)) {
             $fields['price_mode'] = $prod['price_mode'] ?? 'per_call';
             $fields['price'] = floatval($prod['price_yuan'] ?? 0);
@@ -323,7 +332,7 @@ class ProductSyncService
             $pp = floatval($prod['prepay_point'] ?? 0);
             $fields['prepay_point'] = sprintf('%.4f', $pp > 0 ? $pp : 0);
             $fields['price_des'] = $prod['price_des'] ?? '';
-            // 后付费档位展示（源自上游  billing.py 派生）：前台详情页「计费规则」表读它。
+            // 后付费档位展示（源自上游 billing.py 派生）：前台详情页「计费规则」表读它。
             // 上游下发已是 JSON 串，原样存；空值也照写，否则档位被删后本地会残留旧价。
             $fields['price_rules'] = (string) ($prod['price_rules'] ?? '');
         }
@@ -337,7 +346,7 @@ class ProductSyncService
     }
 
     /**
-     * 将上游  status 值映射为 本站整数状态
+     * 将上游 status 值映射为本站整数状态
      * apicontrol_list.status 为 VARCHAR('enabled'/'disabled')，getapi_product.status 为 TINYINT(1/0)
      * 兼容两种格式：字符串 'enabled'/'disabled' 或整数 1/0
      */

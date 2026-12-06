@@ -153,13 +153,32 @@
 						<input type="radio" name="setting[sync_skill]" value="1" title="开启" {eq name="setting.sync_skill" value="1"}checked{/eq}>
 						<input type="radio" name="setting[sync_skill]" value="0" title="关闭" {neq name="setting.sync_skill" value="1"}checked{/neq}>
 					</div>
-					<div class="layui-form-mid layui-word-aux">开启后计划任务每轮跑一次 Skill 增量同步（只处理有变更的 Skill 与本地缺失的版本包）；按 mark 更新/新增，不删除本地独有 Skill，下载/浏览/复制计数不同步；与接口全量/增量方式无关。后台另有「Skill 全量同步」卡片可重下全部包并刷正历史数据</div>
+					<div class="layui-form-mid layui-word-aux">开启后计划任务每轮跑一次 Skill 增量同步（只处理有变更的 Skill 与本地缺失的版本包）；只同步上游开启代理同步（below_sync=0）的 Skill，按 mark 更新/新增，增量不删除本地 Skill，下载/浏览/复制计数不同步。后台另有「Skill 全量同步」卡片可删除上游停用项、重下全部包并刷正历史数据</div>
 				</div>
 				<div class="layui-form-item">
 					<label class="layui-form-label">接口其他信息</label>
 					<div class="layui-input-block">
 						<input type="radio" name="setting[sync_other]" value="1" title="开启" {eq name="setting.sync_other" value="1"}checked{/eq}>
 						<input type="radio" name="setting[sync_other]" value="0" title="关闭" {neq name="setting.sync_other" value="1"}checked{/neq}>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="layui-card">
+		<div class="layui-card-header">同步排除</div>
+			<div class="layui-card-body">
+				<div class="layui-form-item">
+					<label class="layui-form-label">排除的API接口</label>
+					<div class="layui-input-block">
+						<textarea name="setting[sync_exclude_apis]" class="layui-textarea" placeholder="请输入API接口标识，多个用英文逗号','分隔">{$setting.sync_exclude_apis|default=''}</textarea>
+						<div class="layui-form-mid layui-word-aux">按接口标识（jk_mark）匹配，命中的接口在手动/自动同步时一律跳过：不新增、不更新，全量同步也不会删除本地已有记录。多个标识用英文逗号分隔</div>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">排除的Skill</label>
+					<div class="layui-input-block">
+						<textarea name="setting[sync_exclude_skills]" class="layui-textarea" placeholder="请输入Skill标识，多个用英文逗号','分隔">{$setting.sync_exclude_skills|default=''}</textarea>
+						<div class="layui-form-mid layui-word-aux">按 Skill 标识（mark）匹配，命中的 Skill 在手动/自动同步时跳过：不写库、不下载技能包，本地已有数据不受影响。多个标识用英文逗号分隔</div>
 					</div>
 				</div>
 			</div>

@@ -54,16 +54,7 @@ class GatewayService
             $desc = $e->getMessage();
             // 鉴权失败也记录日志（安全监控）
             // uid 尽力还原（pid 与 member.id/member_api.uid 同值），避免恒为 0 导致按用户回查不到
-            self::pushLogToQueue([
-                'app_id' => 0, 'product_id' => 0, 'uid' => self::resolveAttemptedUid(),
-                'jk_mark' => $jkMark,
-                'ip' => request()->ip(), 'params' => self::maskParams($params),
-                'code' => $code, 'point_cost' => 0,
-                'count_cost' => 0, 'price_mode' => '',
-                'usage' => '', 'upstream_request_id' => '', 'latency_ms' => 0,
-                'request_id' => $requestId, 'response_desc' => $desc,
-                'response_data' => null, 'source' => $source, 'create_time' => time(),
-            ]);
+            self::pushFailureLog($jkMark, self::resolveAttemptedUid(), $params, $code, $desc, $source, $requestId);
             return [
                 'code'       => $code,
                 'desc'       => $desc,
@@ -102,16 +93,7 @@ class GatewayService
             $code = $e->getCode() ?: 50000;
             $desc = $e->getMessage();
             // 受信调用失败也记录日志
-            self::pushLogToQueue([
-                'app_id' => 0, 'product_id' => 0, 'uid' => (int) $uid,
-                'jk_mark' => $jkMark,
-                'ip' => request()->ip(), 'params' => self::maskParams($bizParams),
-                'code' => $code, 'point_cost' => 0,
-                'count_cost' => 0, 'price_mode' => '',
-                'usage' => '', 'upstream_request_id' => '', 'latency_ms' => 0,
-                'request_id' => $requestId, 'response_desc' => $desc,
-                'response_data' => null, 'source' => $source, 'create_time' => time(),
-            ]);
+            self::pushFailureLog($jkMark, (int) $uid, $bizParams, $code, $desc, $source, $requestId);
             return [
                 'code'       => $code,
                 'desc'       => $desc,
@@ -168,13 +150,7 @@ class GatewayService
         RateLimitService::check($ctx->uid, $ctx->jkMark);
 
         // 2. 查找接口（Redis 缓存 5 分钟）
-        $_ck = 'gw:product:' . $ctx->jkMark;
-        $product = Cache::get($_ck);
-        if (!$product) {
-            $product = GetapiProduct::where('jk_mark', $ctx->jkMark)->where('status', 1)->find();
-            $product = $product ? $product->toArray() : null;
-            Cache::set($_ck, $product ?: false, 300);
-        }
+        $product = self::resolveProduct($ctx->jkMark);
         if (!$product) {
             throw new \Exception('接口不存在或已下架', 40302);
         }
@@ -360,7 +336,10 @@ class GatewayService
 
         // 8. 调用日志：同步写 DB（log_disabled=1 时跳过）
         // point_status: per_call/per_input_chars 扣费成功后写 1；per_upstream_cost 写 0（等回调）
-        if (!$logDisabled) {
+        // 【必须已解析到接口】接口不存在或已下架（40302）时不写：这类请求没有可归属的接口，
+        // 落库只能得到 product_id=0 的空记录（列表页接口名称与标识均显示「-」），
+        // 既不进任何接口的调用统计，也只会干扰排查。
+        if (!$logDisabled && $ctx->product) {
             $pointStatus = ($ctx->priceMode() === 'per_upstream_cost') ? 0 : (($ctx->pointCost > 0 || $ctx->countCost > 0) ? 1 : 0);
             $latencyMs = $ctx->latencyMs();
             $callLogId = self::pushLogToQueue([
@@ -469,6 +448,57 @@ class GatewayService
             $type = (string) config('cache.default.type');
         }
         return $type === 'redis' && extension_loaded('redis');
+    }
+
+    /**
+     * 按接口标识解析「已上架」接口（与 process() 共用 gw:product:{mark} 5 分钟缓存）
+     * @param string $jkMark
+     * @return array|null 接口不存在或已下架时返回 null
+     */
+    protected static function resolveProduct($jkMark)
+    {
+        if ($jkMark === null || $jkMark === '') {
+            return null;
+        }
+        $_ck = 'gw:product:' . $jkMark;
+        // 哨兵值区分「未缓存」与「已缓存为不存在(false)」：旧写法 if (!$product) 会把 false
+        // 当成未命中，随机 jk_mark 刷接口时每个请求都打一次 DB，缓存等于摆设
+        $cached = Cache::get($_ck, '__gw_miss__');
+        if ($cached === '__gw_miss__') {
+            $product = GetapiProduct::where('jk_mark', $jkMark)->where('status', 1)->find();
+            $cached = $product ? $product->toArray() : false;
+            Cache::set($_ck, $cached, 300);
+        }
+        return $cached ?: null;
+    }
+
+    /**
+     * 记录鉴权 / 前置校验失败调用（只记能归属到具体接口的请求）
+     *
+     * 接口不存在或已下架（含 jk_mark 拼错）的请求一律不落库：这类请求连可归属的
+     * 接口都没有，写进去只能是 product_id=0 的空记录 —— 列表页接口名称与标识都显示
+     * 「-」，既不进任何接口的统计，也只会干扰排查。
+     * 接口存在但鉴权失败（缺凭证 / IP 不在白名单等）仍需保留，作为安全监控依据，
+     * 故先按 jk_mark 反查接口补全 product_id，避免写成 product_id=0。
+     * price_mode 恒为空串：失败调用未产生任何费用，不能带 per_upstream_cost 标记，
+     * 否则「一键清理」的未结算流水保护会把这些零费用日志当成待结账流水永久保留。
+     */
+    protected static function pushFailureLog($jkMark, $uid, array $params, $code, $desc, $source, $requestId)
+    {
+        $product = self::resolveProduct($jkMark);
+        if (!$product) {
+            return;
+        }
+        self::pushLogToQueue([
+            'app_id' => 0, 'product_id' => (int) $product['id'], 'uid' => (int) $uid,
+            'jk_mark' => $jkMark,
+            'ip' => request()->ip(), 'params' => self::maskParams($params),
+            'code' => $code, 'point_cost' => 0,
+            'count_cost' => 0, 'price_mode' => '',
+            'usage' => '', 'upstream_request_id' => '', 'latency_ms' => 0,
+            'request_id' => $requestId, 'response_desc' => $desc,
+            'response_data' => null, 'source' => $source, 'create_time' => time(),
+        ]);
     }
 
     /**

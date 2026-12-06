@@ -105,7 +105,7 @@
 					</div>
 					<div class="layui-card-body">
 						<p style="color:#666;font-size:13px;margin-bottom:12px;">
-							从 网程聚合数据 拉取 Skill 列表/分类/技能包，按 <code>mark</code> 匹配：已有则更新，没有则新增，不删除本地独有 Skill。包内站点名与接口域名在同步后异步改写为本站配置；下载/浏览/复制计数不同步。此处重下全部包并刷正历史数据，兼作失败包重试入口。
+							从 网程聚合数据 拉取 Skill 列表/分类/技能包，只同步上游开启「支持代理站点同步」（<code>below_sync=0</code>）的 Skill：按 <code>mark</code> 匹配，已有则更新，没有则新增；上游不再下发（不支持代理同步或已删除）的本地 Skill 会删除并清理技能包目录，同步排除名单内的不删（与接口同步口径一致）。包内站点名与接口域名在同步后异步改写为本站配置；下载/浏览/复制计数不同步。此处重下全部包并刷正历史数据，兼作失败包重试入口。
 						</p>
 						<button class="layui-btn" id="btn-sync-skill" style="background-color:#2563EB;color:#fff;">
 							<i class="layui-icon layui-icon-refresh"></i> 全量同步 Skill
@@ -123,7 +123,7 @@
 					</div>
 					<div class="layui-card-body">
 						<p style="color:#666;font-size:13px;margin-bottom:12px;">
-							只处理有变更的 Skill 与本地缺失的版本包：表行按 <code>update_time</code> 跳过未变更项，包只下本地缺 <code>SKILL.md</code> 的版本，省带宽、避免每天重下全部包。补历史数据或重试失败的包请用「全量同步 Skill」。
+							只处理有变更的 Skill 与本地缺失的版本包：表行按 <code>update_time</code> 跳过未变更项，包只下本地缺 <code>SKILL.md</code> 的版本，省带宽、避免每天重下全部包；增量只新增/更新，不删除本地 Skill。清理上游停用的 Skill 或补历史数据、重试失败的包请用「全量同步 Skill」。
 						</p>
 						<button class="layui-btn" id="btn-sync-skill-incr" style="background-color:#009688;color:#fff;">
 							<i class="layui-icon layui-icon-refresh"></i> 增量同步 Skill

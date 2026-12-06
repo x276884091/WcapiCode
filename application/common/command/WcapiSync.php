@@ -35,7 +35,7 @@ class WcapiSync extends Command
     {
         $this->setName('WcapiSync')
             ->addArgument('action', Argument::OPTIONAL, '执行动作：auto/category/group/incremental/full/skill', 'auto')
-            ->setDescription('自动同步网程API接口（分类/关联组/接口信息/Skill，从上游  /api-sync 拉取）');
+            ->setDescription('自动同步网程API接口（分类/关联组/接口信息/Skill，从上游 /api-sync 拉取）');
     }
 
     protected function execute(Input $input, Output $output)
@@ -59,7 +59,7 @@ class WcapiSync extends Command
             $this->doProducts($output, 'full');
         } elseif ($action === 'skill') {
             // 手动入口固定走全量：重下全部包 + 刷正历史未改写数据
-            $this->doSkill($output, false);
+            $this->doSkill($output, false, false);
         }
     }
 
@@ -99,9 +99,10 @@ class WcapiSync extends Command
             $this->syncProducts($output, $mode === 1 ? 'full' : 'incremental', $groups, true);
         }
 
-        // 4. Skill（独立开关 sync_skill，默认关闭）：计划任务走增量，省带宽且避免每天重下全部包
+        // 4. Skill（独立开关 sync_skill，默认关闭）：计划任务走增量，省带宽且避免每天重下全部包；
+        //    全量才删本地行，增量不删，故此处的 guardDelete 实际不生效，与 syncProducts 口径保持一致
         if ((int) GetapiSetting::get('sync_skill', 0) === 1) {
-            $this->doSkill($output, true);
+            $this->doSkill($output, true, true);
         }
 
         $output->writeln('=== 接口自动同步结束 ===');
@@ -150,10 +151,12 @@ class WcapiSync extends Command
             if ($mode === 'full') {
                 $r = ProductSyncService::syncProductsFull($groups, $guardDelete);
                 $guardTip = !empty($r['delete_guarded']) ? '（删除护栏触发，本次跳过删除）' : '';
-                $output->writeln("接口全量同步 - 新增 {$r['added']} 条，更新 {$r['updated']} 条，删除 {$r['deleted']} 条（{$label}）{$guardTip}");
+                $exTip = !empty($r['excluded']) ? "，排除 {$r['excluded']} 条" : '';
+                $output->writeln("接口全量同步 - 新增 {$r['added']} 条，更新 {$r['updated']} 条，删除 {$r['deleted']} 条{$exTip}（{$label}）{$guardTip}");
             } else {
                 $r = ProductSyncService::syncProductsIncremental($groups);
-                $output->writeln("接口增量同步 - 新增 {$r['added']} 条，跳过 {$r['skipped']} 条（{$label}）");
+                $exTip = !empty($r['excluded']) ? "，排除 {$r['excluded']} 条" : '';
+                $output->writeln("接口增量同步 - 新增 {$r['added']} 条，跳过 {$r['skipped']} 条{$exTip}（{$label}）");
             }
         } catch (\Exception $e) {
             Log::error('WcapiSync products(' . $mode . '): ' . $e->getMessage());
@@ -252,20 +255,24 @@ class WcapiSync extends Command
     /**
      * Skill 同步（auto 走增量、手动 skill 子命令走全量）：分类+表同步后 CLI 循环消费包批次，
      * 再跑同步后改写（包文件与 Skill 表字段的改写都不在同步链路里做）
-     * @param bool $incremental true = 增量（表行按 update_time 跳过，包只下本地缺失版本）
+     * @param bool $incremental true = 增量（表行按 update_time 跳过，包只下本地缺失版本，不删除本地行）
+     * @param bool $guardDelete 全量时是否启用删除护栏（仅计划任务传 true，手动不拦）
      */
-    private function doSkill(Output $output, $incremental = false)
+    private function doSkill(Output $output, $incremental = false, $guardDelete = false)
     {
         try {
             $c = SkillSyncService::syncClassifies($incremental);
-            $s = SkillSyncService::syncSkills($incremental);
+            $s = SkillSyncService::syncSkills($incremental, $guardDelete);
         } catch (\Exception $e) {
             Log::error('WcapiSync skill: ' . $e->getMessage());
             $output->writeln("<error>Skill 同步失败: {$e->getMessage()}</error>");
             return;
         }
+        $guardTip = !empty($s['delete_guarded']) ? '（删除护栏触发，本次跳过删除）' : '';
         $output->writeln("Skill 分类同步 - 新增 {$c['added']} 条，更新 {$c['updated']} 条，跳过 {$c['skipped']} 条；"
-            . "Skill 列表同步 - 新增 {$s['added']} 条，更新 {$s['updated']} 条，跳过 {$s['skipped']} 条。");
+            . "Skill 列表同步 - 新增 {$s['added']} 条，更新 {$s['updated']} 条，跳过 {$s['skipped']} 条"
+            . ($incremental ? '' : "，删除 {$s['deleted']} 条")
+            . (!empty($s['excluded']) ? "，排除 {$s['excluded']} 条" : '') . "。{$guardTip}");
         $pending = (int) ($s['pending_packages'] ?? 0);
         if ($pending > 0) {
             $this->runSkillPackages($output, $pending);

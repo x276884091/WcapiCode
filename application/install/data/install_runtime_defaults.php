@@ -552,6 +552,30 @@ return array (
       'create_time' => '1795260374',
       'update_time' => '1796021302',
     ),
+    30 => 
+    array (
+      'id' => '71',
+      'name' => 'sync_exclude_apis',
+      'title' => '排除的API接口',
+      'value' => '',
+      'type' => 'text',
+      'group' => 'sync',
+      'listorder' => '10',
+      'create_time' => '1796535399',
+      'update_time' => '1796539279',
+    ),
+    31 => 
+    array (
+      'id' => '72',
+      'name' => 'sync_exclude_skills',
+      'title' => '排除的Skill',
+      'value' => '',
+      'type' => 'text',
+      'group' => 'sync',
+      'listorder' => '11',
+      'create_time' => '1796535399',
+      'update_time' => '1796535399',
+    ),
   ),
   'cache' => 
   array (
