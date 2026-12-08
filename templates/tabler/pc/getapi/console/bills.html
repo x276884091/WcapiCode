@@ -4,7 +4,7 @@
 	<form class="theme-form" id="tableFilter" method="get">
 		<div class="theme-form-toolbar">
 			<div class="filter-item">
-				<label class="form-label">返回码</label>
+				<label class="form-label">调用结果</label>
 				<select name="cx_code" class="form-select">
 					<option value="">全部</option>
 					<option value="success" {if $cx_code=='success'}selected{/if}>成功</option>
@@ -60,19 +60,11 @@
 {literal}{{/if}}{/literal}
 </script>
 
-<script type="text/html" id="count_cost_tpl">
-{literal}{{if d.count_cost > 0}}{/literal}
-	<span class="theme-money">{{ d.count_cost }}</span>
-{{ else }}
-	<span class="theme-muted">-</span>
-{literal}{{/if}}{/literal}
-</script>
-
 <script type="text/html" id="code_status">
 {literal}{{if d.code == 0}}{/literal}
-	<span class="btn btn-status-ok btn-sm">成功</span>
+	<button type="button" class="btn btn-status-ok btn-sm call-result" data-log-id="{{d.id}}" title="点击查看请求参数与响应结果">调用成功</button>
 {{ else }}
-	<span class="btn btn-status-danger btn-sm">{{d.code}}</span>
+	<button type="button" class="btn btn-status-danger btn-sm call-result" data-log-id="{{d.id}}" title="点击查看请求参数与响应结果">调用失败</button>
 {literal}{{/if}}{/literal}
 </script>
 
@@ -81,7 +73,7 @@
 </script>
 
 <script type="text/html" id="barTool">
-	<a data-open="/getapi/console/billDetail?id={{d.id}}" class="btn btn-sm btn-outline-primary" data-width="900" title="账单详情">详情</a>
+	<a data-open="/getapi/console/billDetail?id={{d.id}}" class="btn btn-sm btn-outline-primary" data-width="900" title="调用详情">详情</a>
 </script>
 
 <!-- 表格内容充填 -->
@@ -95,7 +87,7 @@ var table = Theme.table;
         id: 'currentTable',
         elem: '#currentTable',
         filter: '#tableFilter',
-        title: '账单明细',
+        title: '调用记录',
         toolbar: ['refresh'],
         url: "/getapi/console/bills?cx_code={$cx_code}&cx_keyword={$cx_keyword}",
         cols: [[
@@ -104,10 +96,9 @@ var table = Theme.table;
 			{ field: 'product_name', title: '接口名称'},
 			{ field: 'price_mode', width: 95, title: '计费模式', templet: '#price_mode_tpl'},
 			//{ field: 'usage', width: 130, title: '用量', templet: '#usage_tpl'},
-			{ field: 'count_cost', width: 70, title: '扣次', templet: '#count_cost_tpl'},
 			{ field: 'point_cost', width: 100, title: '扣费(元)', templet: '#point_cost'},
 			{ field: 'ip', width: 130, title: '调用IP'},
-			{ field: 'code', width: 75, title: '返回码', templet: '#code_status'},
+			{ field: 'code', width: 90, title: '调用结果', templet: '#code_status'},
 			{ field: 'latency_ms', width: 90, title: '耗时(ms)'},
 			{ field: 'create_time', width: 180, title: '调用时间', templet: '#create_time'},
 			{ fixed: 'right', width: 70, title: '操作', toolbar: '#barTool' }
@@ -115,6 +106,42 @@ var table = Theme.table;
 		page: {}
     });
 
+// 调用结果：点击弹出请求参数 / 响应结果（与后台调用日志的详情弹层同口径）
+$(document).on('click', '.call-result', function () {
+	var id = $(this).attr('data-log-id');
+	if (!id) return;
+	var loading = Theme.dialog.load();
+	$.get('/getapi/console/billDetail', { id: id, format: 'json' }, function (res) {
+		Theme.dialog.close(loading);
+		if (!res || Number(res.code) !== 1) {
+			Theme.dialog.msg(res && res.msg || '加载失败', 'error');
+			return;
+		}
+		var d = res.data || {};
+		// 入参落库时已脱敏，这里只做格式化；非 JSON 原文原样展示
+		var reqText = d.params ? String(d.params) : '-';
+		try { reqText = JSON.stringify(JSON.parse(reqText), null, 2); } catch (e) { /* 保持原文 */ }
+		var respObj = { code: Number(d.code), desc: d.response_desc || '' };
+		if (d.response_data) {
+			try { respObj.data = JSON.parse(d.response_data); } catch (e) { respObj.data = d.response_data; }
+		}
+		respObj.request_id = d.request_id || '';
+		// 入参与上游响应都属用户可控内容，拼 HTML 前必须转义，防存储型 XSS
+		var html = '<div class="form-label">请求参数</div>'
+			+ '<pre class="theme-detail-pre">' + Theme.util.escape(reqText) + '</pre>'
+			+ '<div class="form-label mt-3">响应结果</div>'
+			+ '<pre class="theme-detail-pre">' + Theme.util.escape(JSON.stringify(respObj, null, 2)) + '</pre>';
+		Theme.dialog.open({
+			type: 1,
+			title: Number(d.code) === 0 ? '调用成功' : '调用失败',
+			area: ['760px', 'auto'],
+			content: html
+		});
+	}, 'json').fail(function () {
+		Theme.dialog.close(loading);
+		Theme.dialog.msg('网络异常，请稍后重试', 'error');
+	});
+});
 
 </script>
 {include file="../member/footer" /}

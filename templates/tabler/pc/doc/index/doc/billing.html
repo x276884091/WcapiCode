@@ -11,7 +11,7 @@
 
 <h3>点数与扣费</h3>
 <ul class="doc-list">
-    <li><b>充值</b>：<a href="/paypoint" target="_blank">用户中心 → 点数充值</a>；部分接口含免费次数，以详情页为准；</li>
+    <li><b>充值</b>：<a href="/paypoint" target="_blank">用户中心 → 点数充值</a>；</li>
     <li><b>扣费时机</b>：同步接口成功即扣；点数不足时返回错误、不扣费，充值后重试即可；</li>
     <li><b>失败不扣费</b>：鉴权被拒、参数错误、接口停用等失败调用不扣点。</li>
 </ul>
@@ -25,9 +25,9 @@
 
 <h3>消费明细与账单</h3>
 <ul class="doc-list">
-    <li><b>调用记录</b>：<a href="/getapi/console/index" target="_blank">开发者中心</a> 逐笔可查，来源标记 api / mcp；</li>
-    <li><b>账单明细</b>：<a href="/getapi/console/bills" target="_blank">开发者中心 → 账单明细</a> 查看结算记录；</li>
-    <li><b>后付费结算</b>：按用量后付费接口在调用完成后异步结算，结算记录同样可在账单明细中查看。</li>
+    <li><b>调用概览</b>：<a href="/getapi/console/index" target="_blank">开发者中心</a> 查看今日调用、本月消费与接口数量；</li>
+    <li><b>调用记录</b>：<a href="/getapi/console/bills" target="_blank">开发者中心 → 调用记录</a> 逐笔查看每次调用的入参、响应结果与扣费，来源标记 api / mcp；</li>
+    <li><b>后付费结算</b>：按用量后付费接口在调用完成后异步结算，结算记录同样可在调用记录中查看。</li>
 </ul>
 
 <h3>下一步</h3>

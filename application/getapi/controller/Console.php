@@ -160,7 +160,6 @@ class Console extends MemberBase
                 'product_name' => $product ? $product['name'] : '未知接口',
                 'jk_mark'  => $product ? $product['jk_mark'] : '',
                 'audit_status'    => $row['audit_status'],
-                'remaining_count' => $row['remaining_count'],
                 'call_count'      => isset($callCountMap[$row['product_id']]) ? (int) $callCountMap[$row['product_id']] : 0,
                 'expire_time'     => $row['expire_time'],
                 'create_time'  => $row['create_time'],
@@ -204,7 +203,7 @@ class Console extends MemberBase
     }
 
     /**
-     * 账单明细
+     * 调用记录
      */
     public function bills()
     {
@@ -254,7 +253,7 @@ class Console extends MemberBase
 
         // 后付费账单：按 request_id 批量取回本用户的账单。列表页也必须带上：
         // 后付费是「先调用、后扣费」，流水刚写时 point_cost 必为 0，只看流水会把一笔
-        // 将来要扣钱的调用显示成「免费」。本处不重算金额，只原样展示上游  传来的应付额。
+        // 将来要扣钱的调用显示成「免费」。本处不重算金额，只原样展示 上游 传来的应付额。
         $trackIds = [];
         foreach ($list as $row) {
             if (isset($row['price_mode']) && $row['price_mode'] === 'per_upstream_cost' && $row['request_id'] !== '') {
@@ -279,7 +278,6 @@ class Console extends MemberBase
                 'jk_mark'      => $product ? $product['jk_mark'] : '-',
                 'ip'           => $row['ip'],
                 'point_cost'   => $row['point_cost'],
-                'count_cost'   => (int) $row['count_cost'],
                 'price_mode'   => isset($row['price_mode']) ? $row['price_mode'] : '',
                 'usage'        => isset($row['usage']) ? $row['usage'] : '',
                 'upstream_dosage' => isset($row['upstream_dosage']) ? $row['upstream_dosage'] : '',
@@ -301,7 +299,7 @@ class Console extends MemberBase
             return json(['code' => 0, 'count' => $total, 'data' => $rows]);
         }
 
-        $seo = ['title' => '账单明细 - 开发者中心', 'keyword' => '', 'description' => ''];
+        $seo = ['title' => '调用记录 - 开发者中心', 'keyword' => '', 'description' => ''];
         include_once ROOT_PATH . "application/inc.php";
         $this->assign([
             '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
@@ -312,21 +310,43 @@ class Console extends MemberBase
     }
 
     /**
-     * 账单详情（弹窗页）
+     * 调用详情（弹窗页）
      */
     public function billDetail()
     {
         $uid = $this->auth->id;
         $id  = $this->request->param('id/d', 0);
         $row = GetapiLog::where('id', $id)->where('uid', $uid)->find();
+
+        // 列表页「调用结果」点击弹层：按需返回入参/响应原文，避免列表接口全量携带长文本。
+        // 与后台调用日志 detail 同口径（只读、按 uid 隔离，越权查他人流水拿不到数据）。
+        $wantJson = $this->request->param('format', '') === 'json';
         if (!$row) {
+            if ($wantJson) {
+                return json(['code' => 0, 'msg' => '记录不存在']);
+            }
             return $this->error('记录不存在');
+        }
+        if ($wantJson) {
+            return json([
+                'code' => 1,
+                'msg'  => 'ok',
+                'data' => [
+                    'id'            => (int) $row['id'],
+                    'code'          => (int) $row['code'],
+                    'response_desc' => isset($row['response_desc']) ? (string) $row['response_desc'] : '',
+                    'params'        => isset($row['params']) ? (string) $row['params'] : '',
+                    'response_data' => isset($row['response_data']) ? (string) $row['response_data'] : '',
+                    'request_id'    => isset($row['request_id']) ? (string) $row['request_id'] : '',
+                    'create_time'   => (int) $row['create_time'],
+                ],
+            ]);
         }
 
         $product = GetapiProduct::where('id', $row['product_id'])->find();
 
         // 后付费扣费明细：把「这笔钱怎么算出来的」逐档摊开给用户看。
-        // billing_items 是上游  cost_engine.make_item 产出的同一结构
+        // billing_items 是 上游 cost_engine.make_item 产出的同一结构
         // （label/usage/unit_name/unit_price/amount），前台与账单通知用词因此不会分叉。
         // 只按 uid+tracking_id 双条件取，避免越权读到别人的账单。
         $postpaid     = null;
@@ -346,7 +366,7 @@ class Console extends MemberBase
             }
         }
 
-        $seo = ['title' => '账单详情 - 开发者中心', 'keyword' => '', 'description' => ''];
+        $seo = ['title' => '调用详情 - 开发者中心', 'keyword' => '', 'description' => ''];
         include_once ROOT_PATH . "application/inc.php";
         $this->assign([
             '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
@@ -395,7 +415,7 @@ class Console extends MemberBase
         $list  = Db::name('getapi_postpaid_bill')->where($where)->order('id desc')
             ->page($page, $limit)->select();
 
-        // 接口名回填：账单表只存 jk_mark，名称去产品表取（与账单明细页同口径）
+        // 接口名回填：账单表只存 jk_mark，名称去产品表取（与调用记录页同口径）
         $marks = [];
         foreach ($list as $row) { $marks[] = $row['jk_mark']; }
         $nameMap = [];

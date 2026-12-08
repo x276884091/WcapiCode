@@ -1,63 +1,26 @@
 {include file="../../overall/header_common" /}
 {/* 收支明细弹层（iframe 型，theme-dialog-body-frame 的 padding 为 0）：
-   内页自己用 .card-body 提供 16px 20px 内边距，因此不再套 .card/.card-header，
-   否则弹层边框里会再画一层卡片边框（框里套框）。
-   只读字段统一 .theme-form-row + .field-control：不写内联 width（80% 会让同一列
-   在不同弹层宽度下左右不齐），不用 <form>（这里没有提交动作），
-   状态/类型用 .form-control-plaintext 或 .badge 呈现，不再用只有 title 的单选框——
-   Tabler 不渲染 title，页面上只会剩一排没有文字的空圆圈。 */}
+   改用「键值详情表」体裁 —— table.table.table-vcenter.theme-detail-table，
+   字段名进 th（120px、浅灰底），值进 td，没有列头 / 分页 / 行操作，
+   因此不套 .card.table-card 卡片壳；内边距由首层 .card-body 提供（16px 20px），
+   不套无提交动作的 <form>，长单号靠 .table-responsive 横向兜底。
+   原首行标题写「订单号」但取的是 $dt['trade_sn']，实为流水号，这里按真实含义更正；
+   orderid_id 与本表流水号同值（PB/PR 等记录），且充值流水常为空，故不再重复展示。 */}
 <div class="card-body">
-	<div class="theme-form-row">
-		<label class="form-label">订单号</label>
-		<div class="field-control">
-			<input type="text" class="form-control" value="{$dt['trade_sn']}" readonly>
-		</div>
-	</div>
-	<div class="theme-form-row">
-		<label class="form-label">货币</label>
-		<div class="field-control">
-			<div class="form-control-plaintext">{if $dt['type'] == '1'}保证金{elseif $dt['type'] == '2'}点数{else}佣金{/if}</div>
-		</div>
-	</div>
-	<div class="theme-form-row">
-		<label class="form-label">金额</label>
-		<div class="field-control">
-			{if $dt['type'] == '1'}
-			<input type="text" class="form-control" value="{$dt['money']}" readonly>
-			{else}
-			<input type="text" class="form-control" value="<?php echo number_format($dt['money'], 4, '.', '');?> 元" readonly>
-			{/if}
-		</div>
-	</div>
-	<div class="theme-form-row">
-		<label class="form-label">创建时间</label>
-		<div class="field-control">
-			<input type="text" class="form-control" value="{:date('Y-m-d H:i:s', $dt['addtime'])}" readonly>
-		</div>
-	</div>
-	<div class="theme-form-row">
-		<label class="form-label">状态</label>
-		<div class="field-control">
-			{if $dt['status'] == 'succ'}
-			<span class="badge bg-success-lt">已完成</span>
-			{else}
-			<span class="badge bg-secondary-lt">未完成</span>
-			{/if}
-		</div>
-	</div>
-	{if $dt['status'] == 'succ'}
-	<div class="theme-form-row">
-		<label class="form-label">支付时间</label>
-		<div class="field-control">
-			<input type="text" class="form-control" value="{:date('Y-m-d H:i:s', $dt['paytime'])}" readonly>
-		</div>
-	</div>
-	{/if}
-	<div class="theme-form-row">
-		<label class="form-label">说明</label>
-		<div class="field-control">
-			<textarea class="form-control" rows="3" readonly>{$dt['usernote']}</textarea>
-		</div>
+	<div class="table-responsive">
+		<table class="table table-vcenter theme-detail-table">
+			<tbody>
+				<tr><th>流水号</th><td>{$dt['trade_sn']}</td></tr>
+				<tr><th>货币</th><td>{if $dt['type'] == '1'}保证金{elseif $dt['type'] == '2'}点数{else}佣金{/if}</td></tr>
+				<tr><th>金额</th><td>{:number_format($dt['money'], 4, '.', '')} 元</td></tr>
+				<tr><th>创建时间</th><td>{:date('Y-m-d H:i:s', $dt['addtime'])}</td></tr>
+				<tr><th>状态</th><td>{if $dt['status'] == 'succ'}<span class="badge bg-success-lt">已完成</span>{else}<span class="badge bg-secondary-lt">未完成</span>{/if}</td></tr>
+				{if $dt['status'] == 'succ'}
+				<tr><th>支付时间</th><td>{:date('Y-m-d H:i:s', $dt['paytime'])}</td></tr>
+				{/if}
+				<tr><th>说明</th><td>{if $dt['usernote']}{$dt['usernote']|nl2br}{else}-{/if}</td></tr>
+			</tbody>
+		</table>
 	</div>
 </div>
 

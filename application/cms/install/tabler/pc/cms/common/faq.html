@@ -4,8 +4,8 @@
 	<h2 id="cat-faq-title">常见问题</h2>
 	{volist name="faq_list" id="faq"}
 	<div class="cat-faq-item">
-		<h3 class="cat-faq-q">问：{$faq.q|htmlspecialchars}</h3>
-		<div class="cat-faq-a">答：{$faq.a|htmlspecialchars}</div>
+		<h3 class="cat-faq-q">问：{$faq.q|htmlspecialchars|raw}</h3>
+		<div class="cat-faq-a">答：{$faq.a|htmlspecialchars|raw}</div>
 	</div>
 	{/volist}
 </section>

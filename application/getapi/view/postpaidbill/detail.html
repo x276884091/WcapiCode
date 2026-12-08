@@ -30,8 +30,8 @@
                 <tr><td style="color:#666;">扣费流水号</td><td style="font-family:monospace;">{$data.spend_order_no|default='-'}</td></tr>
                 <tr><td style="color:#666;">协议版本</td><td>v{$data.protocol_version|default='1'}</td></tr>
                 <tr><td style="color:#666;">报文哈希</td><td style="font-family:monospace;word-break:break-all;">{$data.payload_hash|default='-'}</td></tr>
-                <tr><td style="color:#666;">扣费明细</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:560px;background:#f8f8f8;padding:10px;border-radius:6px;">{$data.billing_items_pretty|htmlspecialchars}</pre></td></tr>
-                <tr><td style="color:#666;">计量原文</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:560px;background:#f8f8f8;padding:10px;border-radius:6px;">{$data.usage_json_pretty|htmlspecialchars}</pre></td></tr>
+                <tr><td style="color:#666;">扣费明细</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:560px;background:#f8f8f8;padding:10px;border-radius:6px;">{$data.billing_items_pretty|htmlspecialchars|raw}</pre></td></tr>
+                <tr><td style="color:#666;">计量原文</td><td><pre style="white-space:pre-wrap;word-break:break-all;max-width:560px;background:#f8f8f8;padding:10px;border-radius:6px;">{$data.usage_json_pretty|htmlspecialchars|raw}</pre></td></tr>
                 <tr><td style="color:#666;">出账时间</td><td>{$data.created_at|default='-'}</td></tr>
                 <tr><td style="color:#666;">结算时间</td><td>{$data.settled_at|default='-'}</td></tr>
             </tbody>

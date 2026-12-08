@@ -34,7 +34,9 @@ class AddmoneyHandler implements PayHandler
         try {
             $payAccount = [
                 'trade_sn'   => $outTradeNo,
-                'orderid_id' => $order['orderid_id'] ?? '',
+                // 订单号取本笔 PT 单号：yzn_xt_order 没有 orderid_id 列，原来读 $order['orderid_id'] ?? ''
+                // 恒为空串，导致收入记录里的订单号为空、按订单号筛选查不到充值流水。
+                'orderid_id' => $outTradeNo,
                 'uid'        => $uid,
                 'username'   => $order['username'],
                 'money'      => $czQuantity,

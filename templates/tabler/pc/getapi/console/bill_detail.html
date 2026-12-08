@@ -21,10 +21,6 @@
 		<td>{if $log.upstream_dosage}{$log.upstream_dosage}{elseif $log.usage}{$log.usage}{else}-{/if}</td>
 	</tr>
 	<tr>
-		<th>扣次</th>
-		<td>{if $log.count_cost > 0}{$log.count_cost}{else}-{/if}</td>
-	</tr>
-	<tr>
 		<th>扣费</th>
 		<td>{if $log.point_cost > 0}<?php echo number_format($log['point_cost'], 4, '.', ''); ?> 元{else}免费{/if}</td>
 	</tr>
@@ -60,12 +56,12 @@
 	</tr>
 	{/if}
 	<tr>
-		<th>返回码</th>
+		<th>调用结果</th>
 		<td>{if $log.code==0}<span class="badge bg-green-lt">成功</span>{else}<span class="badge bg-red-lt">{$log.code}</span>{/if}</td>
 	</tr>
 	<tr>
 		<th>返回描述</th>
-		<td>{$log.response_desc|default='-'|htmlspecialchars}</td>
+		<td>{$log.response_desc|default='-'|htmlspecialchars|raw}</td>
 	</tr>
 	<tr>
 		<th>调用IP</th>
@@ -89,7 +85,7 @@
 	</tr>
 	<tr>
 		<th>请求参数</th>
-		<td><pre class="theme-detail-pre">{$log.params|default='-'|htmlspecialchars}</pre></td>
+		<td><pre class="theme-detail-pre">{$log.params|default='-'|htmlspecialchars|raw}</pre></td>
 	</tr>
 	</tbody>
 </table>

@@ -4,17 +4,19 @@ namespace app\common\behavior;
 use think\facade\Request;
 
 /**
- * 智能域名路由行为（双域名模式，可选）
+ * 智能域名路由行为（双域名模式）
  *
- * 主域名（web_site_xtym）：页面访问（SEO、文档、会员中心等）
- * API域名（web_site_apiym）：API 接口调用（/api/*、/mcp、/tool/*）
+ * 主域名（web_site_xtym）：www.phpwc.com — 页面访问（SEO、文档、会员中心等）
+ * API域名（web_site_apiym）：你的API域名 — API 接口调用（/api/*、/mcp）
  *
  * 规则：
- * 1. 域名未配置（为空）→ 不做任何跳转，站点按当前访问域名正常运行
- * 2. API 端点请求（/api/*、/mcp、/tool/*）→ 应在 API 域名，否则 301 到 API 域名
- * 3. 非 API 请求 → 应在主域名，否则 301 到主域名
+ * 1. API 端点请求（/api/*、/mcp、/tool/*、/authtool/*）→ 必须在 API 域名，否则 301 到 API 域名
+ * 2. 非 API 请求 → 必须在主域名，否则 301 到主域名
  * 不会死循环：跳到目标域名后命中对应分支的 return 条件即停止
- * /tool/* 为免鉴权公共 GET 元查询（与上游上游  同构），属 API 侧端点
+ * /tool/* 为免鉴权公共 GET 元查询（2026-11-19 新增，与 上游 同构），属 API 侧端点
+ * /authtool/* 为需鉴权的非接口类 GET（同批新增，携带主/副key，不扣点不转发）。
+ * 漏登记会让 api.example.com 上的 /authtool/* 被 301 到主域名、永远到不了控制器
+ * （2026-12-08 实测发现并修复）。
  */
 class DomainRoute
 {
@@ -25,7 +27,7 @@ class DomainRoute
         $mainYm  = strtolower((string) config('web_site_xtym'));
         $apiYm   = strtolower((string) config('web_site_apiym'));
 
-        // 主域名未配置则不处理（安装后默认留空，由管理员在后台按需配置）
+        // 配置缺失则不处理
         if (empty($mainYm)) {
             return;
         }
@@ -46,26 +48,29 @@ class DomainRoute
     }
 
     /**
-     * 检测是否为 API 端点请求（/api/*、/mcp 或 /tool/*）
+     * 检测是否为 API 端点请求（/api/*、/mcp、/tool/* 或 /authtool/*）
      */
     protected static function isApiEndpoint($request)
     {
         // 1. ThinkPHP 解析后的 pathinfo
         $pathInfo = strtolower((string) $request->pathinfo());
-        if (strpos($pathInfo, 'api/') === 0 || $pathInfo === 'mcp' || strpos($pathInfo, 'tool/') === 0) {
+        if (strpos($pathInfo, 'api/') === 0 || $pathInfo === 'mcp'
+            || strpos($pathInfo, 'tool/') === 0 || strpos($pathInfo, 'authtool/') === 0) {
             return true;
         }
 
         // 2. 原始请求 URI（覆盖未 rewrite 场景）
         $requestUri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
         $uriPath    = strtolower(explode('?', $requestUri)[0]);
-        if (strpos($uriPath, '/api/') === 0 || $uriPath === '/mcp' || strpos($uriPath, '/tool/') === 0) {
+        if (strpos($uriPath, '/api/') === 0 || $uriPath === '/mcp'
+            || strpos($uriPath, '/tool/') === 0 || strpos($uriPath, '/authtool/') === 0) {
             return true;
         }
 
         // 3. s 参数（Nginx rewrite 后 s=/api/... 场景）
         $sParam = strtolower((string) $request->param('s', ''));
-        if (strpos($sParam, '/api/') === 0 || $sParam === '/mcp' || strpos($sParam, '/tool/') === 0) {
+        if (strpos($sParam, '/api/') === 0 || $sParam === '/mcp'
+            || strpos($sParam, '/tool/') === 0 || strpos($sParam, '/authtool/') === 0) {
             return true;
         }
 

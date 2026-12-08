@@ -49,7 +49,7 @@
     <div class="field-control fieldlist" data-name="{$vo.fieldArr}[{$vo.name}]" data-id="{$vo.name}">
         <div class="fieldlist-items"></div>
         <button type="button" class="btn btn-primary btn-sm fieldlist-append">追加</button>
-        <textarea id="field-{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]" class="form-control d-none">{$vo.value|htmlspecialchars}</textarea>
+        <textarea id="field-{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]" class="form-control d-none">{$vo.value|htmlspecialchars|raw}</textarea>
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
 </div>
@@ -100,7 +100,7 @@
 <div class="theme-form-row">
     <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"}<span class="form-label-required" aria-hidden="true">*</span>{/if}</label>
     <div class="field-control">
-        <div class="form-selects" data-name="{$vo.fieldArr}[{$vo.name}]" data-id="{$vo.name}" data-value="{$vo.value}" data-list="{$vo.options|json_encode|htmlspecialchars}"></div>
+        <div class="form-selects" data-name="{$vo.fieldArr}[{$vo.name}]" data-id="{$vo.name}" data-value="{$vo.value}" data-list="{$vo.options|json_encode|htmlspecialchars|raw}"></div>
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
 </div>
@@ -148,7 +148,7 @@
 <div class="theme-form-row">
     <label class="form-label" for="field-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"}<span class="form-label-required" aria-hidden="true">*</span>{/if}</label>
     <div class="field-control">
-        <textarea id="field-{$vo.name}" placeholder="请输入{$vo.title}" class="form-control" name="{$vo.fieldArr}[{$vo.name}]">{$vo.value|htmlspecialchars}</textarea>
+        <textarea id="field-{$vo.name}" placeholder="请输入{$vo.title}" class="form-control" name="{$vo.fieldArr}[{$vo.name}]">{$vo.value|htmlspecialchars|raw}</textarea>
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
 </div>
@@ -181,7 +181,7 @@
 <div class="theme-form-row cms-editor-field">
     <label class="form-label" for="{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"}<span class="form-label-required" aria-hidden="true">*</span>{/if}</label>
     <div class="field-control">
-        <textarea id="{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]" class="form-control d-none js-ueditor" data-label="{$vo.title}">{$vo.value|htmlspecialchars}</textarea>
+        <textarea id="{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]" class="form-control d-none js-ueditor" data-label="{$vo.title}">{$vo.value|htmlspecialchars|raw}</textarea>
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
 </div>

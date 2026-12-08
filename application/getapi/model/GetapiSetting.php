@@ -19,14 +19,25 @@ class GetapiSetting extends Model
     protected $autoWriteTimestamp = true;
 
     /**
+     * 请求内 memo：一次调用里 Proxy 要读地址/密钥/超时/重试 4 项设置，
+     * 不 memo 就是 4 次 Redis GET。仅进程内有效，不跨请求，保存时同步清空。
+     * @var array|null
+     */
+    protected static $allMemo = null;
+
+    /**
      * 读取所有设置（带 Redis db2 缓存）
      * @return array
      */
     public static function getAll()
     {
+        if (self::$allMemo !== null) {
+            return self::$allMemo;
+        }
         $cacheKey = 'getapi_setting_all';
         $cache    = cache($cacheKey);
         if ($cache !== false && $cache !== null) {
+            self::$allMemo = $cache;
             return $cache;
         }
         $list = self::column('value,type', 'name');
@@ -37,6 +48,7 @@ class GetapiSetting extends Model
                 : $row['value'];
         }
         cache($cacheKey, $data, 3600);
+        self::$allMemo = $data;
         return $data;
     }
 
@@ -99,6 +111,8 @@ class GetapiSetting extends Model
             $row->save(['value' => $value]);
         }
         cache('getapi_setting_all', null);
+        // 同步清空请求内 memo，避免同一请求保存后仍读到旧值
+        self::$allMemo = null;
         return true;
     }
 

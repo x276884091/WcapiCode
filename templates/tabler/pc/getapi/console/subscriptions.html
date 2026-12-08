@@ -60,14 +60,6 @@
 {literal}{{/if}}{/literal}
 </script>
 
-<script type="text/html" id="remaining_count">
-{literal}{{if d.remaining_count == 0}}{/literal}
-	<span class="theme-money">0</span>
-{literal}{{else}}{/literal}
-	<span class="theme-ok">{{ d.remaining_count }}</span>
-{literal}{{/if}}{/literal}
-</script>
-
 <!-- 表格内容充填 -->
 <script>
 
@@ -86,7 +78,6 @@ var table = Theme.table;
         cols: [[
 			{ field: 'product_name', title: '接口名称', width: 230, templet: '#product_name'},
 			{ field: 'call_url', title: '调用地址', templet: '#call_url'},
-			{ field: 'remaining_count', width: 110, title: '剩余次数', templet: '#remaining_count'},
 			{ field: 'call_count', width: 100, title: '累计调用'},
 			{ field: 'expire_time', width: 110, title: '到期时间', templet: '#expire_time'},
             { field: 'audit_status', width: 80, title: '状态', templet: '#audit_status'},

@@ -2,7 +2,7 @@
     <label class="form-label" for="{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"}<span class="form-label-required" aria-hidden="true">*</span>{/if}</label>
     <div class="field-control">
         <div class="js-editormd" id="{$vo.name}">
-            <textarea name="{if !empty($vo.fieldArr)}{$vo.fieldArr}[{$vo.name}]{else}{$vo.name}{/if}">{$vo.value|htmlspecialchars}</textarea>
+            <textarea name="{if !empty($vo.fieldArr)}{$vo.fieldArr}[{$vo.name}]{else}{$vo.name}{/if}">{$vo.value|htmlspecialchars|raw}</textarea>
         </div>
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}

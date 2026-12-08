@@ -117,6 +117,12 @@ function fun($fun)
  */
 function module_install_cache()
 {
+    // 请求内 memo：会员中心头部模板会连续调用 isModuleInstall() 三次（getapi/pay/message），
+    // 不 memo 就是 3 次 Redis GET。仅进程内有效、不跨请求；后台模块安装后由新请求重读。
+    static $appCache = null;
+    if ($appCache !== null) {
+        return $appCache;
+    }
     $appCache = cache('Module');
     if (empty($appCache)) {
         try {
@@ -125,7 +131,8 @@ function module_install_cache()
             $appCache = [];
         }
     }
-    return is_array($appCache) ? $appCache : [];
+    $appCache = is_array($appCache) ? $appCache : [];
+    return $appCache;
 }
 
 /**
@@ -424,7 +431,7 @@ function check_cors_request()
 }
 
 // ==================== IP 白名单匹配（精确 IP + CIDR，双栈） ====================
-// 与上游  app/utils/ip_match.py 逐条对齐，两侧共用同一份判据
+// 与 上游 app/utils/ip_match.py 逐条对齐，两侧共用同一份判据
 // 上游/tests/fixtures/ip_match_cases.json（39 条），改一侧必须同步另一侧。
 //
 // 匹配规则：
@@ -566,7 +573,7 @@ function ip_in_list($ip, $whitelist)
 
 /**
  * 返回白名单里非法的段（供用户中心/Admin 保存前校验与回显提示）
- * 对应上游  app/utils/ip_match.py::invalid_lines()
+ * 对应 上游 app/utils/ip_match.py::invalid_lines()
  * @param string|array $whitelist
  * @return array
  */

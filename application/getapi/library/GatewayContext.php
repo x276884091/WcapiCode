@@ -62,8 +62,6 @@ class GatewayContext
     public $prepayPoint = '0.0000';
     /** @var string 本次预扣 PP 流水单号（落 intent.prepay_order_no，对账资金落点凭据） */
     public $prepayOrderNo = '';
-    /** @var int 是否消耗次数(免费/剩余次数) 1/0 */
-    public $countCost = 0;
     /** @var string|int 用量(per_call=1, per_input_chars=字符数, per_upstream_cost=回调后填) */
     public $logUsage = '';
     /** @var string 上游唯一编号 */

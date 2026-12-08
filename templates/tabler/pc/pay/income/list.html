@@ -85,11 +85,9 @@ var util = Theme.util;
         cols: [[
 			//{ type: 'checkbox'}, // 全选操作
 			{ field: 'trade_sn', title: '流水号', width: 300},
-			{ field: 'orderid_id', title: '订单号',
-				templet: function(data){
-					return '<span class="theme-link">' + data.orderid_id + '</span>';
-				}
-			},
+			// 订单号（orderid_id）列已去掉：PB/PR/PC 等流水里它与「流水号」同值，
+			// 点数充值的 PT 流水又恒为空，单独成列只会多出一列空值；
+			// 上方筛选仍按 orderid_id 精确查单，查单能力不受影响。
 			{ field: 'type', width: 90, title: '货币', templet: '#type'},
 			{ field: 'money', title: '金额(元)' , width: 150,
 				templet:function(data){

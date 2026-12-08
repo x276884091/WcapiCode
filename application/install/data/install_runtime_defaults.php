@@ -329,12 +329,12 @@ return array (
       'id' => '46',
       'name' => 'wcpython_timeout',
       'title' => 'Python后端超时(秒)',
-      'value' => '185',
+      'value' => '60',
       'type' => 'number',
       'group' => 'wcpython',
       'listorder' => '0',
       'create_time' => '1790584596',
-      'update_time' => '1793862193',
+      'update_time' => '1796726026',
     ),
     12 => 
     array (

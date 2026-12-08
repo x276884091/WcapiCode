@@ -89,7 +89,6 @@ class AppProduct extends Adminbase
                     'account'         => $account,
                     'product_name'    => $product ? $product['name'] : '未知接口',
                     'jk_mark'     => $product ? $product['jk_mark'] : '-',
-                    'remaining_count' => $row['remaining_count'],
                     'call_count'      => isset($callCountMap[$ccKey]) ? (int) $callCountMap[$ccKey] : 0,
                     'audit_status'    => $row['audit_status'],
                     'audit_status_text' => $row['audit_status_text'],
@@ -135,7 +134,6 @@ class AppProduct extends Adminbase
                 }
 
                 $params['audit_status']    = isset($params['audit_status']) ? (int) $params['audit_status'] : 1;
-                $params['remaining_count'] = isset($params['remaining_count']) ? max(0, (int) $params['remaining_count']) : 0;
                 $params['remark']          = isset($params['remark']) ? trim($params['remark']) : '';
 
                 try {
@@ -175,8 +173,6 @@ class AppProduct extends Adminbase
             $params = $this->request->post("row/a");
             if ($params) {
                 $params['audit_status']    = isset($params['audit_status']) ? (int) $params['audit_status'] : $row['audit_status'];
-                // remaining_count 不在编辑表单中提交，保持原值不变
-                unset($params['remaining_count']);
                 $params['remark']          = isset($params['remark']) ? trim($params['remark']) : '';
 
                 try {
@@ -208,46 +204,6 @@ class AppProduct extends Adminbase
         $this->assign('call_count', $callCount);
         $this->view->assign("data", $row);
         return $this->fetch();
-    }
-
-    /**
-     * 充值/扣除剩余次数（AJAX 弹窗提交）
-     */
-    public function adjustRemaining()
-    {
-        if (!$this->request->isPost()) {
-            $this->error('请求方式错误');
-        }
-
-        $id       = $this->request->post('id/d', 0);
-        $action   = $this->request->post('action', '');
-        $quantity = $this->request->post('quantity/d', 0);
-
-        if ($id <= 0 || !in_array($action, ['charge', 'deduct']) || $quantity <= 0) {
-            $this->error('参数错误');
-        }
-
-        $row = AppProductModel::get($id);
-        if (!$row) {
-            $this->error('记录不存在');
-        }
-
-        $current = (int) $row['remaining_count'];
-        if ($current < 0) {
-            $current = 0;
-        }
-        if ($action === 'charge') {
-            $newCount = $current + $quantity;
-        } else {
-            $newCount = $current - $quantity;
-            if ($newCount < 0) {
-                $this->error('扣除后不能为负数，当前剩余 ' . $current . ' 次');
-            }
-        }
-
-        $row->save(['remaining_count' => $newCount]);
-        Cache::rm('gw:ap:' . $row['uid'] . ':' . $row['product_id']);
-        $this->success('操作成功，剩余次数：' . $newCount);
     }
 
     /**

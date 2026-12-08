@@ -15,7 +15,6 @@
 namespace app\getapi\service;
 
 use app\getapi\library\PostpaidMoney;
-use app\getapi\model\GetapiAppProduct;
 use think\Db;
 use think\facade\Log;
 
@@ -23,13 +22,12 @@ class BillingService
 {
     /**
      * 预估费用（调用前余额门槛校验，不实际扣费）
-     * @param array      $product    产品记录（price_mode/price）
-     * @param array|null $appProduct 用户接口申请记录（remaining_count）
-     * @param array      $bizParams  业务参数（已去除鉴权字段）
+     * @param array $product   产品记录（price_mode/price）
+     * @param array $bizParams 业务参数（已去除鉴权字段）
      * @return array ['cost' => float 预估费用(元), 'est_tokens' => int|null 预估字符数(per_input_chars),
      *               'require_balance' => bool 是否需校验余额>0（用量计费模式为 true）]
      */
-    public static function estimate($product, $appProduct, $bizParams)
+    public static function estimate($product, $bizParams)
     {
         $mode = isset($product['price_mode']) ? $product['price_mode'] : 'per_call';
 
@@ -38,29 +36,23 @@ class BillingService
             return ['cost' => 0, 'est_tokens' => null, 'require_balance' => true];
         }
 
-        // per_call：次数包剩余时预估为 0
-        if ($appProduct) {
-            if ((int) $appProduct['remaining_count'] > 0) {
-                return ['cost' => 0, 'est_tokens' => null, 'require_balance' => false];
-            }
-        }
+        // per_call：固定单价
         return ['cost' => (float) $product['price'], 'est_tokens' => null, 'require_balance' => false];
     }
 
     /**
      * 成功结算（code=0 后调用；失败调用方不调用本方法，零扣费）
-     * 结算优先级（仅 per_call）：剩余次数 → 余额原子扣
-     * per_input_chars：直接余额原子扣；余额不足则透支为负（欠费体现为 member.point 负余额，可追缴）
+     * per_call：按次固定单价；per_input_chars：按输入字符
+     * 全部模式均走 member.point 原子扣；余额不足则透支为负（欠费体现为 member.point 负余额，可追缴）
      * 注意：per_upstream_cost 不走本方法，由 GatewayService 跳过，等 acceptnotice/cost 回调
      * @param int        $uid        用户ID
      * @param array      $product    产品记录
-     * @param array|null $appProduct 用户接口申请记录（由调用方传入，避免重复查询）
      * @param array      $bizParams  业务参数（已去除鉴权字段）
      * @param mixed      $data       插件响应 data
-     * @return array ['point_cost' => float, 'remaining_used' => bool,
+     * @return array ['point_cost' => float,
      *               'usage' => string|int 用量(per_call=1, per_input_chars=实际字符数), 'usage_source' => reported/estimated/'']
      */
-    public static function settle($uid, $product, $appProduct, $bizParams, $data)
+    public static function settle($uid, $product, $bizParams, $data)
     {
         $mode = isset($product['price_mode']) ? $product['price_mode'] : 'per_call';
         $cost = 0.0;
@@ -77,22 +69,10 @@ class BillingService
             $cost = (float) $product['price'];
         }
 
-        // 次数包（仅 per_call 支持次数包）
-        if ($mode === 'per_call' && $appProduct) {
-            if ((int) $appProduct['remaining_count'] > 0) {
-                $affected = GetapiAppProduct::where('id', $appProduct['id'])
-                    ->where('remaining_count', '>', 0)
-                    ->setDec('remaining_count', 1);
-                if ($affected) {
-                    return ['point_cost' => 0, 'remaining_used' => true, 'usage' => 1, 'usage_source' => '', 'order_no' => ''];
-                }
-            }
-        }
-
         // 余额原子扣：单条 UPDATE 天然原子；余额不足则透支为负（欠费体现为 member.point 负余额，
         // 与 Acceptnotice 后付费口径一致）。旧 GREATEST(...,0) 把欠费 floor 到 0 → 平台吃账、欠费无凭据，故移除
         if ($cost <= 0) {
-            return ['point_cost' => 0, 'remaining_used' => false, 'usage' => $usage, 'usage_source' => $usageSource, 'order_no' => ''];
+            return ['point_cost' => 0, 'usage' => $usage, 'usage_source' => $usageSource, 'order_no' => ''];
         }
 
         // 【扣点 + 消费流水同事务】
@@ -104,22 +84,17 @@ class BillingService
         $orderNo = self::makeOrderNo('GC');
         Db::startTrans();
         try {
-            // 行锁读取点数：与后付费结算同口径，避开「读→扣→再读」的并发窗口
-            $member = Db::name('member')->where('id', $uid)->lock(true)->find();
-            $before = $member ? (float) $member['point'] : 0.0;
-            $newPoint = round($before - $cost, 4);
-            Db::execute("UPDATE `{$prefix}member` SET point = point - ? WHERE id = ?", [$cost, $uid]);
-            $after = (float) Db::name('member')->where('id', $uid)->value('point');
-            $actual = round($before - $after, 4);
-            if ($actual < 0) {
-                $actual = 0;
-            }
-            if ($actual > $cost) {
-                $actual = round($cost, 4); // 并发窗口兜底：最多记名义费用
-            }
-            if ($newPoint < 0) {
+            // 扣减用相对 UPDATE（point = point - ?），并发下天然不丢更新（不需要读→写回）；
+            // 读一次当前值仅用于欠费告警，不再加 FOR UPDATE：旧写法行锁跨 UPDATE + 流水 INSERT
+            // 全程持有，平白拉长锁持有时间，而回读只是为了反推“实际扣了多少”。
+            $before = (float) Db::name('member')->where('id', $uid)->value('point');
+            $affected = Db::execute("UPDATE `{$prefix}member` SET point = point - ? WHERE id = ?", [$cost, $uid]);
+            // 影响 1 行即表示扣减已发生，实际费用就是名义费用（相对扣减不会多扣也不会少扣）；
+            // 0 行（用户不存在）时记 0，不写虚假金额。
+            $actual = $affected > 0 ? round($cost, 4) : 0.0;
+            if ($affected > 0 && round($before - $cost, 4) < 0) {
                 Log::warning('billing settle: [arrears] 点数不足已透支, uid=' . $uid
-                    . ', 应付=' . $cost . ', 扣后余额=' . $newPoint);
+                    . ', 应付=' . $cost . ', 扣后余额=' . round($before - $cost, 4));
             }
 
             self::writeSpendRecord($uid, $actual, $product, $orderNo);
@@ -130,10 +105,10 @@ class BillingService
             Log::error('billing settle transaction error, uid=' . $uid . ', jk_mark='
                 . (isset($product['jk_mark']) ? $product['jk_mark'] : '')
                 . ', cost=' . $cost . ', error=' . $e->getMessage());
-            return ['point_cost' => 0, 'remaining_used' => false, 'usage' => $usage, 'usage_source' => $usageSource, 'order_no' => ''];
+            return ['point_cost' => 0, 'usage' => $usage, 'usage_source' => $usageSource, 'order_no' => ''];
         }
 
-        return ['point_cost' => $actual, 'remaining_used' => false, 'usage' => $usage, 'usage_source' => $usageSource, 'order_no' => $orderNo];
+        return ['point_cost' => $actual, 'usage' => $usage, 'usage_source' => $usageSource, 'order_no' => $orderNo];
     }
 
     /**

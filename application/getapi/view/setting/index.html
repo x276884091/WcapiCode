@@ -63,8 +63,8 @@
 				<div class="layui-form-item">
 					<label class="layui-form-label">请求超时 (秒)</label>
 					<div class="layui-input-inline">
-						<input type="number" name="setting[wcpython_timeout]" autocomplete="off" value="{$setting.wcpython_timeout|default='30'}" class="layui-input" min="60">
-						<div class="layui-form-mid layui-word-aux">转发到网程聚合数据的 HTTP 请求超时时间（秒）</div>
+						<input type="number" name="setting[wcpython_timeout]" autocomplete="off" value="{$setting.wcpython_timeout|default='30'}" class="layui-input" min="10" max="60">
+						<div class="layui-form-mid layui-word-aux">转发到网程聚合数据的 HTTP 请求超时时间（秒），最大 60（再大会先被 PHP 进程强制中断，日志与计费不落）</div>
 					</div>
 				</div>
 				<div class="layui-form-item">

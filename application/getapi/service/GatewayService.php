@@ -37,8 +37,9 @@ class GatewayService
             $authUser = AuthService::verify();
             $uid = (int) $authUser['id'];
 
-            // 读取自动添加接口开关
-            $adjApiOpen = (int) Db::name('member_api')->where('uid', $uid)->value('adj_api_open');
+            // 自动添加接口开关直接取自鉴权行（resolveKey 的 JOIN 已带出 member_api.adj_api_open），
+            // 不再为这一个字段单查一次 member_api
+            $adjApiOpen = (int) ($authUser['adj_api_open'] ?? 0);
 
             // 提取业务参数（剔除凭证字段，防止混进上游入参）
             // pid/sign 已不是鉴权字段（静态签名通道下线），仍剔除以防调用方伪造
@@ -47,7 +48,9 @@ class GatewayService
                 unset($bizParams[$k]);
             }
 
-            return self::doHandle($uid, $jkMark, $bizParams, $params, $source, $requestId, $adjApiOpen);
+            // 鉴权行已带出 member.point，传给 process() 作余额预检的首次快照，省一次 SQL
+            return self::doHandle($uid, $jkMark, $bizParams, $params, $source, $requestId, $adjApiOpen,
+                isset($authUser['point']) ? $authUser['point'] : null);
         } catch (\Throwable $e) {
             // \Throwable 同时覆盖 \Error（如内存耗尽），\Exception 挡不住 PHP7 的 Error
             $code = $e->getCode() ?: 50000;
@@ -80,15 +83,18 @@ class GatewayService
         $requestId = ApiResponse::genRequestId();
         try {
             $uid = (int) $uid;
-            $member = Db::name('member')->where('id', $uid)->find();
-            if (!$member || $member['status'] != 1) {
+            // 状态与自动添加开关一次 JOIN 取回（原来分别查 member 与 member_api 两条）
+            $member = Db::name('member')->alias('m')
+                ->join('member_api ma', 'ma.uid = m.id', 'LEFT')
+                ->where('m.id', $uid)
+                ->field('m.id, m.status, m.point, ma.adj_api_open')
+                ->find();
+            if (!$member || (int) $member['status'] !== 1) {
                 throw new \Exception('用户不存在或已禁用', 40101);
             }
 
-            // 读取自动添加接口开关
-            $adjApiOpen = (int) Db::name('member_api')->where('uid', $uid)->value('adj_api_open');
-
-            return self::doHandle($uid, $jkMark, $bizParams, $bizParams, $source, $requestId, $adjApiOpen);
+            return self::doHandle($uid, $jkMark, $bizParams, $bizParams, $source, $requestId,
+                (int) $member['adj_api_open'], $member['point']);
         } catch (\Throwable $e) {
             $code = $e->getCode() ?: 50000;
             $desc = $e->getMessage();
@@ -112,16 +118,17 @@ class GatewayService
      * @param string $source     请求来源
      * @param string $requestId  请求唯一ID
      * @param int    $adjApiOpen 自动添加接口开关（1=开启）
+     * @param mixed  $point      校验前已读到的 member.point（null=未知，由 process 自行查询）
      * @return array {code, desc, data, request_id}
      */
-    protected static function doHandle($uid, $jkMark, $bizParams, $logParams, $source, $requestId, $adjApiOpen = 0)
+    protected static function doHandle($uid, $jkMark, $bizParams, $logParams, $source, $requestId, $adjApiOpen = 0, $point = null)
     {
         $ctx = new GatewayContext($uid, $jkMark, $bizParams, $logParams, $source, $requestId);
         $ctx->adjApiOpen = (int) $adjApiOpen;
 
         // 核心流程：鉴权已在上层完成，此处仅 校验 → 转发 → 结算
         try {
-            self::process($ctx);
+            self::process($ctx, $point);
         } catch (\Throwable $e) {
             $ctx->code = $e->getCode() ?: 50000;
             $ctx->desc = $e->getMessage();
@@ -142,9 +149,10 @@ class GatewayService
      * 核心业务流程：限流 → 查接口 → 查申请 → 预估校验 → 转发 → 结算
      * 结果写回 $ctx；异常向上抛出由 doHandle 统一捕获
      * @param GatewayContext $ctx
+     * @param mixed          $knownPoint 上游已读到的 member.point（null=未知）
      * @throws \Exception
      */
-    protected static function process(GatewayContext $ctx)
+    protected static function process(GatewayContext $ctx, $knownPoint = null)
     {
         // 1. 速率限制（已简化为 no-op，限流下放给上游）
         RateLimitService::check($ctx->uid, $ctx->jkMark);
@@ -156,17 +164,21 @@ class GatewayService
         }
         $ctx->product = $product;
 
-        // 3. 检查用户是否已申请该接口（Redis 缓存 5 分钟）
+        // 3. 检查用户是否已申请该接口（Redis 缓存 5 分钟，未申请状态只缓存 1 分钟）
         $_apk = 'gw:ap:' . $ctx->uid . ':' . $product['id'];
-        $appProduct = Cache::get($_apk);
-        if (!$appProduct) {
-            $appProduct = GetapiAppProduct::where('uid', $ctx->uid)
+        // 哨兵值区分「未缓存」与「已缓存为未申请(false)」：旧写法 if (!$appProduct) 会把 false
+        // 当成未命中，未申请的用户每次调用都打一次 DB，缓存等于摆设
+        $appCached = Cache::get($_apk, '__gw_miss__');
+        if ($appCached === '__gw_miss__') {
+            $rowAp = GetapiAppProduct::where('uid', $ctx->uid)
                 ->where('product_id', $product['id'])
                 ->where('audit_status', 1)
                 ->find();
-            $appProduct = $appProduct ? $appProduct->toArray() : null;
-            Cache::set($_apk, $appProduct ?: false, 300);
+            $appCached = $rowAp ? $rowAp->toArray() : false;
+            // 已申请保持 300 秒；「未申请(false)」只留 60 秒，申请/审核通过后最迟 1 分钟生效
+            Cache::set($_apk, $appCached, $appCached ? 300 : 60);
         }
+        $appProduct = $appCached ?: null;
         if (!$appProduct) {
             // 自动添加接口：用户开启 adj_api_open 时，未申请的接口自动添加
             if ($ctx->adjApiOpen) {
@@ -198,9 +210,12 @@ class GatewayService
         $ctx->appProduct = $appProduct;
 
         // 4. 预估费用校验（校验与扣费均基于 member.point 点数，非 amount 余额）
-        $estimate = BillingService::estimate($product, $appProduct, $ctx->bizParams);
+        $estimate = BillingService::estimate($product, $ctx->bizParams);
         if ($estimate['cost'] > 0) {
-            $point = (float) Db::name('member')->where('id', $ctx->uid)->value('point');
+            // 鉴权/受信调用已带到 point 时直接用快照，不再单查一次 member
+            $point = $knownPoint !== null
+                ? (float) $knownPoint
+                : (float) Db::name('member')->where('id', $ctx->uid)->value('point');
             if ($point < $estimate['cost']) {
                 throw new \Exception(sprintf('点数不足，本次调用预估费用 %.4f 元，请先充值', $estimate['cost']), 40201);
             }
@@ -209,7 +224,9 @@ class GatewayService
             // 在步骤 5 的 prepay 行锁内完成（先落 intent 再预扣，F2）；
             // per_input_chars 仍仅校验点数>0，实际按用量后扣。
             if ($ctx->priceMode() !== 'per_upstream_cost') {
-                $point = (float) Db::name('member')->where('id', $ctx->uid)->value('point');
+                $point = $knownPoint !== null
+                    ? (float) $knownPoint
+                    : (float) Db::name('member')->where('id', $ctx->uid)->value('point');
                 if ($point <= 0) {
                     throw new \Exception('点数余额不足，请先充值', 40201);
                 }
@@ -255,7 +272,7 @@ class GatewayService
             }
         }
 
-        // 6. 分发给插件（统一走 wcpython 通道转发到上游）
+        // 6. 分发给插件（统一走 wcpython 通道转发到 上游）
         $plugin = PluginService::create($product['jk_mark']);
         $ctx->plugin = $plugin;
         $plugin->setContext(['request_id' => $ctx->requestId]);
@@ -295,9 +312,8 @@ class GatewayService
         // per_upstream_cost 模式跳过即时结算：保留预扣，等账单到达后冲正（多退少补）
         if ($ctx->code === 0 && $ctx->priceMode() !== 'per_upstream_cost') {
             try {
-                $billingResult  = BillingService::settle($ctx->uid, $product, $appProduct, $ctx->bizParams, $ctx->data);
+                $billingResult  = BillingService::settle($ctx->uid, $product, $ctx->bizParams, $ctx->data);
                 $ctx->pointCost = $billingResult['point_cost'];
-                $ctx->countCost = $billingResult['remaining_used'] ? 1 : 0;
                 $ctx->logUsage  = $billingResult['usage'];
                 // 消费流水已在 settle() 的同一事务内写完，不再在 finalize 里另起事务外写入；
                 // 【旧行为】事务外独立写一条 pay_spend 且 insert 异常被 try/catch 吞掉，
@@ -331,7 +347,7 @@ class GatewayService
         // 【后付费互斥守卫】per_upstream_cost 的结算主体 uid 完全靠调用流水定位
         // （PostpaidSettleService::findCallLog）。一旦这类产品被同步了 log_disabled=1，
         // 流水不写 → 通知与 cron 两条路径都找不到扣费对象 → 上游真实成本永久收不回且不告警。
-        // log_disabled 由上游后台同步而来，与本站计费模式无任何互斥校验，故在此强制忽略。
+        // log_disabled 由 上游 后台同步而来，与本站计费模式无任何互斥校验，故在此强制忽略。
         $logDisabled = !empty($ctx->product['log_disabled']) && $ctx->priceMode() !== 'per_upstream_cost';
 
         // 8. 调用日志：同步写 DB（log_disabled=1 时跳过）
@@ -340,7 +356,7 @@ class GatewayService
         // 落库只能得到 product_id=0 的空记录（列表页接口名称与标识均显示「-」），
         // 既不进任何接口的调用统计，也只会干扰排查。
         if (!$logDisabled && $ctx->product) {
-            $pointStatus = ($ctx->priceMode() === 'per_upstream_cost') ? 0 : (($ctx->pointCost > 0 || $ctx->countCost > 0) ? 1 : 0);
+            $pointStatus = ($ctx->priceMode() === 'per_upstream_cost') ? 0 : ($ctx->pointCost > 0 ? 1 : 0);
             $latencyMs = $ctx->latencyMs();
             $callLogId = self::pushLogToQueue([
                 'app_id'        => 0,
@@ -351,7 +367,6 @@ class GatewayService
                 'params'        => self::maskParams($ctx->logParams),
                 'code'          => $ctx->code,
                 'point_cost'    => $ctx->pointCost,
-                'count_cost'    => $ctx->countCost,
                 'price_mode'    => $ctx->priceMode(),
                 'usage'         => $ctx->logUsage !== '' ? $ctx->logUsage : '',
                 'upstream_request_id' => $ctx->upstreamRequestId,
@@ -373,13 +388,13 @@ class GatewayService
         // （旧代码在此独立写 pay_spend 并 try/catch 吞异常，与扣点不在同一事务，已移除）
 
         // 10. 累加接口调用次数（Redis INCR 原子计数，由定时任务回写 DB）
+        // 复用框架缓存连接，不再为此另建一条 Redis 连接；未启用 Redis 时降级跳过
         if ($ctx->product) {
             try {
-                $r = self::getQueueRedis();
-                if ($r) {
-                    $r->incr('gw:call_count:' . $ctx->product['id']);
+                if (self::redisEnabled()) {
+                    Cache::inc('gw:call_count:' . $ctx->product['id']);
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 // 静默：计数器累加失败不影响业务
             }
         }
@@ -411,7 +426,9 @@ class GatewayService
         $ctx->prepayPoint = '0.0000';
     }
 
-    /** @var \Redis|null Redis 队列连接（db2，与 ThinkPHP Cache 共享） */
+    /** @var \Redis|null Redis 队列连接（db2，与 ThinkPHP Cache 共享）
+     *  2026-12-08：调用计数已改走 Cache::inc（复用框架连接），本连接目前无人调用，
+     *  保留给后续队列类扩展；若长期无使用方应连同 getQueueRedis() 一并删除。 */
     private static $_queueRedis = null;
 
     /**
@@ -494,7 +511,7 @@ class GatewayService
             'jk_mark' => $jkMark,
             'ip' => request()->ip(), 'params' => self::maskParams($params),
             'code' => $code, 'point_cost' => 0,
-            'count_cost' => 0, 'price_mode' => '',
+            'price_mode' => '',
             'usage' => '', 'upstream_request_id' => '', 'latency_ms' => 0,
             'request_id' => $requestId, 'response_desc' => $desc,
             'response_data' => null, 'source' => $source, 'create_time' => time(),

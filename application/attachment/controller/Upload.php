@@ -235,7 +235,9 @@ class Upload extends Base
      */
     protected function isUpload($module)
     {
-        $module_list = cache('Module');
+        // 走 module_install_cache()：它自带「读不到就从 yzn_module 重建」兜底，
+        // 不再裸读 cache('Module')（Config 行为已不再每请求预检该键）
+        $module_list = module_install_cache();
         if (isset($module_list[strtolower($module)]) || strtolower($module) == 'admin' || strtolower($module) == 'addons' || strtolower($module) == 'attachment') {
             $this->module = strtolower($module);
         } else {

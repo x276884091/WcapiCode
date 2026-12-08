@@ -9,7 +9,7 @@
 // +----------------------------------------------------------------------
 // | 鉴权服务（主key / 副key 两把平权凭证，API 与 MCP 共用同一入口）
 // |
-// | 凭证载体优先级（与上游  app/middleware/auth.py 逐条一致）：
+// | 凭证载体优先级（与 上游 app/middleware/auth.py 逐条一致）：
 // |   Authorization: Bearer <key>  >  query ?appkey=<key>
 // | **只有这两种**（命中即止）。值可填主key（member_api.appkey）或副key（member_api.dep_key）
 // | 任一把，权限等同，区别只在各自独立的调用开关与 IP 白名单。
@@ -74,10 +74,21 @@ class AuthService
         // 判定不通过直接抛异常，不再往下查 member
         self::checkKeyAccess($row, self::clientIp());
 
-        $member = Db::name('member')->where('id', $row['uid'])->find();
-        if (!$member) {
+        // member 行已由 resolveKey() 的 JOIN 一并取出（见其 field 白名单），不再单独查一次 member 表。
+        // 键名与原 member 行保持一致，Authtool 等调用方按 isset 取值，不受影响。
+        // ⚠ 下游新增读取的 member 字段，必须同步加进 resolveKey() 的 field，否则这里取不到。
+        if (!isset($row['member_id']) || $row['member_id'] === null) {
             throw new \Exception('用户不存在或已禁用', 40101);
         }
+        $member = [
+            'id'           => (int) $row['uid'],
+            'username'     => (string) $row['member_username'],
+            'nickname'     => (string) $row['member_nickname'],
+            'email'        => (string) $row['member_email'],
+            'point'        => $row['member_point'],
+            'status'       => (int) $row['member_status'],
+            'adj_api_open' => isset($row['adj_api_open']) ? (int) $row['adj_api_open'] : 0,
+        ];
 
         // appkey 字段语义 = 本次命中的那把 key 原值（可能是副key）。
         // 需要固定取主key 的场景（如账单通知验签）请用 main_appkey，不要依赖本字段。
@@ -125,12 +136,15 @@ class AuthService
     /**
      * 统一取 key 入口：非空/长度/空白校验 -> SQL（两列 OR）
      *
-     * 与上游  app/member/db/api_key.py::resolve_key() 同构。
+     * 与 上游 app/member/db/api_key.py::resolve_key() 同构。
      * 刻意不加缓存：本站本来就没有鉴权缓存，两列均已建索引，
      * 单次索引查询的代价远小于"用户关了 key 却还能用满 TTL"的风险。
      *
      * @param string $rawKey
-     * @return array|null member_api 行 + member_status + key_type(main|dep)；无效返回 null
+     * @return array|null member_api 行 + member_* 摘要 + key_type(main|dep)；无效返回 null
+     *
+     * 一次 JOIN 取回鉴权所需的 member 字段，替代原先 verifyByKey() 里再查一次 member 表：
+     * 鉴权路径因此从 2 条 SQL 降为 1 条。新增字段必须加进下方 field，否则 verifyByKey() 取不到。
      */
     public static function resolveKey($rawKey)
     {
@@ -150,7 +164,8 @@ class AuthService
             ->where(function ($query) use ($rawKey) {
                 $query->where('ma.appkey', $rawKey)->whereOr('ma.dep_key', $rawKey);
             })
-            ->field('ma.*, m.status AS member_status')
+            ->field('ma.*, m.id AS member_id, m.username AS member_username, m.nickname AS member_nickname,'
+                . ' m.email AS member_email, m.point AS member_point, m.status AS member_status')
             ->find();
 
         if (!$row) {
@@ -165,10 +180,10 @@ class AuthService
     /**
      * 按命中的 key_type 选对应配置做判定，API 与 MCP 共用同一份规则
      *
-     * 判定顺序与上游  check_key_access() 一致：
+     * 判定顺序与 上游 check_key_access() 一致：
      *   账号级（member.status -> api_enabled）-> key 级开关 -> key 级 IP 白名单
-     * 差异一处：本站的 member_api 无 risk_status 列（实测确认），故无风控判定；
-     * 该列只存在于上游，两侧账号级口径以各自实际列为准。
+     * 差异一处：本站 的 member_api 无 risk_status 列（实测确认），故无风控判定；
+     * 该列只存在于 上游，两侧账号级口径以各自实际列为准。
      *
      * @param array  $row      resolveKey() 的返回值
      * @param string $clientIp 客户端 IP
@@ -210,11 +225,11 @@ class AuthService
     }
 
     /**
-     * 客户端真实 IP —— 与上游口径逐字一致：
+     * 客户端真实 IP —— 与 上游口径逐字一致：
      *   X-Real-IP > X-Forwarded-For 最后一段 > REMOTE_ADDR
      *
      * 不用 request()->ip()：ThinkPHP 取 XFF 的**首段**，而首段是客户端可自行伪造的，
-     * 且与上游  的末段口径不一致 —— 同一份白名单会出现"走 API 放行、走 MCP 被拒"。
+     * 且与 上游 的末段口径不一致 —— 同一份白名单会出现"走 API 放行、走 MCP 被拒"。
      * 末段是最近一跳代理追加的，在本站 Nginx 前置的部署下才是可信值。
      *
      * @return string

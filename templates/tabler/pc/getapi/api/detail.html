@@ -103,7 +103,7 @@
                         {if !empty($tag_list)}
                         <div class="doc-intro-tags">
                             {volist name="tag_list" id="tag"}
-                            <a class="doc-pill" href="/search?type=api&keyword={$tag|urlencode}"><i class="ti ti-tag"></i> {$tag|htmlspecialchars}</a>
+                            <a class="doc-pill" href="/search?type=api&keyword={$tag|urlencode}"><i class="ti ti-tag"></i> {$tag|htmlspecialchars|raw}</a>
                             {/volist}
                         </div>
                         {/if}
@@ -117,8 +117,8 @@
                     <div class="doc-section-body">
                         {volist name="faq_list" id="faq"}
                         <div class="doc-faq-item">
-                            <div class="doc-faq-q">问：{$faq.q|htmlspecialchars}</div>
-                            <div class="doc-faq-a">答：{$faq.a|htmlspecialchars}</div>
+                            <div class="doc-faq-q">问：{$faq.q|htmlspecialchars|raw}</div>
+                            <div class="doc-faq-a">答：{$faq.a|htmlspecialchars|raw}</div>
                         </div>
                         {/volist}
                     </div>
@@ -136,13 +136,13 @@
             {php}$own = $depth > 0 ? $group . '.' . $field['name'] : $group; $childAnc = $depth == 0 ? $own : $ancestors . ',' . $own;{/php}
             <tr{if $depth >= 1} class="param-child{if $depth >= 2} param-grandchild{/if}" data-ancestors="{$ancestors}" style="display:none;"{/if}>
                 <td><code>{$field.name}</code>{if isset($field.children) && !empty($field.children)}<span class="param-toggle" onclick="toggleParamGroup(this,'{$own}')">+</span>{/if}</td>
-                <td>{if isset($field.title) && $field.title}<div class="doc-desc"><span class="doc-desc-text">{$field.title}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.title|htmlspecialchars}" data-label="中文名" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.title) && $field.title}<div class="doc-desc"><span class="doc-desc-text">{$field.title}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.title|htmlspecialchars|raw}" data-label="中文名" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
                 <td>{$field.type|default='string'}</td>
                 <td>{if isset($field.required) && $field.required && $field.required != 2}<span class="doc-required">必填</span>{elseif isset($field.required) && $field.required == 2/}<span class="doc-conditional">条件</span>{else/}选填{/if}</td>
-                <td>{if isset($field['default']) && $field['default'] !== ''}<div class="doc-desc"><code><span class="doc-desc-text">{$field.default}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.default|htmlspecialchars}" data-label="默认值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
-                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.enum) && $field.enum/}<div class="doc-desc"><span class="doc-desc-text">{$field.enum}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.enum|htmlspecialchars}" data-label="枚举取值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
-                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.example) && $field.example/}<div class="doc-desc"><code><span class="doc-desc-text">{$field.example}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.example|htmlspecialchars}" data-label="示例值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
-                <td>{if isset($field.desc) && $field.desc}<div class="doc-desc"><span class="doc-desc-text">{$field.desc}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.desc|htmlspecialchars}" data-label="补充说明" onclick="showDescDetail(this)">..详细</a></div>{else/}<div class="doc-desc"></div>{/if}</td>
+                <td>{if isset($field['default']) && $field['default'] !== ''}<div class="doc-desc"><code><span class="doc-desc-text">{$field.default}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.default|htmlspecialchars|raw}" data-label="默认值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.enum) && $field.enum/}<div class="doc-desc"><span class="doc-desc-text">{$field.enum}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.enum|htmlspecialchars|raw}" data-label="枚举取值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.example) && $field.example/}<div class="doc-desc"><code><span class="doc-desc-text">{$field.example}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.example|htmlspecialchars|raw}" data-label="示例值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.desc) && $field.desc}<div class="doc-desc"><span class="doc-desc-text">{$field.desc}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.desc|htmlspecialchars|raw}" data-label="补充说明" onclick="showDescDetail(this)">..详细</a></div>{else/}<div class="doc-desc"></div>{/if}</td>
             </tr>
             {if isset($field.children) && !empty($field.children)}
             {volist name="$field.children" id="child"}
@@ -154,11 +154,11 @@
             {php}$own = $depth > 0 ? $group . '.' . $field['name'] : $group; $childAnc = $depth == 0 ? $own : $ancestors . ',' . $own;{/php}
             <tr{if $depth >= 1} class="param-child{if $depth >= 2} param-grandchild{/if}" data-ancestors="{$ancestors}" style="display:none;"{/if}>
                 <td><code>{$field.name}</code>{if isset($field.children) && !empty($field.children)}<span class="param-toggle" onclick="toggleParamGroup(this,'{$own}')">+</span>{/if}</td>
-                <td>{if isset($field.title) && $field.title}<div class="doc-desc"><span class="doc-desc-text">{$field.title}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.title|htmlspecialchars}" data-label="中文名" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.title) && $field.title}<div class="doc-desc"><span class="doc-desc-text">{$field.title}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.title|htmlspecialchars|raw}" data-label="中文名" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
                 <td>{$field.type|default='string'}</td>
-                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.enum) && $field.enum/}<div class="doc-desc"><span class="doc-desc-text">{$field.enum}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.enum|htmlspecialchars}" data-label="枚举取值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
-                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.example) && $field.example/}<div class="doc-desc"><code><span class="doc-desc-text">{$field.example}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.example|htmlspecialchars}" data-label="示例值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
-                <td>{if isset($field.desc) && $field.desc}<div class="doc-desc"><span class="doc-desc-text">{$field.desc}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.desc|htmlspecialchars}" data-label="补充说明" onclick="showDescDetail(this)">..详细</a></div>{else/}<div class="doc-desc"></div>{/if}</td>
+                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.enum) && $field.enum/}<div class="doc-desc"><span class="doc-desc-text">{$field.enum}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.enum|htmlspecialchars|raw}" data-label="枚举取值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.type) && in_array(strtolower($field.type),['array','object']) && !empty($field.children)/}<span class="doc-na">-</span>{elseif isset($field.example) && $field.example/}<div class="doc-desc"><code><span class="doc-desc-text">{$field.example}</span></code><a href="javascript:;" class="doc-desc-more" data-desc="{$field.example|htmlspecialchars|raw}" data-label="示例值" onclick="showDescDetail(this)">..详细</a></div>{else/}<span class="doc-na">-</span>{/if}</td>
+                <td>{if isset($field.desc) && $field.desc}<div class="doc-desc"><span class="doc-desc-text">{$field.desc}</span><a href="javascript:;" class="doc-desc-more" data-desc="{$field.desc|htmlspecialchars|raw}" data-label="补充说明" onclick="showDescDetail(this)">..详细</a></div>{else/}<div class="doc-desc"></div>{/if}</td>
             </tr>
             {if isset($field.children) && !empty($field.children)}
             {volist name="$field.children" id="child"}
@@ -308,7 +308,7 @@
                 {/if}
 
                 {if $product.doc_describe}
-                <!-- 补充说明（doc_describe，由上游后台配置，本站后台不可编辑） -->
+                <!-- 补充说明（doc_describe，由 上游 后台配置，本站后台不可编辑） -->
                 <div class="doc-section doc-block">
                     <div class="doc-section-head">补充说明</div>
                     <div class="doc-section-body doc-content-body">

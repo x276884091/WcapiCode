@@ -8,7 +8,7 @@
 
 // +----------------------------------------------------------------------
 // | 免鉴权公共 GET 元查询工具（/tool/* 命名空间）
-// | 与上游  app/tool/router.py 同构：不鉴权、不扣点、不转发上游，
+// | 与 上游 app/tool/router.py 同构：不鉴权、不扣点、不转发上游，
 // | 直读本地 yzn_getapi_product（apisync 已同步 api_field）。
 // | 今后此类免鉴权 GET 查询一律放本控制器，不进 api/:api 网关分发。
 // +----------------------------------------------------------------------
@@ -37,11 +37,11 @@ class Tool extends ApiController
      * notice_api=1 即任务类接口：提交响应固定 3 字段（task_id/serialnumber/task_msg），
      * api_returns 声明的是 taskresult 信封中 returns_data 的业务字段；
      * 同步接口 api_returns 即提交响应 data 字段（2026-11-19 异步响应改造，
-     * 与上游  app/tool/router.py 同构）。
+     * 与 上游 app/tool/router.py 同构）。
      * required 递归归一为整数三态（0 选填 / 1 必填 / 2 条件必填，含 children）：
      * true/"true"/"1"→1、false/"false"→0、"2"→2、其余/无法识别→0；
      * api_params 项始终携带 required（缺失补 0），api_returns 仅在已有该键时归一、
-     * 不强制补齐（响应字段必填性无实义）。与上游  _norm_required 同映射
+     * 不强制补齐（响应字段必填性无实义）。与 上游 _norm_required 同映射
      * （2026-11-20 Skill 开发需求单 P1，机读契约兜底，不依赖库内数据已治理）。
      * status 统一映射 0/1（本侧 DB 即 1/0；仅启用接口可查，成功响应恒 1）。
      */
@@ -53,13 +53,16 @@ class Tool extends ApiController
         }
 
         // 与 GatewayService::process 同一缓存键/TTL（产品行变更由其统一刷新）
+        // 哨兵值区分「未缓存」与「已缓存为不存在(false)」：旧写法 if (!$product) 把 false
+        // 当成未命中，错误标识每次都在打库，缓存等于摆设
         $ck = 'gw:product:' . $jkMark;
-        $product = Cache::get($ck);
-        if (!$product) {
+        $cached = Cache::get($ck, '__gw_miss__');
+        if ($cached === '__gw_miss__') {
             $row = GetapiProduct::where('jk_mark', $jkMark)->where('status', 1)->find();
-            $product = $row ? $row->toArray() : null;
-            Cache::set($ck, $product ?: false, 300);
+            $cached = $row ? $row->toArray() : false;
+            Cache::set($ck, $cached, 300);
         }
+        $product = $cached ?: null;
         if (!$product) {
             return ApiResponse::make(40404, '接口不存在或已下架', null);
         }
@@ -76,12 +79,12 @@ class Tool extends ApiController
             'mcp_enabled' => isset($product['mcp_enabled']) ? (int) $product['mcp_enabled'] : 0,
             'api_params'  => $this->filterHidden(isset($apiField['params']) ? $apiField['params'] : [], true),
             'api_returns' => $this->filterHidden(isset($apiField['returns']) ? $apiField['returns'] : []),
-            'status'      => 1, // 仅 status=1 可查，成功响应恒 1（与上游  enabled→1 同口径）
+            'status'      => 1, // 仅 status=1 可查，成功响应恒 1（与 上游 enabled→1 同口径）
         ]);
     }
 
     /**
-     * required 归一为整数三态（0/1/2）。映射与上游  _norm_required 逐字一致：
+     * required 归一为整数三态（0/1/2）。映射与 上游 _norm_required 逐字一致：
      * true/"true"/"1"→1；false/"false"→0；"2"→2；其余/无法识别→0。
      * 2=条件必填被运行时真实消费，不得压成 0/1 两态。
      */

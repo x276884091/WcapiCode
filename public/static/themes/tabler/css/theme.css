@@ -206,7 +206,7 @@ body {
   background: var(--surface);
   color: var(--ink);
   font-family: Inter, "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  /* 与上游  py/common.css 保持同一正文口径 */
+  /* 与 上游 py/common.css 保持同一正文口径 */
   font-size: 14px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -523,7 +523,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   pointer-events: none;
 }
 
-/* 头部 CTA：金色主按钮 + 透明白描边次按钮（对齐上游  header 登录按钮） */
+/* 头部 CTA：金色主按钮 + 透明白描边次按钮（对齐 上游 header 登录按钮） */
 .site-actions .btn-login,
 .site-actions .btn-login-ghost {
   display: inline-flex;
@@ -1202,7 +1202,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   overflow-y: auto;
   padding: 20px 14px 24px;
   border-right: 1px solid rgba(255, 255, 255, .07);
-  /* 与上游  会员中心侧栏同一底色（Tabler dark navbar：#1f2937），不再用自定义渐变 */
+  /* 与 上游 会员中心侧栏同一底色（Tabler dark navbar：#1f2937），不再用自定义渐变 */
   background: #1f2937;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, .22) transparent;
@@ -2197,7 +2197,7 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
    数据表用 .card.table-card 卡片壳。 */
 
 /* —— 卡片化表格（theme.js 的 Theme.table.render 输出）——
-   结构 + 规格均逐项对齐上游  会员中心 /member/developer/call-log：
+   结构 + 规格均逐项对齐 上游 会员中心 /member/developer/call-log：
    .card.table-card > .card-header(标题 + 共 N 条) > [筛选 .card-body.border-bottom.py-2] >
    .card-body.p-0 > .table-responsive > table.table.table-vcenter.card-table.table-striped >
    .card-footer.d-flex 分页。
@@ -2878,6 +2878,9 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
   max-height: 220px;
   overflow: auto;
   border-radius: 4px;
+  /* tabler.min.css 全局 pre 是近白字（--tblr-light）+ 深底；本类把底色改成浅灰 --surface-2 后
+     必须显式覆盖文字色，否则白字压浅灰底不可见。--ink 亮/暗主题均已成对定义。 */
+  color: var(--ink);
   background: var(--surface-2);
   font-size: 12px;
   line-height: 1.6;
@@ -3075,7 +3078,7 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
 
 /* --------------------------------------------------------------------------
    手机端外壳：结构与小导航/深色 Header/下拉菜单/页脚数值，
-   直接对齐上游  app/templates/cms/wap/base.html
+   直接对齐 上游 app/templates/cms/wap/base.html
    -------------------------------------------------------------------------- */
 .wap-topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 15px; border-bottom: 1px solid #f0f0f0; background: #fafafa; color: #999; font-size: 12px; }
 .wap-topbar a { color: #666; }
@@ -3339,12 +3342,12 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
 /* ==========================================================================
    15. Py 外壳桥接（复用 py/common.css 后的必要补充）
    --------------------------------------------------------------------------
-   上游的 common.css 已直接复用，负责 .top-bar / .header / .navlist / .copy；
-   这里只补本站  模板特有的差异（移动端搜索、品牌名截断、子菜单宽度等）。
+   上游 的 common.css 已直接复用，负责 .top-bar / .header / .navlist / .copy；
+   这里只补 本站 模板特有的差异（移动端搜索、品牌名截断、子菜单宽度等）。
    ========================================================================== */
 
 /* .copy 的底色 / 行高 / 字号 / 链接色由 py/common.css 统一提供（含 ≤576px 的居中）；
-   这里只保留本站  模板特有的排版，不再重复声明同一批属性——重复声明等于把 py 的取值
+   这里只保留 本站 模板特有的排版，不再重复声明同一批属性——重复声明等于把 py 的取值
    锁死在本文件里，改 py 一边不生效。 */
 .copy .w1200 { text-align: center; }
 .copy .sep { margin: 0 8px; color: #555; }

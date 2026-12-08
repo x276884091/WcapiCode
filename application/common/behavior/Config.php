@@ -53,15 +53,9 @@ class Config
             exit("配置读取错误！！！！");
         }
 
-        // Module 缓存可能独立于 Config 丢失（单独删键/Redis 重启），
-        // 后台模块列表与会员中心菜单的安装状态均依赖此键，丢失即从 yzn_module 表重建兜底
-        if (empty(cache('Module'))) {
-            try {
-                (new \app\admin\model\Module())->module_cache();
-            } catch (\Exception $e) {
-                // 重建失败不阻断请求
-            }
-        }
+        // 不再在每次请求里预检 Module 键：唯一使用方 module_install_cache() 已自带
+        // 「读不到就从 yzn_module 重建」的兜底，上传入口 isUpload() 也走同一函数，
+        // 删掉这次 Redis GET 不会丢掉重建能力，只让 API 调用链少一次 Redis 访问。
 
         // 设置配置信息
         if (!empty($system_config)) {

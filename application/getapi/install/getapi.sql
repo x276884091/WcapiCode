@@ -62,12 +62,11 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_product` (
   `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT 'API接口标识(唯一,网关调用路由标识;wcpython通道须全小写)',
   `api_doc_url` varchar(500) NOT NULL DEFAULT '' COMMENT 'API文档URL',
   `price_mode` varchar(20) NOT NULL DEFAULT 'per_call' COMMENT '计费模式:per_call/per_input_chars/per_upstream_cost',
-  `cost_price` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '成本价(元)',
   `price` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '售价(元，单位由price_mode决定)',
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数(per_upstream_cost专用,实际扣费=上游成本×倍数)',
+  `prepay_point` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '按量付费预扣点数量金额(元)，0=未配置/禁调',
   `price_des` varchar(255) NOT NULL DEFAULT '' COMMENT '后付费价格描述(per_upstream_cost专用,前台展示,如1.00元/每秒)',
   `price_rules` text COMMENT '后付费档位展示 JSON，源自 上游 billing.py 派生',
-  `free_quota` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '免费次数/每用户',
   `is_hot` tinyint(1) NOT NULL DEFAULT '0' COMMENT '热门推荐:1是0否',
   `log_disabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '日志开关 0=开启 1=关闭（由 上游 同步；per_upstream_cost 下被强制忽略以保证结算能定位流水）',
   `mcp_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT 'MCP调用支持 0=不支持 1=支持（同时约束 tools/list 可见性与 tools/call 可调用性）',
@@ -88,11 +87,11 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_product` (
 -- -----------------------------------------------------------
 -- 接口初始数据（安装后通过管理后台添加，此处仅做参考记录）
 --    jk_mark 须全小写，以匹配 FastAPI 路由 /api/{jk_mark}。
---    下方模板共 20 个字段 / 20 个值；末段顺序为 cost_price,price,free_quota,is_hot,status,listorder,api_field,create_time,update_time，漏一个值即整体错位。
--- INSERT INTO `__PREFIX__getapi_product` (name,category_id,description,content,seo_title,seo_keywords,seo_description,ai_summary,faq_json,tags,jk_mark,api_doc_url,cost_price,price,free_quota,is_hot,status,listorder,api_field,create_time,update_time)
--- VALUES ('全国快递查询',6,'2500家+快递查询，输入快递单号即可查询实时物流信息。支持单号自动识别，覆盖顺丰、圆通、申通、中通、韵达等主流快递公司。','(markdown接口介绍)','全国快递查询API - 实时物流轨迹跟踪接口','快递查询,快递单号查询,物流查询,快递跟踪,物流轨迹查询,快递API,单号自动识别,顺丰查询,圆通查询,中通查询','通过快递单号实时查询物流信息，支持2500+家快递公司...','全国快递查询API提供实时物流轨迹查询能力...','(faq_json)','快递查询,物流查询,快递单号,物流跟踪,快递API,单号识别','Express','(上游文档URL)',200,100,5,1,0,0,'(api_field_json)',0,0);
--- id=46 图片自动旋正（2026-08-23，wcpython 自研）：category_id=5(图像处理), jk_mark=imageorient, price=0.01, free_quota=10, api_doc_url=''，文档来源 apibackend/json/imageorient.json
--- id=50 多语言文本翻译（2026-08-31，wcpython DashScope SDK）：category_id=6(生活服务), jk_mark=texttranslate, price_mode=per_input_chars, price=0.004(元/百字符), cost_price=0.0002, free_quota=0, api_doc_url=''，文档来源 apibackend/json/texttranslate.json
+--    下方模板共 19 个字段 / 19 个值；末段顺序为 price,is_hot,status,listorder,api_field,create_time,update_time，漏一个值即整体错位。
+-- INSERT INTO `__PREFIX__getapi_product` (name,category_id,description,content,seo_title,seo_keywords,seo_description,ai_summary,faq_json,tags,jk_mark,api_doc_url,price,is_hot,status,listorder,api_field,create_time,update_time)
+-- VALUES ('全国快递查询',6,'2500家+快递查询，输入快递单号即可查询实时物流信息。支持单号自动识别，覆盖顺丰、圆通、申通、中通、韵达等主流快递公司。','(markdown接口介绍)','全国快递查询API - 实时物流轨迹跟踪接口','快递查询,快递单号查询,物流查询,快递跟踪,物流轨迹查询,快递API,单号自动识别,顺丰查询,圆通查询,中通查询','通过快递单号实时查询物流信息，支持2500+家快递公司...','全国快递查询API提供实时物流轨迹查询能力...','(faq_json)','快递查询,物流查询,快递单号,物流跟踪,快递API,单号识别','Express','(上游文档URL)',100,1,0,0,'(api_field_json)',0,0);
+-- id=46 图片自动旋正（2026-08-23，wcpython 自研）：category_id=5(图像处理), jk_mark=imageorient, price=0.01, api_doc_url=''，文档来源 apibackend/json/imageorient.json
+-- id=50 多语言文本翻译（2026-08-31，wcpython DashScope SDK）：category_id=6(生活服务), jk_mark=texttranslate, price_mode=per_input_chars, price=0.004(元/百字符), 上游成本 0.0002(元/百字符), api_doc_url=''，文档来源 apibackend/json/texttranslate.json
 
 -- -----------------------------------------------------------
 -- 3.1 接口组表
@@ -171,8 +170,6 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_app_product` (
   `product_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '产品ID',
   `audit_status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '状态:1生效2失效',
   `audit_remark` varchar(500) NOT NULL DEFAULT '' COMMENT '审核备注',
-  `free_used` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '已用免费次数',
-  `remaining_count` int(11) NOT NULL DEFAULT '0' COMMENT '剩余次数:0=已用完扣点数,>0=预付次数',
   `expire_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '到期时间,0=永久',
   `remark` varchar(500) NOT NULL DEFAULT '' COMMENT '备注',
   `create_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '创建时间',
@@ -191,32 +188,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_app_product` (
 --    开发者凭证实际取自 yzn_member_api.appkey（AuthService::verify），与该表无关。上表 app_id 为历史字段，恒 0。
 
 -- -----------------------------------------------------------
--- 7. 次数包表（⚠️ 未启用设计）
---    2026-09-08 生产实测：SHOW TABLES 无 yzn_getapi_quota，PHP 代码零引用 GetapiQuota/getapi_quota。
---    保留 DDL 仅记录设计意图；如需上线次数包功能，须先补齐模型/控制器/扣减逻辑再建表。
--- -----------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_quota` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '用户ID',
-  `app_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '应用ID(历史字段,恒0)',
-  `product_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '产品ID',
-  `total` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '总次数',
-  `used` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '已用次数',
-  `unit_price` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '单价(元)',
-  `expire_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '到期时间,0=永久',
-  `pay_order_sn` varchar(64) NOT NULL DEFAULT '' COMMENT '支付单号',
-  `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '状态:1有效0失效',
-  `create_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '创建时间',
-  `update_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
-  PRIMARY KEY (`id`),
-  KEY `uid` (`uid`),
-  KEY `app_id` (`app_id`),
-  KEY `product_id` (`product_id`),
-  KEY `status` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='次数包表';
-
--- -----------------------------------------------------------
--- 8. 调用日志表
+-- 7. 调用日志表
 -- -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_log` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
@@ -230,7 +202,6 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_log` (
   `point_cost` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '消耗金额(元)',
   `prepay_point` decimal(11,4) NOT NULL DEFAULT '0.0000' COMMENT '按量付费本次预扣点数(元)，冲正算差额用',
   `upstream_cost` decimal(10,6) NOT NULL DEFAULT '0.000000' COMMENT '上游成本(元)',
-  `count_cost` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '消耗次数(0=扣余额,1=扣次数)',
   `latency_ms` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '耗时(ms)',
   `request_id` varchar(32) NOT NULL DEFAULT '' COMMENT '请求追踪ID',
   `response_desc` varchar(500) NOT NULL DEFAULT '' COMMENT '响应描述',
@@ -252,7 +223,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_log` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='API调用日志表';
 
 -- -----------------------------------------------------------
--- 9. 按量后付费账单表（本站）
+-- 8. 按量后付费账单表（本站）
 --     bill_no 与 上游 postpaid_bill.bill_no 逐字一致，uk_bill_no 是【防重扣
 --     闸口】：被动通知重放、通知与 cron 主动查询双触发，都靠它天然幂等。
 --     本表与 上游那张不是重复建模：那边记【上游成本与计价依据】
@@ -291,7 +262,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_bill` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（本站）';
 
 -- -----------------------------------------------------------
--- 10. 后付费调用前 intent
+-- 9. 后付费调用前 intent
 -- -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_intent` (
   `intent_no` varchar(32) NOT NULL,
@@ -316,7 +287,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_intent` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费调用前意图';
 
 -- -----------------------------------------------------------
--- 11. 后付费单实例查账游标
+-- 10. 后付费单实例查账游标
 -- -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_sync_state` (
   `id` tinyint(3) unsigned NOT NULL,
@@ -326,7 +297,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_sync_state` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费单实例查账游标';
 
 -- -----------------------------------------------------------
--- 12. 后付费查账失败重试
+-- 11. 后付费查账失败重试
 -- -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_retry` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -345,7 +316,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_retry` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费查账失败重试';
 
 -- -----------------------------------------------------------
--- 13. 后付费历史协议审计水位
+-- 12. 后付费历史协议审计水位
 -- -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_migration_state` (
   `id` tinyint(3) unsigned NOT NULL,
@@ -385,8 +356,7 @@ INSERT INTO `__PREFIX__getapi_setting` (`name`, `title`, `value`, `type`, `group
 ('postpaid_pull_batch', '后付费补扣批量', '200', 'number', 'general', 9, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('yuan_per_point', '1元=几点数', '100', 'number', 'billing', 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('daily_limit_default', '默认日调用上限', '1000', 'number', 'billing', 2, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
-('free_quota_default', '默认免费次数', '100', 'number', 'billing', 3, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
-('low_balance_warn', '低余额预警值', '5.00', 'number', 'billing', 4, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+('low_balance_warn', '低余额预警值', '5.00', 'number', 'billing', 3, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('aliyun_appkey', 'AppKey', '', 'text', 'aliyun', 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('aliyun_appsecret', 'AppSecret', '', 'text', 'aliyun', 2, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('aliyun_appcode', '默认AppCode', '', 'text', 'aliyun', 3, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
@@ -437,7 +407,7 @@ INSERT INTO `__PREFIX__getapi_upstream` (`id`, `name`, `code`, `timeout`, `retry
 (3, '聚合数据通道', 'juheshuju', 30, 2, 1, '聚合数据通道，AppKey 已硬编码在各产品插件中', '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP());
 
 -- -----------------------------------------------------------
--- 产品 / 用户-产品申请 / 次数包 / 调用日志（无内置演示数据）
+-- 产品 / 用户-产品申请 / 调用日志（无内置演示数据）
 -- 新增产品请严格按《新增API产品规范.md》在后台操作
 --
 -- 已上线产品清单（通过后台 INSERT，此处仅做注释记录）：

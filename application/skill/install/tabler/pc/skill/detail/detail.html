@@ -173,7 +173,7 @@
                 <div class="skill-section-head"><i class="ti ti-terminal"></i>AI对话安装指令</div>
                 <div class="skill-section-body">
                     <pre class="skill-cmd" id="skillCmdView">{$cmdMasked}</pre>
-                    <button type="button" class="btn btn-primary btn-outline-primary skill-side-btn" id="copyCmdBtn" data-cmd="{$cmdFull|htmlspecialchars}"><i class="ti ti-copy"></i> 一键复制安装指令</button>
+                    <button type="button" class="btn btn-primary btn-outline-primary skill-side-btn" id="copyCmdBtn" data-cmd="{$cmdFull|htmlspecialchars|raw}"><i class="ti ti-copy"></i> 一键复制安装指令</button>
                     {if $skill.need_key == 1}
                     {if $keyState == 'guest'}
                     <div class="skill-key-tip"><i class="ti ti-info-circle"></i> 登录后自动填充您的副KEY：<a href="/member/index/login">去登录</a></div>
@@ -190,9 +190,9 @@
             <div class="skill-section skill-side-card skill-card-install">
                 <div class="skill-section-head"><i class="ti ti-bolt"></i>一键安装技能</div>
                 <div class="skill-section-body">
-                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="workbuddy" data-skill-name="{$skill.name|htmlspecialchars}" data-desc="{$skill.description|htmlspecialchars}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 WorkBuddy</button>
-                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork-cn" data-skill-name="{$skill.name|htmlspecialchars}" data-desc="{$skill.description|htmlspecialchars}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork CN</button>
-                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork" data-skill-name="{$skill.name|htmlspecialchars}" data-desc="{$skill.description|htmlspecialchars}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="workbuddy" data-skill-name="{$skill.name|htmlspecialchars|raw}" data-desc="{$skill.description|htmlspecialchars|raw}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 WorkBuddy</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork-cn" data-skill-name="{$skill.name|htmlspecialchars|raw}" data-desc="{$skill.description|htmlspecialchars|raw}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork CN</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork" data-skill-name="{$skill.name|htmlspecialchars|raw}" data-desc="{$skill.description|htmlspecialchars|raw}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork</button>
                     <div class="skill-download-tip">点击后自动拉起对应客户端确认安装（未安装会提示下载）。上方「安装指令」也可复制到 Qoder CN 等任意 AI Agent 对话框发送，自动完成安装。</div>
                 </div>
             </div>
