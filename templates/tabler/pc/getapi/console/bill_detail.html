@@ -73,7 +73,7 @@
 	</tr>
 	<tr>
 		<th>耗时</th>
-		<td>{$log.latency_ms} ms</td>
+		<td>{:number_format((float)$log['latency_ms'] / 1000, 3, '.', ',')} 秒</td>
 	</tr>
 	<tr>
 		<th>调用时间</th>

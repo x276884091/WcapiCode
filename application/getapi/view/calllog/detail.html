@@ -27,7 +27,7 @@
                     {elseif $data.source == 'web'/}<span class="layui-badge layui-bg-cyan">本站web</span>
                     {else/}<span class="layui-badge layui-bg-gray">{$data.source|default='未知'}</span>{/if}
                 </td></tr>
-                <tr><td style="color:#666;">耗时</td><td>{$data.latency_ms} ms</td></tr>
+                <tr><td style="color:#666;">耗时</td><td>{:number_format((float)$data['latency_ms'] / 1000, 3, '.', ',')} 秒</td></tr>
                 <tr><td style="color:#666;">调用时间</td><td>{$data.create_time|date='Y-m-d H:i:s'}</td></tr>
             </tbody>
         </table>

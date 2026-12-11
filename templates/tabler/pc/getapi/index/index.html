@@ -22,8 +22,6 @@
     <!-- 分类标签导航 -->
     <div class="market-tabs">
         <a href="/docs" class="market-tab{if $filter == '' && $kw == ''} active{/if}">全部</a>
-        <a href="/docs?filter=free" class="market-tab{if $filter == 'free'} active{/if}">免费接口</a>
-        <a href="/docs?filter=new" class="market-tab{if $filter == 'new'} active{/if}">最近上新</a>
         {volist name="categories" id="cat"}
         <a href="/docs/c{$cat.code}" class="market-tab">{$cat.name}</a>
         {/volist}
@@ -33,20 +31,20 @@
     <div class="market-sort-row">
         <div class="market-sort-dropdown" id="sortDropdown">
             <button type="button" class="market-sort-trigger" aria-haspopup="true" aria-expanded="false" onclick="this.parentElement.classList.toggle('open');this.setAttribute('aria-expanded',this.parentElement.classList.contains('open'))">
-                {if $sort == 'new'}最热{elseif $sort == 'fav' /}收藏{elseif $sort == 'use' /}使用人数{else/}最新{/if}
+                {if $sort == 'hot_60day'}近60天热门{elseif $sort == 'hot_365day' /}近一年热门{elseif $sort == 'use' /}最多人用{else/}最新接口{/if}
                 <i class="ti ti-chevron-down"></i>
             </button>
             <div class="market-sort-menu">
                 {if $filter != '' || $kw != ''}
-                <a href="/docs?filter={$filter}&kw={$kw}" class="{if $sort == ''}active{/if}">最新</a>
-                <a href="/docs?filter={$filter}&kw={$kw}&sort=new" class="{if $sort == 'new'}active{/if}">最热</a>
-                <a href="/docs?filter={$filter}&kw={$kw}&sort=fav" class="{if $sort == 'fav'}active{/if}">收藏</a>
-                <a href="/docs?filter={$filter}&kw={$kw}&sort=use" class="{if $sort == 'use'}active{/if}">使用人数</a>
+                <a href="/docs?filter={$filter}&kw={$kw}" class="{if $sort == ''}active{/if}">最新接口</a>
+                <a href="/docs?filter={$filter}&kw={$kw}&sort=hot_60day" class="{if $sort == 'hot_60day'}active{/if}">近60天热门</a>
+                <a href="/docs?filter={$filter}&kw={$kw}&sort=hot_365day" class="{if $sort == 'hot_365day'}active{/if}">近一年热门</a>
+                <a href="/docs?filter={$filter}&kw={$kw}&sort=use" class="{if $sort == 'use'}active{/if}">最多人用</a>
                 {else/}
-                <a href="/docs" class="{if $sort == ''}active{/if}">最新</a>
-                <a href="/docs?sort=new" class="{if $sort == 'new'}active{/if}">最热</a>
-                <a href="/docs?sort=fav" class="{if $sort == 'fav'}active{/if}">收藏</a>
-                <a href="/docs?sort=use" class="{if $sort == 'use'}active{/if}">使用人数</a>
+                <a href="/docs" class="{if $sort == ''}active{/if}">最新接口</a>
+                <a href="/docs?sort=hot_60day" class="{if $sort == 'hot_60day'}active{/if}">近60天热门</a>
+                <a href="/docs?sort=hot_365day" class="{if $sort == 'hot_365day'}active{/if}">近一年热门</a>
+                <a href="/docs?sort=use" class="{if $sort == 'use'}active{/if}">最多人用</a>
                 {/if}
             </div>
         </div>

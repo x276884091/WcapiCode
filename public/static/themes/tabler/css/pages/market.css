@@ -1,10 +1,10 @@
 /* ==========================================================================
    API 市场（/docs）页面级样式
    --------------------------------------------------------------------------
-   Hero 已改为直接复用上游  手机端市场页顶部（app/static/cms/css/
+   Hero 已改为直接复用 上游 手机端市场页顶部（app/static/cms/css/
    wap_market.css 的 .wm-hero）：深蓝渐变通栏 + 居中标题 + 连体搜索条 +
    热搜胶囊。本文件尾部整段覆盖 theme.css 里旧的白底居中版式；
-   其余只保留上游没有、而本站  模板在用的组件。
+   其余只保留 上游没有、而 本站 模板在用的组件。
    ========================================================================== */
 
 .market-wrap {
@@ -13,7 +13,7 @@
   padding: 0 0 32px;
 }
 
-/* 结果计数（Py 市场页没有，本站列表页在用） */
+/* 结果计数（上游 市场页没有，本站 列表页在用） */
 .market-list-count {
   color: #999;
   font-size: 13px;
@@ -21,7 +21,7 @@
 }
 .market-list-count b { color: #2563eb; font-weight: 600; }
 
-/* 列表页搜索框（与 Py market-list-search 一致） */
+/* 列表页搜索框（与 上游 market-list-search 一致） */
 .market-list-search { display: flex; align-items: center; gap: 8px; }
 .market-list-search input[type="text"] {
   width: 200px;
@@ -50,7 +50,7 @@
 .market-card-price small { color: #999; font-size: 11px; font-weight: 400; }
 
 /* ==========================================================================
-   Hero：复用上游  wap/market.css 的 .wm-hero 口径（后加载，覆盖 theme.css
+   Hero：复用 上游 wap/market.css 的 .wm-hero 口径（后加载，覆盖 theme.css
    的白底居中旧版式）。通栏用 100vw + margin-left 负偏移实现，不依赖
    --container 具体值；theme.css 的 .header > .w1200 同公式，导航仍对齐。
    ========================================================================== */
@@ -74,7 +74,7 @@
 }
 .market-search-form input:focus { border-color: #2563eb; box-shadow: none; }
 /* 按钮不再挂 .btn .btn-primary（三张模板 markup 已统一），选择器去掉 .btn 限定；
-   配色对齐上游  wap .wm-search button 的 #2563eb */
+   配色对齐 上游 wap .wm-search button 的 #2563eb */
 .market-search-form .market-search-btn {
   border-radius: 0 6px 6px 0;
   background: #2563eb;
@@ -118,19 +118,19 @@
 }
 
 /* ==========================================================================
-   卡片 / 分类 / 价格 / 分页：整段复用上游  手机端市场页（wap_market.css
-   的 wm-*）口径。背景：theme.css 第 8 节旧版式来自上游  的 PC 版
+   卡片 / 分类 / 价格 / 分页：整段复用 上游 手机端市场页（wap_market.css
+   的 wm-*）口径。背景：theme.css 第 8 节旧版式来自 上游 的 PC 版
    market.css（#1E9FFF / 方形标签 / 双大按钮 / 红价格），上游自己也没升级 PC 版；
-   真正的视觉真值是 Py 手机端 wm-* 那套（#2563eb 主色、#e2e8f0 描边、
+   真正的视觉真值是 上游 手机端 wm-* 那套（#2563eb 主色、#e2e8f0 描边、
    #0f172a/#64748b 文字、药丸标签、渐变图标块、文字链动作、蓝色价格小单
-   位）。下面按组件逐项覆盖，只扩不改业务：排序仍是四选项下拉（Py 只有最新/
-   最热，本站多了收藏/使用人数），卡片保留“在线测试”入口（业务契约，
+   位）。下面按组件逐项覆盖，只扩不改业务：排序仍是四选项下拉（最新接口/
+   近60天热门/近一年热门/最多人用），卡片保留“在线测试”入口（业务契约，
    memory 1c273a1a），改成次级文字链。
    ========================================================================== */
 
 /* 分类标签 -> .wm-cats：单行横滑药丸（用户左右滑动选择，禁止换行）。
    PC 端留在 .page-shell 父框内与卡片左右对齐；白底通栏带只在手机端保留
-   （Py wm-cats 口径）。旧版全端用 100vw + 负 margin 做通栏，PC 上会越出
+   （上游 wm-cats 口径）。旧版全端用 100vw + 负 margin 做通栏，PC 上会越出
    父容器并撑出横向滚动条。
    overflow-x 滚动容器不能再包排序下拉（菜单会被裁切），排序已拆到下方独立行 */
 .market-tabs {
@@ -170,7 +170,7 @@
 .market-tab.active { color: #fff; background: #2563eb; }
 
 /* 排序 -> .wm-sort：分类下方独立一行，右对齐。
-   PC 端不铺灰底，按钮走文字链观感；浅灰通栏带只在手机端保留（Py wm-sort 口径） */
+   PC 端不铺灰底，按钮走文字链观感；浅灰通栏带只在手机端保留（上游 wm-sort 口径） */
 .market-sort-row {
   display: flex;
   justify-content: flex-end;
@@ -207,7 +207,7 @@
 .market-sort-menu a:hover { color: #2563eb; background: #eff6ff; }
 .market-sort-menu a.active { color: #2563eb; background: #eff6ff; font-weight: 600; }
 
-/* 卡片 -> .wm-card：圆角 12px、#e2e8f0 描边、无浮起效果（Py 只有 :active 微变底） */
+/* 卡片 -> .wm-card：圆角 12px、#e2e8f0 描边、无浮起效果（上游 只有 :active 微变底） */
 .market-grid { gap: 16px; margin-bottom: 24px; }
 .market-card {
   min-height: 0;
@@ -218,7 +218,7 @@
 }
 .market-card:hover { color: inherit; box-shadow: 0 6px 18px rgba(15, 23, 42, .07); transform: none; }
 .market-card-head { gap: 10px; margin-bottom: 8px; }
-/* 图标块 -> .wm-card-ico：渐变蓝底白图标（Py 手机端 34px，桌面取 36px） */
+/* 图标块 -> .wm-card-ico：渐变蓝底白图标（上游 手机端 34px，桌面取 36px） */
 .market-card-icon {
   flex: 0 0 36px;
   width: 36px;
@@ -229,6 +229,13 @@
   color: #fff;
   font-size: 16px;
 }
+/* 彩色渐变轮替：对齐首页 .hp-api-ico 的 6 组色节奏（cms.css）。图片类图标自带底色会铺满容器，用 :has(img) 排除，避免渐变从圆角缝隙漏出 */
+.market-card:nth-child(6n+2) .market-card-icon:not(:has(img)) { background: linear-gradient(135deg, #7c3aed, #a78bfa); box-shadow: 0 10px 20px -12px rgba(124, 58, 237, .9); }
+.market-card:nth-child(6n+3) .market-card-icon:not(:has(img)) { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 10px 20px -12px rgba(5, 150, 105, .9); }
+.market-card:nth-child(6n+4) .market-card-icon:not(:has(img)) { background: linear-gradient(135deg, #0891b2, #22d3ee); box-shadow: 0 10px 20px -12px rgba(8, 145, 178, .9); }
+.market-card:nth-child(6n+5) .market-card-icon:not(:has(img)) { background: linear-gradient(135deg, #dc2626, #f87171); box-shadow: 0 10px 20px -12px rgba(220, 38, 38, .9); }
+.market-card:nth-child(6n) .market-card-icon:not(:has(img)) { background: linear-gradient(135deg, #d97706, #fbbf24); box-shadow: 0 10px 20px -12px rgba(217, 119, 6, .9); }
+.market-card-icon:has(img) { background: transparent; }
 .market-card-title { color: #0f172a; font-weight: 700; }
 .market-card-desc { margin: 0 0 10px; color: #64748b; font-size: 13px; }
 .market-card-desc:hover { color: #64748b; }
@@ -273,7 +280,7 @@
 /* 分页 -> .wm-page：描边 #e2e8f0、圆角 6px、active #2563eb。
    模板已改为手写 wm-page 窗口结构（market-page 直接子元素是 a/span，
    不再是 ul.pagination>li），故这里不再需要 .pagination 特异性覆盖，
-   容器用 flex+gap 对齐 Py（100 页也不换行错乱，窗口省略在模板层）。 */
+   容器用 flex+gap 对齐 上游（100 页也不换行错乱，窗口省略在模板层）。 */
 .market-page {
   display: flex;
   justify-content: center;
@@ -304,7 +311,7 @@
 /* 列表页头部标题竖条 -> 主色 #2563eb */
 .market-list-title { border-left-color: #2563eb; color: #0f172a; }
 
-/* 平板窄屏：卡片两列（Py PC 在 992 也是两列，1 列只留给手机） */
+/* 平板窄屏：卡片两列（上游 PC 在 992 也是两列，1 列只留给手机） */
 @media (max-width: 992px) {
   .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

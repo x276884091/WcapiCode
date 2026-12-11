@@ -55,7 +55,7 @@
                     </td>
                     <td>{$log.tokens_used}</td>
                     <td>¥{$log.cost}</td>
-                    <td>{$log.duration_ms}ms</td>
+                    <td>{:number_format((float)$log['duration_ms'] / 1000, 3, '.', ',')} 秒</td>
                     <td>{$log.trigger_type}</td>
                     <td>{$log.create_time|date='m-d H:i'}</td>
                 </tr>

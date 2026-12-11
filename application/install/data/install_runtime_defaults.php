@@ -197,12 +197,12 @@ return array (
       'id' => '6',
       'name' => 'call_log_days',
       'title' => '日志保留天数',
-      'value' => '90',
+      'value' => '60',
       'type' => 'number',
       'group' => 'general',
       'listorder' => '1',
       'create_time' => '1786130901',
-      'update_time' => '1786130901',
+      'update_time' => '1796977437',
     ),
     1 => 
     array (
@@ -3756,6 +3756,21 @@ return array (
       'tip' => '',
       'is_dev' => '0',
       'listorder' => '21',
+    ),
+    203 => 
+    array (
+      'id' => '459',
+      'title' => '接口统计报表',
+      'icon' => '',
+      'parentid' => '397',
+      'app' => 'getapi',
+      'controller' => 'report',
+      'action' => 'index',
+      'parameter' => '',
+      'status' => '1',
+      'tip' => '接口日/月调用报表',
+      'is_dev' => '0',
+      'listorder' => '22',
     ),
   ),
 );

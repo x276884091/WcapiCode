@@ -347,9 +347,6 @@
 .mm-stat b{ display: block; overflow: hidden; color: var(--accent-bright); font-size: 18px; font-weight: 800; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
 .mm-stat span{ display: block; margin-top: 4px; color: #94a3b8; font-size: 11px; }
 
-.mm-sec{ margin: 16px 14px 0; }
-.mm-sec-title{ display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ink); font-size: 14px; font-weight: 700; }
-.mm-sec-title::before{ content: ""; width: 3px; height: 14px; border-radius: 2px; background: linear-gradient(180deg, var(--brand), var(--brand-deep)); }
 .mm-grid{
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -359,32 +356,6 @@
   border-radius: var(--radius-lg);
   background: var(--card);
 }
-.mm-item{
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 2px;
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  font-size: 12px;
-  text-decoration: none;
-  transition: background var(--transition);
-}
-.mm-item:active{ background: var(--surface-2); }
-.mm-item i{
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
-  background: rgba(37, 99, 235, .1);
-  color: var(--brand);
-  font-size: 19px;
-}
-.mm-item:nth-child(3n+2) i{ background: rgba(79, 70, 229, .1); color: #6366f1; }
-.mm-item:nth-child(3n) i{ background: rgba(8, 145, 178, .12); color: #0891b2; }
-.mm-item span{ max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ==========================================================================
    响应式

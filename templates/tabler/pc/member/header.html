@@ -33,10 +33,12 @@
             <span class="sidebar-brand-name">{:config('web_site_jc')}</span>
         </a>
         <ul class="app-menu">
-            <li class="{if $Request.module=='member'}active{/if}">
+            <li class="{if $_W['module']=='member' && $_W['controller']=='index' && $_W['action']=='index'}active{/if}">
+                <a href="/member/index/index"><i class="ti ti-dashboard"></i><span>仪表盘</span></a>
+            </li>
+            <li class="{if $Request.module=='member' && !($_W['controller']=='index' && $_W['action']=='index')}active{/if}">
                 <a href="javascript:;" data-menu-toggle><i class="ti ti-user-circle"></i><span>用户中心</span><i class="ti ti-chevron-right menu-arrow"></i></a>
                 <div class="dropdown-menu">
-                    <a class="{if $_W['module']=='member' && $_W['controller']=='index' && $_W['action']=='index'}active{/if}" href="/member/index/index">个人信息</a>
                     <a class="{if $_W['module']=='member' && $_W['controller']=='index' && $_W['action']=='profile'}active{/if}" href="/member/index/profile">基础设置</a>
                     <a class="{if $_W['module']=='member' && $_W['controller']=='realname'}active{/if}" href="/member/realname/index">实名认证</a>
                     <a class="{if $Request.module=='member' && $Request.action=='changepwd'}active{/if}" href="{:url('member/index/changepwd')}?uid={$userinfo.id}">修改密码</a>
@@ -48,10 +50,9 @@
             <li class="{if $Request.module=='getapi'}active{/if}">
                 <a href="javascript:;" data-menu-toggle><i class="ti ti-code"></i><span>开发者中心</span><i class="ti ti-chevron-right menu-arrow"></i></a>
                 <div class="dropdown-menu">
-                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='index'}active{/if}" href="/getapi/console/index">概览</a>
                     <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='subscriptions'}active{/if}" href="/getapi/console/subscriptions">我的接口</a>
                     <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='favorites'}active{/if}" href="/getapi/console/favorites">我的收藏</a>
-                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='stats'}active{/if}" href="/getapi/console/stats">调用统计</a>
+                    <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='report'}active{/if}" href="/getapi/console/report">接口统计报表</a>
                     <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='bills'}active{/if}" href="/getapi/console/bills">调用记录</a>
                     <a class="{if $_W['module']=='getapi' && $_W['controller']=='console' && $_W['action']=='bailianbills'}active{/if}" href="/getapi/console/bailianBills">AI账单明细</a>
                     <a href="/doc" target="_blank" rel="noopener">API文档</a>

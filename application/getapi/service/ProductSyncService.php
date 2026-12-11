@@ -154,6 +154,8 @@ class ProductSyncService
             $data['update_time'] = $now;
 
             Db::name('getapi_product')->insert($data);
+            // 清掉可能存在的「不存在(false)」哨兵，新接口落库后立即可调用
+            GatewayService::invalidateProduct($jkMark);
             $added++;
         }
 
@@ -229,11 +231,16 @@ class ProductSyncService
                           $syncFields['media_localized'], $syncFields['sync_media_hash']);
                 }
                 Db::name('getapi_product')->where('id', $old['id'])->update($syncFields);
+                // 同步可能改写价格/计费模式/预扣额/上下架状态，落库即失效网关缓存，
+                // 否则最长 5 分钟仍按旧价扣费（无条件失效：逐字段比对得不偿失，
+                // 代价仅是该接口下一次调用多一次索引查询）
+                GatewayService::invalidateProduct($jkMark);
                 $updated++;
             } else {
                 $syncFields['jk_mark'] = $jkMark;
                 $syncFields['create_time'] = $now;
                 Db::name('getapi_product')->insert($syncFields);
+                GatewayService::invalidateProduct($jkMark);
                 $added++;
             }
         }
@@ -243,9 +250,11 @@ class ProductSyncService
         $deleteGuarded = false;
         $keepMarks = array_merge($pyMarks, array_keys($excludeMap));
         if (!empty($keepMarks)) {
-            $toDelete = Db::name('getapi_product')
+            // 取 id => jk_mark 映射：删除后需按标识失效网关缓存
+            $toDeleteRows = Db::name('getapi_product')
                 ->whereNotIn('jk_mark', $keepMarks)
-                ->column('id');
+                ->column('jk_mark', 'id');
+            $toDelete = array_keys($toDeleteRows);
             $toDeleteCount = count($toDelete);
             $localTotal = count($existingProducts);
 
@@ -262,6 +271,10 @@ class ProductSyncService
 
             if ($toDeleteCount > 0) {
                 $deleted = Db::name('getapi_product')->where('id', 'in', $toDelete)->delete();
+                // 被删接口若仍留在缓存里，最长 5 分钟内还可被调用扣费，必须同步失效
+                foreach ($toDeleteRows as $delMark) {
+                    GatewayService::invalidateProduct($delMark);
+                }
             }
         }
 

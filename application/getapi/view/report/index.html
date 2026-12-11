@@ -1,0 +1,182 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">接口统计报表</div>
+    <div class="layui-card-body">
+        <div class="layui-tab layui-tab-brief" lay-filter="reportTab">
+            <ul class="layui-tab-title">
+                <li class="layui-this">日调用报表</li>
+                <li>月调用报表</li>
+            </ul>
+            <div class="layui-tab-content">
+                <div class="layui-tab-item layui-show">
+                    <div class="layui-form layui-col-space10" style="margin-bottom:5px;">
+                        <div class="layui-inline">
+                            <input type="text" id="dayUid" placeholder="UID" autocomplete="off" class="layui-input" style="width:100px;">
+                        </div>
+                        <div class="layui-inline">
+                            <input type="text" id="dayName" placeholder="接口名称" autocomplete="off" class="layui-input" style="width:170px;">
+                        </div>
+                        <div class="layui-inline">
+                            <input type="text" id="dayMark" placeholder="接口标识" autocomplete="off" class="layui-input" style="width:150px;">
+                        </div>
+                        <div class="layui-inline">
+                            <select id="dayPeriod">
+                                {volist name="dayOptions" id="d"}
+                                <option value="{$d}">{$d}</option>
+                                {/volist}
+                            </select>
+                        </div>
+                        <div class="layui-inline">
+                            <button class="layui-btn" id="daySearch"><i class="iconfont icon-search"></i> 搜索</button>
+                            <button class="layui-btn layui-btn-primary" id="dayReset">重置</button>
+                        </div>
+                    </div>
+                    <table class="layui-hide" id="dayTable" lay-filter="dayTable"></table>
+                </div>
+                <div class="layui-tab-item">
+                    <div class="layui-form layui-col-space10" style="margin-bottom:5px;">
+                        <div class="layui-inline">
+                            <input type="text" id="monthUid" placeholder="UID" autocomplete="off" class="layui-input" style="width:100px;">
+                        </div>
+                        <div class="layui-inline">
+                            <input type="text" id="monthName" placeholder="接口名称" autocomplete="off" class="layui-input" style="width:170px;">
+                        </div>
+                        <div class="layui-inline">
+                            <input type="text" id="monthMark" placeholder="接口标识" autocomplete="off" class="layui-input" style="width:150px;">
+                        </div>
+                        <div class="layui-inline">
+                            <select id="monthPeriod">
+                                {volist name="monthOptions" id="m"}
+                                <option value="{$m}">{$m}</option>
+                                {/volist}
+                            </select>
+                        </div>
+                        <div class="layui-inline">
+                            <button class="layui-btn" id="monthSearch"><i class="iconfont icon-search"></i> 搜索</button>
+                            <button class="layui-btn layui-btn-primary" id="monthReset">重置</button>
+                        </div>
+                    </div>
+                    <table class="layui-hide" id="monthTable" lay-filter="monthTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'table', 'element', 'form'], function () {
+    var table = layui.yznTable;
+    var element = layui.element;
+    var form = layui.form;
+    var $ = layui.$;
+    form.render();
+
+    // 点数统一 4 位小数，与 getapi_log.point_cost / 后付费账单同口径
+    function pointsTpl(d) {
+        return Number(d.use_points || 0).toFixed(4);
+    }
+    // 平均耗时已是秒（decimal(10,3)），保留 3 位小数
+    function avgTimeTpl(d) {
+        return Number(d.average_time || 0).toFixed(3);
+    }
+
+    // 两个页签列结构一致（归属日期粒度不同由后端 period 列给出）
+    var cols = [[
+        { field: 'uid', width: 90, title: 'UID', search: false },
+        { field: 'jk_name', minWidth: 160, title: '接口名称', search: false },
+        { field: 'jk_mark', width: 150, title: '接口标识', search: false },
+        { field: 'count_total', width: 100, title: '总次数', search: false },
+        { field: 'count_success', width: 90, title: '成功', search: false },
+        { field: 'count_fail', width: 90, title: '失败', search: false },
+        { field: 'use_points', width: 110, title: '点数', search: false, templet: pointsTpl },
+        { field: 'average_time', width: 120, title: '平均耗时(秒)', search: false, templet: avgTimeTpl },
+        { field: 'period', width: 120, title: '归属日期', search: false },
+        { field: 'created_date', width: 150, title: '统计生成日期', search: false }
+    ]];
+
+    table.render({
+        init: { table_elem: '#dayTable' },
+        id: 'dayTable',
+        elem: '#dayTable',
+        url: '{:url("index")}',
+        // 报表是只读快照，不提供增删导出入口，只留刷新
+        toolbar: ['refresh'],
+        cols: cols,
+        where: { period: $('#dayPeriod').val() },
+        page: {}
+    });
+
+    // 懒渲染：隐藏页签里表格宽度为 0，直接渲染会导致表头与列错位
+    var monthRendered = false;
+    function renderMonthTable() {
+        if (monthRendered) return;
+        monthRendered = true;
+        table.render({
+            init: { table_elem: '#monthTable' },
+            id: 'monthTable',
+            elem: '#monthTable',
+            url: '{:url("month")}',
+            toolbar: ['refresh'],
+            cols: cols,
+            where: { period: $('#monthPeriod').val() },
+            page: {}
+        });
+    }
+    element.on('tab(reportTab)', function (data) {
+        if (data.index === 1) renderMonthTable();
+    });
+
+    // 收集筛选条件（全部键始终传递，空值后端忽略；避免 layui reload 深合并导致旧条件残留）
+    function dayWhere() {
+        return {
+            uid: $.trim($('#dayUid').val()),
+            name: $.trim($('#dayName').val()),
+            mark: $.trim($('#dayMark').val()),
+            period: $('#dayPeriod').val()
+        };
+    }
+    function monthWhere() {
+        return {
+            uid: $.trim($('#monthUid').val()),
+            name: $.trim($('#monthName').val()),
+            mark: $.trim($('#monthMark').val()),
+            period: $('#monthPeriod').val()
+        };
+    }
+
+    // 搜索（yznTable 封装无 reload，须用原生 layui.table.reload）
+    $('#daySearch').on('click', function () {
+        layui.table.reload('dayTable', { where: dayWhere(), page: { curr: 1 } });
+    });
+    $('#monthSearch').on('click', function () {
+        renderMonthTable();
+        layui.table.reload('monthTable', { where: monthWhere(), page: { curr: 1 } });
+    });
+
+    // 重置：日期回最新一期，其余清空
+    $('#dayReset').on('click', function () {
+        $('#dayUid').val(''); $('#dayName').val(''); $('#dayMark').val('');
+        $('#dayPeriod').val($('#dayPeriod option:first').val());
+        form.render('select');
+        layui.table.reload('dayTable', { where: dayWhere(), page: { curr: 1 } });
+    });
+    $('#monthReset').on('click', function () {
+        $('#monthUid').val(''); $('#monthName').val(''); $('#monthMark').val('');
+        $('#monthPeriod').val($('#monthPeriod option:first').val());
+        form.render('select');
+        renderMonthTable();
+        layui.table.reload('monthTable', { where: monthWhere(), page: { curr: 1 } });
+    });
+
+    // 回车搜索
+    $('#dayUid,#dayName,#dayMark').on('keydown', function (e) {
+        if (e.keyCode === 13) $('#daySearch').click();
+    });
+    $('#monthUid,#monthName,#monthMark').on('keydown', function (e) {
+        if (e.keyCode === 13) $('#monthSearch').click();
+    });
+});
+</script>
+{/block}

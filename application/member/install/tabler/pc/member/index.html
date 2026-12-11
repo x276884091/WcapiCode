@@ -1,168 +1,321 @@
 {include file="header" /}
-{if isMobile_overall()}
-<!-- ==================== 移动端 ==================== -->
-<div class="mm-hero">
-	<div class="mm-hero-top">
-		<img class="mm-avatar" src="{$userinfo.avatar|get_file_path}" alt="{$userinfo.username}">
-		<div class="mm-id">
-			<strong>{$userinfo.username}</strong>
-			<span>UID:{$userinfo.id} · {$me_groupname}</span>
+<link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/member-dashboard.css?v={$_theme_version}">
+
+<div class="dash-wrap">
+
+	<!-- ==================== 顶部：历史累计条（截至昨日，cron 累加不清0） ==================== -->
+	<section class="dash-card dash-total">
+		<div class="dash-total-text">
+			<span class="dash-total-until" id="dashTotalUntil">截止：<?php echo date('Y年-n月-j日', strtotime('-1 day')); ?>-24点</span>
+			<span class="dash-total-label"><i class="ti ti-trending-up"></i>累计成功调用</span>
+			<b class="dash-total-num" id="dashTotalCount"><?php echo (int)$api_cfg['count_total']; ?></b>
+			<span class="dash-total-unit">次</span>
+			<span class="dash-total-label"><i class="ti ti-coins"></i>累计消耗点数：</span>
+			<b class="dash-total-num is-point" id="dashTotalPoints"><?php echo number_format((float)$api_cfg['use_points'], 4, '.', ''); ?></b>
 		</div>
-		<a class="mm-gear" href="/member/index/profile" aria-label="资料设置"><i class="ti ti-settings"></i></a>
+		<button type="button" class="btn btn-sm btn-outline-primary dash-total-btn" id="dashTotalRefresh"><i class="ti ti-refresh"></i>刷新数据</button>
+	</section>
+
+	<!-- ==================== 第一行：用户信息卡 + 接口参数卡 ==================== -->
+	<div class="row g-3">
+		<div class="col-lg-8">
+			<section class="dash-card dash-user">
+				<div class="dash-user-head">
+					<img class="dash-avatar" src="{$userinfo.avatar|get_file_path}" alt="{$userinfo.username}">
+					<div class="dash-user-id">
+						<h1 class="dash-name">{$userinfo.username}<span class="dash-uid">UID:{$userinfo.id}</span></h1>
+						<p class="dash-user-meta">
+							<a href="/member/index/profile" title="资料设置"><i class="ti ti-mail"></i>{$me.email|default='未绑定邮箱'}</a>
+							<span><i class="ti ti-calendar-plus"></i><?php echo $me['reg_time'] > 0 ? date('Y-m-d', $me['reg_time']) . ' 注册' : '注册时间 -'; ?></span>
+						</p>
+					</div>
+					<div class="dash-user-state" id="dashStatus">
+						{if $me['status']==1}<span class="dash-badge is-ok"><i class="ti ti-circle-check"></i>账号正常</span>{else /}<span class="dash-badge is-bad"><i class="ti ti-ban"></i>账号已禁用</span>{/if}
+					</div>
+				</div>
+				<div class="dash-kv-grid">
+					<a class="dash-kv dash-kv-point" href="/paypoint" data-open="/paypoint" data-title="点数充值" data-height="650">
+						<span class="dash-kv-label"><i class="ti ti-coins"></i>点数余额（元）</span>
+						<b class="dash-kv-value" id="dashPoint"><?php echo number_format((float)$me['point'], 2, '.', ','); ?></b>
+						<span class="dash-kv-foot">充值<i class="ti ti-chevron-right"></i></span>
+					</a>
+					<a class="dash-kv" href="/member/realname/index" title="实名认证">
+						<span class="dash-kv-label"><i class="ti ti-id-badge-2"></i>实名认证</span>
+						<b class="dash-kv-value" id="dashRealname">
+							{if $me['ischeck_shiming']==9}<span class="dash-badge is-ok">已认证</span>
+							{elseif $me['ischeck_shiming']==1 /}<span class="dash-badge is-warn">审核中</span>
+							{elseif $me['ischeck_shiming']==4 /}<span class="dash-badge is-bad">未通过</span>
+							{else /}<span class="dash-badge is-muted">未认证</span>{/if}
+						</b>
+						<span class="dash-kv-foot" id="dashRealnameFoot">{if $me['ischeck_shiming']==9}查看{else /}去认证{/if}<i class="ti ti-chevron-right"></i></span>
+					</a>
+					<a class="dash-kv" href="{:url('member/index/loginlog')}" title="登录日志">
+						<span class="dash-kv-label"><i class="ti ti-clock"></i>最后登录时间</span>
+						<b class="dash-kv-value dash-kv-sm" id="dashLastTime"><?php echo $me['last_login_time'] > 0 ? date('Y-m-d H:i', $me['last_login_time']) : '-'; ?></b>
+						<span class="dash-kv-foot">登录日志<i class="ti ti-chevron-right"></i></span>
+					</a>
+					<a class="dash-kv" href="{:url('member/index/loginlog')}" title="登录日志">
+						<span class="dash-kv-label"><i class="ti ti-map-pin"></i>最后登录IP</span>
+						<b class="dash-kv-value dash-kv-sm" id="dashLastIp">{$me.last_login_ip|default='-'}</b>
+						<span class="dash-kv-foot">登录日志<i class="ti ti-chevron-right"></i></span>
+					</a>
+				</div>
+			</section>
+		</div>
+		<div class="col-lg-4">
+			<section class="dash-card dash-api">
+				<div class="dash-card-hd">
+					<span><i class="ti ti-adjustments-horizontal"></i>接口参数</span>
+					<a href="/member/settings/appkey">API设置<i class="ti ti-chevron-right"></i></a>
+				</div>
+				<div class="dash-api-list">
+					<a class="dash-api-row" href="/getapi/console/subscriptions" title="我的接口">
+						<span class="dash-api-label"><i class="ti ti-plug-connected"></i>已添加接口</span>
+						<b class="dash-api-num" id="dashApiCount">{$api_sub_count}</b>
+					</a>
+					<a class="dash-api-row" href="/member/settings/appkey" title="API设置-通用配置">
+						<span class="dash-api-label"><i class="ti ti-toggle-right"></i>key总开关</span>
+						<span id="dashKeyTotal">{if $api_cfg['api_enabled']==1}<span class="dash-badge is-ok">开启</span>{else /}<span class="dash-badge is-bad">关闭</span>{/if}</span>
+					</a>
+					<a class="dash-api-row" href="/member/settings/appkey" title="API设置-主key">
+						<span class="dash-api-label"><i class="ti ti-key"></i>主key开关</span>
+						<span id="dashKeyMain">{if $api_cfg['appkey']==''}<span class="dash-badge is-muted">未生成</span>
+						{elseif $api_cfg['appkey_enabled']==1 /}<span class="dash-badge is-ok">开启</span>
+						{else /}<span class="dash-badge is-bad">关闭</span>{/if}</span>
+					</a>
+					<a class="dash-api-row" href="/member/settings/appkey" title="API设置-副key">
+						<span class="dash-api-label"><i class="ti ti-key-off"></i>副key开关</span>
+						<span id="dashKeyDep">{if $api_cfg['dep_key']==''}<span class="dash-badge is-muted">未生成</span>
+						{elseif $api_cfg['dep_enabled']==1 /}<span class="dash-badge is-ok">开启</span>
+						{else /}<span class="dash-badge is-bad">关闭</span>{/if}</span>
+					</a>
+				</div>
+			</section>
+		</div>
 	</div>
-	<div class="mm-stats">
-		<a class="mm-stat" href="/paypoint?uid={$userinfo.id}">
-			<b><?php echo number_format($userinfo['point'], 2, '.', '');?></b>
-			<span>剩余点数（元）</span>
-		</a>
-		<a class="mm-stat" href="/getapi/console/subscriptions">
-			<b>{$api_sub_count}</b>
-			<span>已申请接口</span>
-		</a>
-		<a class="mm-stat" href="/getapi/console/stats">
-			<b>{$api_today_calls}</b>
-			<span>今日调用</span>
-		</a>
+
+	<!-- ==================== 第二行：今日 / 昨日 / 近30日 / 近一年 统计卡 ==================== -->
+	<div class="row g-3 dash-stats">
+		<div class="col-md-6 col-xl-3">
+			<section class="dash-card dash-stat is-today">
+				<div class="dash-stat-hd">
+					<span class="dash-stat-title"><i class="ti ti-activity"></i>今日调用</span>
+					<button type="button" class="dash-refresh-btn" id="dashRefreshBtn" title="立即刷新"><i class="ti ti-refresh"></i></button>
+				</div>
+				<div class="dash-stat-sub">实时 · 30s自动刷新 · <span id="dashRefreshAt">--:--:--</span></div>
+				<div class="dash-stat-grid">
+					<a href="/getapi/console/bills" title="调用记录"><b data-today="api_count"><?php echo (int)$today_stats['api_count']; ?></b><span>接口总数</span></a>
+					<a href="/getapi/console/bills?cx_code=success" title="今日成功记录"><b class="is-ok" data-today="success"><?php echo (int)$today_stats['success']; ?></b><span>调用成功</span></a>
+					<a href="/getapi/console/bills?cx_code=fail" title="今日失败记录"><b class="is-bad" data-today="fail"><?php echo (int)$today_stats['fail']; ?></b><span>调用失败</span></a>
+					<a href="/getapi/console/bills" title="调用记录"><b class="is-warn" data-today="points"><?php echo number_format((float)$today_stats['points'], 4, '.', ''); ?></b><span>消费点数</span></a>
+				</div>
+			</section>
+		</div>
+		<div class="col-md-6 col-xl-3">
+			<section class="dash-card dash-stat">
+				<div class="dash-stat-hd"><span class="dash-stat-title"><i class="ti ti-calendar-event"></i>昨日调用</span></div>
+				<div class="dash-stat-sub"><?php echo date('Y-m-d', strtotime('-1 day')); ?> · 日报</div>
+				<div class="dash-stat-grid">
+					<a href="/getapi/console/report?tab=day" title="日调用报表"><b><?php echo (int)$dash_stats['yesterday']['api_count']; ?></b><span>接口总数</span></a>
+					<a href="/getapi/console/report?tab=day" title="日调用报表"><b class="is-ok"><?php echo (int)$dash_stats['yesterday']['success']; ?></b><span>调用成功</span></a>
+					<a href="/getapi/console/report?tab=day" title="日调用报表"><b class="is-bad"><?php echo (int)$dash_stats['yesterday']['fail']; ?></b><span>调用失败</span></a>
+					<a href="/getapi/console/report?tab=day" title="日调用报表"><b class="is-warn"><?php echo number_format((float)$dash_stats['yesterday']['points'], 4, '.', ''); ?></b><span>消费点数</span></a>
+				</div>
+			</section>
+		</div>
+		<div class="col-md-6 col-xl-3">
+			<section class="dash-card dash-stat">
+				<div class="dash-stat-hd"><span class="dash-stat-title"><i class="ti ti-calendar-stats"></i>近30日调用</span></div>
+				<div class="dash-stat-sub">截至昨日的30个自然日 · 日报</div>
+				<div class="dash-stat-grid">
+					<a href="/getapi/console/report?tab=day" title="日调用报表"><b><?php echo (int)$dash_stats['d30']['api_count']; ?></b><span>接口总数</span></a>
+					<a href="/getapi/console/report?tab=day" title="日调用报表"><b class="is-ok"><?php echo (int)$dash_stats['d30']['success']; ?></b><span>调用成功</span></a>
+					<a href="/getapi/console/report?tab=day" title="日调用报表"><b class="is-bad"><?php echo (int)$dash_stats['d30']['fail']; ?></b><span>调用失败</span></a>
+					<a href="/getapi/console/report?tab=day" title="日调用报表"><b class="is-warn"><?php echo number_format((float)$dash_stats['d30']['points'], 4, '.', ''); ?></b><span>消费点数</span></a>
+				</div>
+			</section>
+		</div>
+		<div class="col-md-6 col-xl-3">
+			<section class="dash-card dash-stat">
+				<div class="dash-stat-hd"><span class="dash-stat-title"><i class="ti ti-chart-histogram"></i>近一年调用</span></div>
+				<div class="dash-stat-sub">{$dash_stats.year_range} · 月报</div>
+				<div class="dash-stat-grid">
+					<a href="/getapi/console/report?tab=month" title="月调用报表"><b><?php echo (int)$dash_stats['year']['api_count']; ?></b><span>接口总数</span></a>
+					<a href="/getapi/console/report?tab=month" title="月调用报表"><b class="is-ok"><?php echo (int)$dash_stats['year']['success']; ?></b><span>调用成功</span></a>
+					<a href="/getapi/console/report?tab=month" title="月调用报表"><b class="is-bad"><?php echo (int)$dash_stats['year']['fail']; ?></b><span>调用失败</span></a>
+					<a href="/getapi/console/report?tab=month" title="月调用报表"><b class="is-warn"><?php echo number_format((float)$dash_stats['year']['points'], 4, '.', ''); ?></b><span>消费点数</span></a>
+				</div>
+			</section>
+		</div>
+	</div>
+
+	<!-- ==================== 第三行：最近调用记录（最新10条，30s轮询） ==================== -->
+	<div class="card table-card dash-recent">
+		<div class="card-header">
+			<h3 class="card-title"><i class="ti ti-receipt"></i> 最近调用记录</h3>
+			<div class="card-actions">
+				<a href="/getapi/console/bills" class="btn btn-sm btn-outline-primary">查看更多<i class="ti ti-chevron-right"></i></a>
+			</div>
+		</div>
+		<div class="card-body p-0">
+			<div class="table-responsive">
+				<table class="table table-vcenter card-table">
+					<colgroup>
+						<col>
+						<col width="90">
+						<col width="130">
+						<col width="170">
+					</colgroup>
+					<thead>
+						<tr><th>接口名称</th><th>调用结果</th><th>扣费（元）</th><th>调用时间</th></tr>
+					</thead>
+					<tbody id="dashRecentBody">
+						<tr class="dash-table-tip"><td colspan="4">加载中…</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<!-- ==================== 快捷功能（PC/手机同构宫格） ==================== -->
+	<div class="mc-panel">
+		<div class="mc-panel-hd">
+			<span><i class="ti-bolt"></i> 快捷功能</span>
+		</div>
+		<div class="mc-panel-bd">
+			<div class="mc-quick-grids">
+				<a href="/getapi/console/subscriptions" class="mc-quick-item"><i class="ti-plug-connected"></i><span>我的接口</span></a>
+				<a href="/getapi/console/bills" class="mc-quick-item"><i class="ti-receipt"></i><span>调用记录</span></a>
+				<a href="/getapi/console/report" class="mc-quick-item"><i class="ti-chart-line"></i><span>接口统计报表</span></a>
+				<a href="/getapi/console/favorites" class="mc-quick-item"><i class="ti-star"></i><span>我的收藏</span></a>
+				<a href="/docs" class="mc-quick-item" target="_blank"><i class="ti-book"></i><span>API文档</span></a>
+				<a href="/member/settings/appkey" class="mc-quick-item"><i class="ti-key"></i><span>API设置</span></a>
+				<a href="/member/index/profile" class="mc-quick-item"><i class="ti-id"></i><span>帐号信息</span></a>
+				<a href="/member/index/changepwd" class="mc-quick-item"><i class="ti-lock"></i><span>修改密码</span></a>
+				<a href="/member/index/loginlog" class="mc-quick-item"><i class="ti-login"></i><span>登录日志</span></a>
+				<a href="/paypoint" {if condition="!isMobile_overall()"}data-open="/paypoint" data-title="点数充值" data-height="650"{/if} class="mc-quick-item"><i class="ti-coin"></i><span>点数充值</span></a>
+				<a href="/pay/addmoney/paycard" {if condition="!isMobile_overall()"}data-open="/pay/addmoney/paycard" data-title="卡密充值" data-height="650"{/if} class="mc-quick-item"><i class="ti-credit-card"></i><span>卡密充值</span></a>
+				<a href="/member/index/tongzhi" class="mc-quick-item"><i class="ti-bell"></i><span>通知设置</span></a>
+			</div>
+		</div>
 	</div>
 </div>
 
-<div class="mm-sec">
-	<h3 class="mm-sec-title">开发者中心</h3>
-	<div class="mm-grid">
-		<a class="mm-item" href="/getapi/console/subscriptions"><i class="ti-plug-connected"></i><span>我的接口</span></a>
-		<a class="mm-item" href="/getapi/console/bills"><i class="ti-receipt"></i><span>调用记录</span></a>
-		<a class="mm-item" href="/getapi/console/stats"><i class="ti-chart-line"></i><span>调用统计</span></a>
-		<a class="mm-item" href="/getapi/console/favorites"><i class="ti-star"></i><span>我的收藏</span></a>
-		<a class="mm-item" href="/member/settings/appkey"><i class="ti-key"></i><span>API设置</span></a>
-		<a class="mm-item" href="/docs"><i class="ti-book"></i><span>API文档</span></a>
-	</div>
-</div>
+<script>
+// 仪表盘轮询：今日统计+点数走 /member/index/dashLive，最近10条记录复用调用记录页现成 AJAX。
+// 30s 自动刷新（页面隐藏时跳过省资源）+ 手动刷新；接口名等用户可控内容一律转义防 XSS。
+Theme.ready(function () {
+	var POLL_MS = 30000;
+	var refreshing = false;
 
-<div class="mm-sec">
-	<h3 class="mm-sec-title">账号管理</h3>
-	<div class="mm-grid">
-		<a class="mm-item" href="/member/index/profile"><i class="ti-id"></i><span>帐号信息</span></a>
-		<a class="mm-item" href="/member/index/changepwd"><i class="ti-lock"></i><span>修改密码</span></a>
-		<a class="mm-item" href="/member/index/loginlog"><i class="ti-login"></i><span>登录日志</span></a>
-		<a class="mm-item" href="/paypoint?uid={$userinfo.id}"><i class="ti-coin"></i><span>点数充值</span></a>
-		<a class="mm-item" href="/pay/addmoney/paycard"><i class="ti-credit-card"></i><span>卡密充值</span></a>
-		<a class="mm-item" href="/member/index/tongzhi"><i class="ti-bell"></i><span>通知设置</span></a>
-	</div>
-</div>
-{else}
-<!-- ==================== PC端 ==================== -->
+	function fmtInt(v) { return String(Number(v) || 0); }
+	function fmtPoint(v) { return (Number(v) || 0).toFixed(4); }
+	function fmtBalance(v) {
+		var n = Number(v) || 0;
+		return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+	}
+	function switchBadge(enabled, empty) {
+		if (empty) return '<span class="dash-badge is-muted">未生成</span>';
+		return Number(enabled) === 1 ? '<span class="dash-badge is-ok">开启</span>' : '<span class="dash-badge is-bad">关闭</span>';
+	}
 
-<!-- 用户信息条 -->
-<div class="mc-userbar theme-gap-sm">
-	<div class="mc-userbar-left">
-		<img class="mc-avatar" src="{$userinfo.avatar|get_file_path}" alt="{$userinfo.username}">
-		<div class="mc-userinfo">
-			<h1 class="mc-name">{$userinfo.username}<span class="mc-uid">UID:{$userinfo.id}</span></h1>
-			<p class="mc-meta">
-				<span><i class="ti-mail"></i> {$me_email}</span>
-				<span><i class="ti-clock"></i> {$me_reg_time} 加入</span>
-				<span><i class="ti-users"></i> {$me_groupname}</span>
-				<span><i class="ti-circle-check"></i> {if $userinfo['status']==0}账号异常{else}账号正常{/if}</span>
-			</p>
-		</div>
-	</div>
-	<div class="mc-userbar-right">
-		<a href="/member/index/profile" class="btn btn-primary btn-sm mc-ghost-btn"><i class="ti-user-edit"></i> 资料设置</a>
-		<a href="/member/index/changepwd" class="btn btn-primary btn-sm mc-ghost-btn"><i class="ti-lock"></i> 修改密码</a>
-	</div>
-</div>
+	function costHtml(d) {
+		var cost = parseFloat(d.point_cost) || 0;
+		if (d.price_mode === 'per_upstream_cost') {
+			if (cost > 0) return '<span class="dash-money">' + cost.toFixed(4) + '</span>';
+			var b = d.postpaid_bill;
+			if (b && parseFloat(b.charge_amount) > 0) return '<span class="dash-warn">待结算 ' + parseFloat(b.charge_amount).toFixed(4) + '</span>';
+			if (b) return '<span class="dash-muted">零成本</span>';
+			return '<span class="dash-warn">待出账</span>';
+		}
+		return cost > 0 ? '<span class="dash-money">' + cost.toFixed(4) + '</span>' : '<span class="dash-muted">免费</span>';
+	}
 
-<!-- API 数据概览 -->
-<div class="mc-asset">
-	<a class="mc-asset-card mc-asset-1" href="/paypoint?uid={$userinfo.id}">
-		<div class="mc-asset-icon"><i class="ti-coin"></i></div>
-		<div class="mc-asset-body">
-			<div class="mc-asset-label">剩余点数</div>
-			<div class="mc-asset-value"><?php echo number_format($userinfo['point'], 2, '.', '');?> <small>元</small></div>
-		</div>
-	</a>
-	<a class="mc-asset-card mc-asset-2" href="/getapi/console/subscriptions">
-		<div class="mc-asset-icon"><i class="ti-plug-connected"></i></div>
-		<div class="mc-asset-body">
-			<div class="mc-asset-label">已申请接口</div>
-			<div class="mc-asset-value">{$api_sub_count} <small>个</small></div>
-		</div>
-	</a>
-	<a class="mc-asset-card mc-asset-3" href="/getapi/console/stats">
-		<div class="mc-asset-icon"><i class="ti-activity"></i></div>
-		<div class="mc-asset-body">
-			<div class="mc-asset-label">今日调用</div>
-			<div class="mc-asset-value">{$api_today_calls} <small>次</small></div>
-		</div>
-	</a>
-	<a class="mc-asset-card mc-asset-4" href="/getapi/console/bills">
-		<div class="mc-asset-icon"><i class="ti-receipt"></i></div>
-		<div class="mc-asset-body">
-			<div class="mc-asset-label">本月消费</div>
-			<div class="mc-asset-value">{$api_month_cost} <small>元</small></div>
-		</div>
-	</a>
-</div>
+	function renderRecent(list) {
+		var $body = $('#dashRecentBody');
+		if (!list || !list.length) {
+			$body.html('<tr class="dash-table-tip"><td colspan="4">暂无调用记录，去 <a href="/docs">API大厅</a> 挑选接口吧</td></tr>');
+			return;
+		}
+		var html = '';
+		list.forEach(function (d) {
+			var name = Theme.util.escape(d.product_name || '未知接口');
+			var kw = encodeURIComponent(d.jk_mark && d.jk_mark !== '-' ? d.jk_mark : (d.product_name || ''));
+			var ok = Number(d.code) === 0;
+			html += '<tr>'
+				+ '<td><a class="dash-recent-name" href="/getapi/console/bills?cx_keyword=' + kw + '" title="查看该接口的调用记录">' + name + '</a></td>'
+				+ '<td><span class="dash-badge ' + (ok ? 'is-ok' : 'is-bad') + '">' + (ok ? '成功' : '失败') + '</span></td>'
+				+ '<td>' + costHtml(d) + '</td>'
+				+ '<td class="dash-recent-time">' + Theme.util.formatDate(d.create_time * 1000, 'yyyy-MM-dd HH:mm:ss') + '</td>'
+				+ '</tr>';
+		});
+		$body.html(html);
+	}
 
-<!-- 快捷功能 -->
-<div class="mc-panel">
-	<div class="mc-panel-hd">
-		<span><i class="ti-bolt"></i> 快捷功能</span>
-	</div>
-	<div class="mc-panel-bd">
-		<div class="mc-quick-grids">
-			<a href="/getapi/console/subscriptions" class="mc-quick-item">
-				<i class="ti-plug-connected"></i>
-				<span>我的接口</span>
-			</a>
-			<a href="/getapi/console/bills" class="mc-quick-item">
-				<i class="ti-receipt"></i>
-				<span>调用记录</span>
-			</a>
-			<a href="/getapi/console/stats" class="mc-quick-item">
-				<i class="ti-chart-line"></i>
-				<span>调用统计</span>
-			</a>
-			<a href="/getapi/console/favorites" class="mc-quick-item">
-				<i class="ti-star"></i>
-				<span>我的收藏</span>
-			</a>
-			<a href="/docs" class="mc-quick-item" target="_blank">
-				<i class="ti-book"></i>
-				<span>API文档</span>
-			</a>
-			<a href="/member/settings/appkey" class="mc-quick-item">
-				<i class="ti-key"></i>
-				<span>API设置</span>
-			</a>
-			<a href="/member/index/profile" class="mc-quick-item">
-				<i class="ti-id"></i>
-				<span>帐号信息</span>
-			</a>
-			<a href="/member/index/changepwd" class="mc-quick-item">
-				<i class="ti-lock"></i>
-				<span>修改密码</span>
-			</a>
-			<a href="/member/index/loginlog" class="mc-quick-item">
-				<i class="ti-login"></i>
-				<span>登录日志</span>
-			</a>
-			<a href="/paypoint?uid={$userinfo.id}" class="mc-quick-item">
-				<i class="ti-coin"></i>
-				<span>点数充值</span>
-			</a>
-			<a href="/pay/addmoney/paycard" class="mc-quick-item">
-				<i class="ti-credit-card"></i>
-				<span>卡密充值</span>
-			</a>
-			<a href="/member/index/tongzhi" class="mc-quick-item">
-				<i class="ti-bell"></i>
-				<span>通知设置</span>
-			</a>
-		</div>
-	</div>
-</div>
+	function refreshDash(manual) {
+		if (refreshing) return;
+		refreshing = true;
+		var $btn = $('#dashRefreshBtn, #dashTotalRefresh').addClass('is-spinning');
+		var done = 0;
+		function finish() {
+			if (++done < 2) return;
+			refreshing = false;
+			$btn.removeClass('is-spinning');
+		}
+		$.get('/member/index/dashLive', { _t: Date.now() }, function (res) {
+			if (res && Number(res.code) === 1 && res.data) {
+				var t = res.data.today || {};
+				$('[data-today="api_count"]').text(fmtInt(t.api_count));
+				$('[data-today="success"]').text(fmtInt(t.success));
+				$('[data-today="fail"]').text(fmtInt(t.fail));
+				$('[data-today="points"]').text(fmtPoint(t.points));
+				$('#dashPoint').text(fmtBalance(res.data.point));
+				$('#dashRefreshAt').text(res.data.time || '');
+				// 顶部累计条 + 账号/接口参数动态字段（昨日/30日/一年三卡不刷新）
+				var tt = res.data.total || {};
+				$('#dashTotalUntil').text(res.data.until || '');
+				$('#dashTotalCount').text(fmtInt(tt.count_total));
+				$('#dashTotalPoints').text(fmtPoint(tt.use_points));
+				var m = res.data.me || {};
+				$('#dashLastTime').text(m.last_login_time > 0 ? Theme.util.formatDate(m.last_login_time * 1000, 'yyyy-MM-dd HH:mm') : '-');
+				$('#dashLastIp').text(Theme.util.escape(m.last_login_ip || '-'));
+				$('#dashStatus').html(Number(m.status) === 1
+					? '<span class="dash-badge is-ok"><i class="ti ti-circle-check"></i>账号正常</span>'
+					: '<span class="dash-badge is-bad"><i class="ti ti-ban"></i>账号已禁用</span>');
+				var sh = Number(m.ischeck_shiming);
+				var shMap = { 9: ['is-ok', '已认证'], 1: ['is-warn', '审核中'], 4: ['is-bad', '未通过'] };
+				var shb = shMap[sh] || ['is-muted', '未认证'];
+				$('#dashRealname').html('<span class="dash-badge ' + shb[0] + '">' + shb[1] + '</span>');
+				$('#dashRealnameFoot').html((sh === 9 ? '查看' : '去认证') + '<i class="ti ti-chevron-right"></i>');
+				var a = res.data.api || {};
+				$('#dashApiCount').text(fmtInt(res.data.api_sub_count));
+				$('#dashKeyTotal').html(switchBadge(a.api_enabled, false));
+				$('#dashKeyMain').html(switchBadge(a.appkey_enabled, a.appkey_empty));
+				$('#dashKeyDep').html(switchBadge(a.dep_enabled, a.dep_key_empty));
+			} else if (manual) {
+				Theme.dialog.msg(res && res.msg || '刷新失败，请稍后重试', 'error');
+			}
+		}, 'json').fail(function () {
+			if (manual) Theme.dialog.msg('网络异常，请稍后重试', 'error');
+		}).always(finish);
+		$.get('/getapi/console/bills', { page: 1, limit: 10, _t: Date.now() }, function (res) {
+			if (res && Number(res.code) === 0) {
+				renderRecent(res.data || []);
+			} else if (manual) {
+				Theme.dialog.msg('调用记录加载失败', 'error');
+			}
+		}, 'json').fail(function () {
+			$('#dashRecentBody').html('<tr class="dash-table-tip"><td colspan="4">加载失败，点击今日卡片右上角刷新重试</td></tr>');
+		}).always(finish);
+	}
 
-{/if}
-
+	$('#dashRefreshBtn').on('click', function () { refreshDash(true); });
+	$('#dashTotalRefresh').on('click', function () { refreshDash(true); });
+	refreshDash(false);
+	window.setInterval(function () {
+		if (document.hidden) return; // 页面不可见时不空耗请求
+		refreshDash(false);
+	}, POLL_MS);
+});
+</script>
 {include file="footer" /}

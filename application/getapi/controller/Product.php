@@ -14,8 +14,8 @@ namespace app\getapi\controller;
 use app\common\controller\Adminbase;
 use app\getapi\model\GetapiProduct as ProductModel;
 use app\getapi\model\GetapiCategory;
+use app\getapi\service\GatewayService;
 use think\exception\ValidateException;
-use think\facade\Cache;
 
 class Product extends Adminbase
 {
@@ -302,12 +302,11 @@ class Product extends Adminbase
     }
 
     /**
-     * 清除产品相关 Redis 缓存（产品配置 + 该产品的所有订阅缓存）
+     * 清除产品相关 Redis 缓存（委托缓存属主 GatewayService，键名只在那一处维护）
      */
     public static function clearProductCache($jkMark)
     {
-        if (!$jkMark) return;
-        Cache::rm('gw:product:' . $jkMark);
+        GatewayService::invalidateProduct($jkMark);
         // 订阅缓存按 uid:product_id 存储，无法按 product_id 批量清除，依赖 5 分钟 TTL 自然过期
     }
 }

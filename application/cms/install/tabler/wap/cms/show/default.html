@@ -2,6 +2,7 @@
 	{php}
 		// 公告栏目（站点配置 web_site_gglmid，线上为 31 平台公告）下的文章是正式公告，
 		// 只保留标题、发布时间与正文，问答对/相关文章/评论/标签一律不显示，页面更简洁正规。
+		// 另：【常见问题】与【相关文章】两个区块已在所有栏目统一去掉（与 PC 端 default.html 同口径）。
 		$is_notice_article = (string) config('web_site_gglmid') !== '' && (string) config('web_site_gglmid') === (string) (isset($catid) ? $catid : '');
 		{/php}
 		{include file="../../overall/wap/header" /}
@@ -19,7 +20,6 @@
 				{$content|raw}
 			</div>
 			{if !$is_notice_article}
-			{include file="../../pc/cms/common/faq" /}
 			<!--S 标签 -->
 			{notempty name="tags"}
 			<div class="md-tags">
@@ -32,18 +32,6 @@
 			{include file="../../pc/cms/common/comments" /}
 			{/if}
 		</article>
-		{if !$is_notice_article}
-		<!--S 相关文章 -->
-		<div class="md-related">
-			<h4><i class="ti-file-text"></i> 相关文章</h4>
-			{yzn module="cms" action="lists" catid="$catid" cache="3600" order="updatetime DESC" num="3" return="data"}
-			{volist name="data" id="vo"}
-			<a href="{$vo.url}">{$vo.title}</a>
-			{/volist}
-			{/yzn}
-		</div>
-		<!--E 相关文章 -->
-		{/if}
 		{if !$is_notice_article}
 		<div class="md-foot">更新于：<span id="readnum">{$updatetime|date='Y-m-d H:i'}</span></div>
 		{/if}

@@ -1,9 +1,10 @@
 <?php
 /*
-通用计划任务-每小时执行
+通用计划任务-每天 01:30 执行一次
 cd /www/wwwroot/你的站点目录
 /www/server/php/74/bin/php think General
 
+注意：各子任务自带日锁/幂等，重复执行不会重复扣费或重复清理。
 */
 
 namespace app\common\command;
@@ -31,6 +32,11 @@ class General extends Command {
 		$this->spend();
 		$this->msg_notification();
 		$this->member_loginlog();
+		$this->admin_loginlog();
+		$this->aimodule_task_log();
+		$this->adminlog();
+		$this->ems_sms();
+		$this->xt_order();
 		$this->getapi_log();
 		$this->spend_queue();
 		$this->log_queue();
@@ -39,19 +45,23 @@ class General extends Command {
 		$this->postpaid_reconcile();
 		$this->prepay_refund_sweep();
 		$this->postpaid_nonce();
+		$this->postpaid_bill();
+		$this->search_daily();
     }
 	
-	// 清理过期的积分增加流水日志
+	// 清理超过1年的积分增加流水日志（入账记录属财务凭证，留存1年）
+	// 只删 status=succ 终态行：旧回调路径靠 Account::settle() 查行落账，
+	// 未终态行保留防迟到支付无法入账（与后台一键清理的分级保护同口径）
 	protected function account() {
-		$inputtime = strtotime('-60 day', time()); // 当前时间减少N小时
-		$result = Db::name('pay_account')->where('addtime', '<', $inputtime)->delete();
-		echo "清理过期的积分增加流水日志 - 成功删除 {$result} 条记录。";
+		$inputtime = strtotime('-365 day', time());
+		$result = Db::name('pay_account')->where('status', 'succ')->where('addtime', '<', $inputtime)->delete();
+		echo "清理超过1年的积分增加流水日志 - 成功删除 {$result} 条记录。";
 		echo PHP_EOL;
 	}
 	
-	// 清理过期的积分减少流水日志
+	// 清理超过1年的积分减少流水日志（消费记录属财务凭证，留存1年；未结算后付费流水由 Retention 守卫保留）
 	protected function spend() {
-		$inputtime = strtotime('-60 day', time()); // 当前时间减少N小时
+		$inputtime = strtotime('-365 day', time());
 		$query = Db::name('pay_spend')->where('addtime', '<', $inputtime);
 		$result = \app\getapi\service\PostpaidRetention::protectSpendQuery($query)->delete();
 		echo "清理过期的积分减少流水日志 - 成功删除 {$result} 条记录。";
@@ -66,11 +76,53 @@ class General extends Command {
 		echo PHP_EOL;
 	}
 	
-	// 清理超过90天的会员登录日志
+	// 清理超过60天的会员登录日志
 	protected function member_loginlog() {
-		$inputtime = strtotime('-90 day', time());
+		$inputtime = strtotime('-60 day', time());
 		$result = Db::name('member_loginlog')->where('login_time', '<', $inputtime)->delete();
-		echo "清理超过90天的登录日志 - 成功删除 {$result} 条记录。";
+		echo "清理超过60天的会员登录日志 - 成功删除 {$result} 条记录。";
+		echo PHP_EOL;
+	}
+
+	// 清理超过60天的管理员登录日志
+	protected function admin_loginlog() {
+		$inputtime = strtotime('-60 day', time());
+		$result = Db::name('admin_loginlog')->where('login_time', '<', $inputtime)->delete();
+		echo "清理超过60天的管理员登录日志 - 成功删除 {$result} 条记录。";
+		echo PHP_EOL;
+	}
+
+	// 清理超过60天的AI任务执行日志（每日兜底；TaskExecutor 内另有1%概率清理，读同一设置 log_retain_days=60）
+	protected function aimodule_task_log() {
+		$inputtime = strtotime('-60 day', time());
+		$result = Db::name('aimodule_task_log')->where('create_time', '<', $inputtime)->delete();
+		echo "清理超过60天的AI任务日志 - 成功删除 {$result} 条记录。";
+		echo PHP_EOL;
+	}
+
+	// 清理超过1年的管理员操作审计日志
+	protected function adminlog() {
+		$inputtime = strtotime('-365 day', time());
+		$result = Db::name('adminlog')->where('create_time', '<', $inputtime)->delete();
+		echo "清理超过1年的管理员操作日志 - 成功删除 {$result} 条记录。";
+		echo PHP_EOL;
+	}
+
+	// 清理超过30天的邮箱/短信验证码记录（验证码分钟级即失效，30天留存纯审计）
+	protected function ems_sms() {
+		$inputtime = strtotime('-30 day', time());
+		$ems = Db::name('ems')->where('create_time', '<', $inputtime)->delete();
+		$sms = Db::name('sms')->where('create_time', '<', $inputtime)->delete();
+		echo "清理超过30天的验证码记录 - 邮箱 {$ems} 条、短信 {$sms} 条。";
+		echo PHP_EOL;
+	}
+
+	// 清理超过1年的充值订单：只删已支付终态(status=1)；
+	// 未支付行保留，与 pay_account「非终态保留防迟到回调」的保护语义一致
+	protected function xt_order() {
+		$inputtime = strtotime('-365 day', time());
+		$result = Db::name('xt_order')->where('status', 1)->where('inputtime', '<', $inputtime)->delete();
+		echo "清理超过1年的充值订单 - 成功删除 {$result} 条记录。";
 		echo PHP_EOL;
 	}
 
@@ -96,6 +148,24 @@ class General extends Command {
 		$query = Db::name('getapi_postpaid_nonce');
 		$deleted = \app\getapi\service\PostpaidRetention::nonceCleanupQuery($query)->delete();
 		echo "清理过期后付费签名 nonce - 删除 {$deleted} 条。";
+		echo PHP_EOL;
+	}
+
+	// 清理已结算的上游通知账单（400天，判据在 PostpaidRetention）。
+	// 必须晚于 spend() 执行且留存长于 pay_spend 的365天：
+	// protectSpendQuery 靠「存在已结算账单」放行 settle 消费流水，账单先删会让流水被永久保护。
+	protected function postpaid_bill() {
+		$query = Db::name('getapi_postpaid_bill');
+		$deleted = \app\getapi\service\PostpaidRetention::billCleanupQuery($query)->delete();
+		echo "清理已结算后付费账单 - 删除 {$deleted} 条。";
+		echo PHP_EOL;
+	}
+
+	// 修剪热搜窗口外的搜索日桶（窗口30天，更早的桶不再参与排名，只增不减会无限膨胀）
+	protected function search_daily() {
+		$since = date('Y-m-d', strtotime('-' . \app\common\library\SearchStat::WINDOW_DAYS . ' days'));
+		$result = Db::name('search_keyword_daily')->where('stat_day', '<', $since)->delete();
+		echo "修剪热搜窗口外搜索日桶 - 删除 {$result} 条。";
 		echo PHP_EOL;
 	}
 
@@ -176,7 +246,7 @@ class General extends Command {
 		echo PHP_EOL;
 	}
 
-	// 回写网关调用计数 gw:call_count:{id} → yzn_getapi_product.call_count（前台“最热”排序用）
+	// 回写网关调用计数 gw:call_count:{id} → yzn_getapi_product.call_count
 	// （计数迁移：请求路径改为 Redis INCR，由此定时任务回写 DB；用 getSet 原子取增量，幂等且不丢并发计数）
 	protected function call_count_flush() {
 		$r = $this->getRedis();
@@ -212,7 +282,7 @@ class General extends Command {
 		echo PHP_EOL;
 	}
 
-	// 对账快照与上游  worker 使用同一原子导出入口；失败开响，不静默跳过。
+	// 对账快照与 上游 worker 使用同一原子导出入口；失败开响，不静默跳过。
 	protected function postpaid_reconcile() {
 		$path = PostpaidReconcileService::exportSnapshot();
 		echo "后付费双侧只读对账 - 快照已导出：{$path}" . PHP_EOL;

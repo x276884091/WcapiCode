@@ -570,7 +570,7 @@ CREATE TABLE `yzn_getapi_postpaid_bill` (
   KEY `idx_cx` (`cx_code`),
   KEY `idx_platform_bill` (`platform_uid`,`bill_no`),
   KEY `idx_intent` (`intent_no`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（本站）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（本站 侧）';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_getapi_postpaid_intent`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -723,6 +723,51 @@ CREATE TABLE `yzn_getapi_setting` (
   KEY `group` (`group`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='API平台设置表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_getapi_user_daycount_log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_getapi_user_daycount_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '用户ID（member.id）',
+  `jk_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '接口ID（getapi_product.id）',
+  `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT '接口标识（快照）',
+  `jk_name` varchar(100) NOT NULL DEFAULT '' COMMENT '接口名称（快照）',
+  `count_success` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用成功次数（code=0）',
+  `count_fail` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用失败次数（code<>0）',
+  `count_total` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '总调用次数（成功+失败）',
+  `use_points` decimal(12,4) NOT NULL DEFAULT '0.0000' COMMENT '支出点数（仅已结算 point_status=1）',
+  `average_time` decimal(10,3) NOT NULL DEFAULT '0.000' COMMENT '平均调用耗时(秒，成功且latency_ms>0的调用)',
+  `count_year` smallint(5) unsigned NOT NULL DEFAULT '0' COMMENT '归属年（如2026）',
+  `count_month` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '归属月（1-12）',
+  `count_day` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '归属日（1-31）',
+  `created_at` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '报表生成时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_uid_jk_day` (`uid`,`jk_id`,`count_year`,`count_month`,`count_day`),
+  KEY `idx_day` (`count_year`,`count_month`,`count_day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户API日调用统计报表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_getapi_user_monthcount_log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_getapi_user_monthcount_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '用户ID（member.id）',
+  `jk_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '接口ID（getapi_product.id）',
+  `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT '接口标识（快照）',
+  `jk_name` varchar(100) NOT NULL DEFAULT '' COMMENT '接口名称（快照）',
+  `count_success` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用成功次数（code=0）',
+  `count_fail` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用失败次数（code<>0）',
+  `count_total` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '总调用次数（成功+失败）',
+  `use_points` decimal(12,4) NOT NULL DEFAULT '0.0000' COMMENT '支出点数（仅已结算 point_status=1）',
+  `average_time` decimal(10,3) NOT NULL DEFAULT '0.000' COMMENT '平均调用耗时(秒，按日成功次数加权)',
+  `count_year` smallint(5) unsigned NOT NULL DEFAULT '0' COMMENT '归属年（如2026）',
+  `count_month` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '归属月（1-12）',
+  `created_at` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '报表生成时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_uid_jk_month` (`uid`,`jk_id`,`count_year`,`count_month`),
+  KEY `idx_month` (`count_year`,`count_month`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户API月调用统计报表';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_links`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -795,6 +840,8 @@ CREATE TABLE `yzn_member_api` (
   `dep_ip_whitelist_enabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '副key IP白名单开关:1=启用,0=关闭',
   `dep_ip_whitelist` text COMMENT '副key IP白名单(每行一个IP或CIDR)',
   `adj_api_open` tinyint(1) NOT NULL DEFAULT '0' COMMENT '自动添加接口开关 0=关闭 1=开启',
+  `count_total` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '累计成功调用次数(累加不清0,口径=日报count_success,截至昨日)',
+  `use_points` decimal(12,4) NOT NULL DEFAULT '0.0000' COMMENT '累计消耗点数(累加不清0,口径=日报已结算use_points,截至昨日)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uid` (`uid`),
   UNIQUE KEY `uk_appkey` (`appkey`),
@@ -1446,21 +1493,6 @@ CREATE TABLE `yzn_transfer_record` (
   KEY `status` (`status`),
   KEY `inputtime` (`inputtime`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='快捷转账记录表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `yzn_visitor_log`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `yzn_visitor_log` (
-  `id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
-  `ip` varchar(255) COLLATE utf8_unicode_ci DEFAULT '' COMMENT 'IP地址',
-  `inputtime` int(10) unsigned DEFAULT '0' COMMENT '创建时间',
-  `updatetime` int(10) unsigned DEFAULT '0' COMMENT '更新时间',
-  `event` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL COMMENT '事件',
-  `beizhu` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL COMMENT '备注',
-  `cishu` int(11) unsigned NOT NULL DEFAULT '0' COMMENT '次数',
-  `status` int(2) unsigned NOT NULL DEFAULT '0' COMMENT '状态',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci COMMENT='访客日志模型表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_wechatgzh_article_sync`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

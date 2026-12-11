@@ -99,7 +99,7 @@ var table = Theme.table;
 			{ field: 'point_cost', width: 100, title: '扣费(元)', templet: '#point_cost'},
 			{ field: 'ip', width: 130, title: '调用IP'},
 			{ field: 'code', width: 90, title: '调用结果', templet: '#code_status'},
-			{ field: 'latency_ms', width: 90, title: '耗时(ms)'},
+			{ field: 'latency_ms', width: 90, title: '耗时(秒)', templet: function (d) { return (Number(d.latency_ms || 0) / 1000).toFixed(3); } },
 			{ field: 'create_time', width: 180, title: '调用时间', templet: '#create_time'},
 			{ fixed: 'right', width: 70, title: '操作', toolbar: '#barTool' }
         ]],

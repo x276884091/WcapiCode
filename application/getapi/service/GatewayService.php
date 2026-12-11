@@ -55,9 +55,15 @@ class GatewayService
             // \Throwable 同时覆盖 \Error（如内存耗尽），\Exception 挡不住 PHP7 的 Error
             $code = $e->getCode() ?: 50000;
             $desc = $e->getMessage();
-            // 鉴权失败也记录日志（安全监控）
-            // uid 尽力还原（pid 与 member.id/member_api.uid 同值），避免恒为 0 导致按用户回查不到
-            self::pushFailureLog($jkMark, self::resolveAttemptedUid(), $params, $code, $desc, $source, $requestId);
+            // 失败日志只记「能归属到具体用户」的拒绝：key 已关闭、IP 不在白名单、账号被禁用
+            // 这类是双方系统层面的失败（key 有效、uid 可还原），保留作安全监控。
+            // 缺凭证 / key 不存在属于调用方自身问题：无法归属任何用户，写进去只能是 uid=0 的
+            // 空记录（2026-12-10 实测 152 条全为此类，全部未扣费、无一成功），既污染调用日志
+            // 与展示，也不构成「双方代码」层面的鉴权失败，故不落库。
+            $attemptUid = self::resolveAttemptedUid();
+            if ($attemptUid > 0) {
+                self::pushFailureLog($jkMark, $attemptUid, $params, $code, $desc, $source, $requestId);
+            }
             return [
                 'code'       => $code,
                 'desc'       => $desc,
@@ -98,8 +104,14 @@ class GatewayService
         } catch (\Throwable $e) {
             $code = $e->getCode() ?: 50000;
             $desc = $e->getMessage();
-            // 受信调用失败也记录日志
-            self::pushFailureLog($jkMark, (int) $uid, $bizParams, $code, $desc, $source, $requestId);
+            // 受信调用失败也记录日志；但 uid 无效（内部传参错误）时只落应用日志，
+            // 不写 uid=0 的调用记录（调用日志 uid 不得为 0，2026-12-10 口径）
+            if ((int) $uid > 0) {
+                self::pushFailureLog($jkMark, (int) $uid, $bizParams, $code, $desc, $source, $requestId);
+            } else {
+                \think\facade\Log::error('trusted gateway call without uid: jk_mark=' . $jkMark
+                    . ', code=' . $code . ', ' . $desc);
+            }
             return [
                 'code'       => $code,
                 'desc'       => $desc,
@@ -468,11 +480,12 @@ class GatewayService
     }
 
     /**
-     * 按接口标识解析「已上架」接口（与 process() 共用 gw:product:{mark} 5 分钟缓存）
+     * 按接口标识解析「已上架」接口（gw:product:{mark} 5 分钟缓存的唯一公共入口，
+     * GatewayService / Tool 等消费方一律走本方法，不得各自复制缓存逻辑）
      * @param string $jkMark
      * @return array|null 接口不存在或已下架时返回 null
      */
-    protected static function resolveProduct($jkMark)
+    public static function resolveProduct($jkMark)
     {
         if ($jkMark === null || $jkMark === '') {
             return null;
@@ -490,18 +503,41 @@ class GatewayService
     }
 
     /**
-     * 记录鉴权 / 前置校验失败调用（只记能归属到具体接口的请求）
+     * 失效接口缓存（gw:product 键的唯一失效入口）。
+     * 凡写 yzn_getapi_product 的路径（后台编辑/上下架/删除、上游同步增改删）
+     * 落库后必须调用，否则网关最长 5 分钟仍按旧价格/旧状态计费放行。
+     * 新增接口也要调：清掉可能存在的「不存在(false)」哨兵，让新接口立即可调用。
+     * @param string $jkMark
+     */
+    public static function invalidateProduct($jkMark)
+    {
+        $jkMark = (string) $jkMark;
+        if ($jkMark !== '') {
+            Cache::rm('gw:product:' . $jkMark);
+        }
+    }
+
+    /**
+     * 记录鉴权 / 前置校验失败调用（只记「能归属到接口 + 能归属到用户」的请求）
      *
-     * 接口不存在或已下架（含 jk_mark 拼错）的请求一律不落库：这类请求连可归属的
-     * 接口都没有，写进去只能是 product_id=0 的空记录 —— 列表页接口名称与标识都显示
-     * 「-」，既不进任何接口的统计，也只会干扰排查。
-     * 接口存在但鉴权失败（缺凭证 / IP 不在白名单等）仍需保留，作为安全监控依据，
-     * 故先按 jk_mark 反查接口补全 product_id，避免写成 product_id=0。
+     * 两道归属闸，任一不满足即不落库：
+     * 1) 接口不存在或已下架（含 jk_mark 拼错）：连可归属的接口都没有，写进去只能是
+     *    product_id=0 的空记录 —— 列表页接口名称与标识都显示「-」，既不进任何接口的
+     *    统计，也只会干扰排查。
+     * 2) uid<=0（缺凭证 / key 不存在）：调用方自身问题，无法归属到任何用户，写进去
+     *    只能是 uid=0 的空记录。只有 key 有效、uid 可还原的系统侧拒绝（key 已关闭、
+     *    IP 不在白名单、账号被禁用等）才保留，作为安全监控依据。
+     * 接口存在时先按 jk_mark 反查补全 product_id，避免写成 product_id=0。
      * price_mode 恒为空串：失败调用未产生任何费用，不能带 per_upstream_cost 标记，
      * 否则「一键清理」的未结算流水保护会把这些零费用日志当成待结账流水永久保留。
      */
     protected static function pushFailureLog($jkMark, $uid, array $params, $code, $desc, $source, $requestId)
     {
+        // 最后一道闸：调用日志不允许出现 uid=0 的记录（2026-12-10 口径）。
+        // 内部受信通道传错 uid 也在此拦下，不污染业务表。
+        if ((int) $uid <= 0) {
+            return;
+        }
         $product = self::resolveProduct($jkMark);
         if (!$product) {
             return;
@@ -550,7 +586,9 @@ class GatewayService
     }
 
     /**
-     * 鉴权失败时尽力还原调用者 uid（仅用于失败日志的可观测性，不参与任何鉴权判定）
+     * 鉴权失败时尽力还原调用者 uid（仅用于失败日志的归属判定，不参与任何鉴权决策）
+     *
+     * 返回值同时决定这条失败日志落不落库：<=0（缺凭证 / key 不存在）不落，>0 才落。
      *
      * 必须走 AuthService 的统一入口：它内部先做非空/长度/空白校验再查 SQL。
      * 【旧行为】直接 where('appkey', $params['appkey']) 反查，空串凭证会命中库里

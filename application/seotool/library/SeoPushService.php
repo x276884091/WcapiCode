@@ -131,11 +131,11 @@ class SeoPushService
     }
 
     /**
-     * 清理N天前的推送日志
+     * 清理N天前的推送日志（默认60天，随 SeoTool 计划任务每日执行）
      * @param int $days 天数
      * @return int 删除条数
      */
-    public function cleanOldLogs($days = 30)
+    public function cleanOldLogs($days = 60)
     {
         $expireTime = time() - $days * 86400;
         return Db::name('seo_push_log')->where('create_time', '<', $expireTime)->delete();

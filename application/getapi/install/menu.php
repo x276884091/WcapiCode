@@ -42,6 +42,13 @@ return [
                 "icon"   => "icon-file-text-line",
             ],
             [
+                "route"  => "getapi/report/index",
+                "type"   => 1,
+                "status" => 1,
+                "name"   => "接口统计报表",
+                "icon"   => "icon-bar-chart-line",
+            ],
+            [
                 "route"  => "getapi/product_group/index",
                 "type"   => 1,
                 "status" => 1,

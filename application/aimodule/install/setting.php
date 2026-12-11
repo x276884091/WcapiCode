@@ -26,5 +26,5 @@ return array(
     'trigger_key'             => '',
     'dashscope_image_size'    => '2K',
     'context_cache_ttl'       => 86400,
-    'log_retain_days'         => 30,
+    'log_retain_days'         => 60,
 );

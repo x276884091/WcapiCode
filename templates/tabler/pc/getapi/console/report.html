@@ -1,0 +1,95 @@
+{include file="../member/header" /}
+<div class="row g-4">
+	<div class="col-md-3 col-sm-6">
+		<div class="stat-card">
+			<div class="stat-label">今日调用</div>
+			<div class="stat-value is-brand">{:number_format((float)$todayCalls, 0, '.', ',')}</div>
+		</div>
+	</div>
+	<div class="col-md-3 col-sm-6">
+		<div class="stat-card">
+			<div class="stat-label">本月消费(元)</div>
+			<div class="stat-value is-warn">{:number_format((float)$monthCost, 2, '.', ',')}</div>
+		</div>
+	</div>
+	<div class="col-md-3 col-sm-6">
+		<div class="stat-card">
+			<div class="stat-label">当前余额(元)</div>
+			<div class="stat-value is-success">{:number_format((float)$point, 2, '.', ',')}</div>
+		</div>
+	</div>
+	<div class="col-md-3 col-sm-6">
+		<div class="stat-card">
+			<div class="stat-label">已申请接口</div>
+			<div class="stat-value is-muted">{:number_format((float)$subCount, 0, '.', ',')}</div>
+		</div>
+	</div>
+</div>
+<div class="theme-tabs theme-tabs-brief mt-3">
+	<ul class="nav nav-tabs" role="tablist">
+		<li class="nav-item">
+			<a class="nav-link {if $tab != 'month'}active{/if}" href="/getapi/console/report?tab=day" role="tab" aria-selected="{if $tab != 'month'}true{else/}false{/if}">日调用报表</a>
+		</li>
+		<li class="nav-item">
+			<a class="nav-link {if $tab == 'month'}active{/if}" href="/getapi/console/report?tab=month" role="tab" aria-selected="{if $tab == 'month'}true{else/}false{/if}">月调用报表</a>
+		</li>
+	</ul>
+	<form class="theme-form" id="tableFilter" method="get">
+		<input type="hidden" name="tab" value="{$tab}">
+		<div class="theme-form-toolbar">
+			<div class="filter-item">
+				<label class="form-label" for="filterName">接口名称</label>
+				<input type="text" class="form-control" id="filterName" name="filter_name" value="{$filterName}" placeholder="按名称包含匹配">
+			</div>
+			<div class="filter-item">
+				<label class="form-label" for="filterMark">接口标识</label>
+				<input type="text" class="form-control" id="filterMark" name="filter_mark" value="{$filterMark}" placeholder="按标识包含匹配，如 jd_goods">
+			</div>
+			<div class="filter-item">
+				<label class="form-label" for="filterPeriod">归属日期</label>
+				<select name="period" id="filterPeriod" class="form-select">
+					{volist name="periodOptions" id="p"}
+					<option value="{$p}" {if $p == $period}selected{/if}>{$p}</option>
+					{/volist}
+				</select>
+			</div>
+			<button type="submit" class="btn btn-primary"><i class="ti ti-search"></i> 筛选</button>
+			{if $filterMark || $filterName}
+			<a href="/getapi/console/report?tab={$tab}" class="btn btn-outline-secondary"><i class="ti ti-x"></i> 清除</a>
+			{/if}
+		</div>
+	</form>
+	<!-- 表格内容区 -->
+	<div class="tab-content">
+		<div class="tab-pane show active">
+			<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<!-- 表格内容充填 -->
+<script>
+var table = Theme.table;
+
+table.render({
+	id: 'currentTable',
+	elem: '#currentTable',
+	filter: '#tableFilter',
+	title: '{if $tab == "month"}月调用报表{else /}日调用报表{/if}',
+	toolbar: ['refresh'],
+	url: "{$tableUrl}",
+	cols: [[
+		{ field: 'jk_name', title: '接口名称' },
+		{ field: 'jk_mark', width: 150, title: '接口标识' },
+		{ field: 'count_total', width: 90, title: '总次数' },
+		{ field: 'count_success', width: 80, title: '成功' },
+		{ field: 'count_fail', width: 80, title: '失败' },
+		{ field: 'use_points', width: 100, title: '点数', templet: function (d) { return Number(d.use_points || 0).toFixed(4); } },
+		{ field: 'average_time', width: 110, title: '平均耗时(秒)', templet: function (d) { return Number(d.average_time || 0).toFixed(3); } },
+		{ field: 'period', width: 110, title: '归属日期' },
+		{ field: 'created_date', width: 150, title: '统计生成日期' }
+	]],
+	page: {}
+});
+</script>
+{include file="../member/footer" /}

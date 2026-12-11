@@ -15,6 +15,7 @@ use app\cms\model\Cms as Cms_Model;
 use app\common\library\SearchStat;
 use app\getapi\model\GetapiCategory;
 use app\getapi\model\GetapiProduct;
+use app\getapi\service\CountReportService;
 use think\Db;
 use think\Response;
 
@@ -58,14 +59,24 @@ class Index extends Cmsbase {
         }
         unset($api);
 
-        // 动态获取热门 API（is_hot=1，不足6条补最新上架）
-        $hotApis = GetapiProduct::where('status', 1)
-            ->where('is_hot', 1)
-            ->order('listorder desc, id desc')
-            ->limit(6)
-            ->field('id,name,jk_mark,description,price')
-            ->select();
-        $hotApis = is_object($hotApis) ? $hotApis->toArray() : (array)$hotApis;
+        // 动态获取热门 API：取日报表近180天成功调用排行（不足 6 条补最新上架）
+        // 数据由 CountReportService::hotCounts() 聚合日报得出（缓存 1 小时），不再 join 物化表
+        $hotMap = CountReportService::hotCounts(180);
+        $hotIds = array_keys($hotMap);
+        // 次数降序，同次数按 id 降序（与旧 count_call_180day DESC, id DESC 同口径）
+        usort($hotIds, function ($a, $b) use ($hotMap) {
+            return ($hotMap[$b] <=> $hotMap[$a]) ?: ($b <=> $a);
+        });
+        $hotApis = [];
+        if ($hotIds) {
+            $hotApis = GetapiProduct::where('status', 1)
+                ->whereIn('id', $hotIds)
+                ->orderRaw('FIELD(id, ' . implode(',', $hotIds) . ')')
+                ->limit(6)
+                ->field('id,name,jk_mark,description,price')
+                ->select();
+            $hotApis = is_object($hotApis) ? $hotApis->toArray() : (array)$hotApis;
+        }
         if (count($hotApis) < 6) {
             $extraIds = [];
             foreach ($hotApis as $h) { $extraIds[] = $h['id']; }

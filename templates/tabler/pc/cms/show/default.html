@@ -2,6 +2,8 @@
 	{php}
 		// 公告栏目（站点配置 web_site_gglmid，线上为 31 平台公告）下的文章是正式公告，
 		// 只保留标题、发布时间与正文，问答对/相关文章/评论/标签一律不显示，页面更简洁正规。
+		// 另：【常见问题】与【相关文章】两个区块已在所有栏目统一去掉（正文之后直接是标签/评论），
+		// 本模板不再引入问答对片段，也不再渲染相关文章区块。
 		$is_notice_article = (string) config('web_site_gglmid') !== '' && (string) config('web_site_gglmid') === (string) (isset($catid) ? $catid : '');
 		{/php}
 		{include file="../../overall/header" /}
@@ -56,7 +58,6 @@
 							<!--E 分页-->
 							</div>
 							{if !$is_notice_article}
-							{include file="common/faq" /}
 							<!--S 标签 -->
 							{notempty name="tags"}
 							<div class="cat-tags">
@@ -74,17 +75,6 @@
 						</div>
 
 						{if !$is_notice_article}
-						<!--S 相关文章 -->
-						<section class="cat-related" aria-labelledby="cat-related-title">
-							<h2 id="cat-related-title">相关文章</h2>
-							{yzn module="cms" action="lists" catid="$catid" cache="3600" order="updatetime DESC" num="5" return="data"}
-							{volist name="data" id="vo"}
-							<div class="cat-related-item"><a href="{$vo.url}" title="{$vo.title}">{:str_cut($vo.title,50)}</a><time>{$vo.updatetime|date='Y-m-d'}</time></div>
-							{/volist}
-							{/yzn}
-						</section>
-						<!--E 相关文章 -->
-
 						{include file="common/comments" /}
 						{/if}
 					</div>

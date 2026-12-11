@@ -56,6 +56,15 @@ class PostpaidRetention
         return $query->where('created_at', '<', time() - 30 * 86400);
     }
 
+    // 账单只删已结算行；留存必须长于 pay_spend（365天）：
+    // protectSpendQuery 靠「存在已结算账单」放行 settle 消费流水，账单先删会让流水被永久保护。
+    // 400 = 365 + 35 天缓冲，覆盖结算时差与执行顺序边缘；created_at 是 datetime，按字符串比较。
+    public static function billCleanupQuery($query)
+    {
+        return $query->where('settle_status', 'settled')
+            ->where('created_at', '<', date('Y-m-d H:i:s', time() - 400 * 86400));
+    }
+
     private static function prefix(): string
     {
         return (string) config('database.prefix');

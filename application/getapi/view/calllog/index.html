@@ -110,7 +110,7 @@ layui.use(['yznTable', 'layer', 'util'], function() {
                 //{ field: 'source', width: 90, title: '来源', templet: '#sourceTpl' },
                 { field: 'code', width: 90, title: '调用结果', templet: '#codeTpl' },
                 { field: 'point_cost', width: 90, title: '扣点' },
-                { field: 'latency_ms', width: 90, title: '耗时(ms)' },
+                { field: 'latency_ms', width: 90, title: '耗时(秒)', templet: function(d){ return (Number(d.latency_ms || 0) / 1000).toFixed(3); } },
                 { field: 'create_time', width: 160, title: '调用时间', templet: function(d){
                     // create_time 是 int 秒（模型已声明 integer），不要再直接输出裸时间戳
                     return d.create_time > 0 ? util.toDateString(d.create_time * 1000, 'yyyy-MM-dd HH:mm:ss') : '';

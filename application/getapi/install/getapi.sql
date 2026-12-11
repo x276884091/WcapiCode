@@ -337,6 +337,61 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_nonce` (
   KEY `idx_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后付费 v2 nonce 防重放';
 
+-- -----------------------------------------------------------
+-- 15. 用户API日调用统计报表（计划任务每日 01:00 由 CountReportService 重建昨日+前2日）
+--     口径：count_success 只算成功调用（code = 0），count_fail 算失败流水（code <> 0），
+--     count_total = 成功 + 失败；仅统计 uid > 0 的流水；
+--     use_points 只统计已结算点数（point_status = 1）；
+--     average_time 为平均耗时(秒)，取成功且 latency_ms > 0 的调用均值 / 1000；
+--     按归属日「DELETE + INSERT...SELECT」重建，天然幂等；迟到结算由近 3 日滚动重建兜底；
+--     GROUP BY l.uid, l.product_id 保证同一用户同一接口同一天只有一行。
+--     DDL 与 application/getapi/library/CountReportSchema.php 同源。
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_user_daycount_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '用户ID（member.id）',
+  `jk_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '接口ID（getapi_product.id）',
+  `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT '接口标识（快照）',
+  `jk_name` varchar(100) NOT NULL DEFAULT '' COMMENT '接口名称（快照）',
+  `count_success` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用成功次数（code=0）',
+  `count_fail` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用失败次数（code<>0）',
+  `count_total` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '总调用次数（成功+失败）',
+  `use_points` decimal(12,4) NOT NULL DEFAULT '0.0000' COMMENT '支出点数（仅已结算 point_status=1）',
+  `average_time` decimal(10,3) NOT NULL DEFAULT '0.000' COMMENT '平均调用耗时(秒，成功且latency_ms>0的调用)',
+  `count_year` smallint(5) unsigned NOT NULL DEFAULT '0' COMMENT '归属年（如2026）',
+  `count_month` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '归属月（1-12）',
+  `count_day` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '归属日（1-31）',
+  `created_at` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '报表生成时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_uid_jk_day` (`uid`,`jk_id`,`count_year`,`count_month`,`count_day`),
+  KEY `idx_day` (`count_year`,`count_month`,`count_day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户API日调用统计报表';
+
+-- -----------------------------------------------------------
+-- 16. 用户API月调用统计报表（计划任务每月 1 日 05:00 聚合上月日报重建）
+--     口径同第 15 节；average_time 按日成功次数加权（近似口径）；
+--     前台热门排序由 CountReportService::hotCounts() 聚合日报得出，不再另建全站物化表。
+--     DDL 与 application/getapi/library/CountReportSchema.php 同源。
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_user_monthcount_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '用户ID（member.id）',
+  `jk_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '接口ID（getapi_product.id）',
+  `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT '接口标识（快照）',
+  `jk_name` varchar(100) NOT NULL DEFAULT '' COMMENT '接口名称（快照）',
+  `count_success` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用成功次数（code=0）',
+  `count_fail` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用失败次数（code<>0）',
+  `count_total` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '总调用次数（成功+失败）',
+  `use_points` decimal(12,4) NOT NULL DEFAULT '0.0000' COMMENT '支出点数（仅已结算 point_status=1）',
+  `average_time` decimal(10,3) NOT NULL DEFAULT '0.000' COMMENT '平均调用耗时(秒，按日成功次数加权)',
+  `count_year` smallint(5) unsigned NOT NULL DEFAULT '0' COMMENT '归属年（如2026）',
+  `count_month` tinyint(3) unsigned NOT NULL DEFAULT '0' COMMENT '归属月（1-12）',
+  `created_at` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '报表生成时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_uid_jk_month` (`uid`,`jk_id`,`count_year`,`count_month`),
+  KEY `idx_month` (`count_year`,`count_month`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户API月调用统计报表';
+
 -- ============================================================
 -- 演示数据
 -- ============================================================
@@ -349,7 +404,7 @@ INSERT INTO `__PREFIX__getapi_setting` (`name`, `title`, `value`, `type`, `group
 ('site_logo', '平台Logo', '', 'string', 'general', 2, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('point_rate', '点数兑换率', '100', 'number', 'general', 3, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('register_gift', '注册赠送点数', '10.00', 'number', 'general', 4, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
-('call_log_days', '日志保留天数', '90', 'number', 'general', 5, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+('call_log_days', '日志保留天数', '60', 'number', 'general', 5, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('channel_auto_switch', '通道自动切换', '1', 'switch', 'general', 6, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('prepay_point', '按量付费接口预付点数', '10', 'number', 'general', 7, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 ('postpaid_pull_hours', '后付费补扣窗口(小时)', '25', 'number', 'general', 8, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),

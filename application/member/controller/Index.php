@@ -24,7 +24,7 @@ use think\facade\Hook;
 use think\facade\Validate;
 use think\Db; //如果有操作表要引入
 use app\getapi\model\GetapiAppProduct;
-use app\getapi\model\GetapiLog;
+use app\getapi\service\CountReportService;
 
 class Index extends MemberBase {
 	
@@ -83,38 +83,91 @@ class Index extends MemberBase {
         });
     }
 
-    //会员中心首页
+    //会员中心首页（仪表盘，/member/ 默认分发即此页）
     public function index() {
         $seo = [
-			'title' => "用户中心 - ", //SEO标题
+			'title' => "仪表盘 - ", //SEO标题
 			'keyword' => "", //SEO关键词
 			'description' => "", //SEO描述
 		];
-		
-		// ---- getapi 统计 ----
-		$uid = $this->auth->id;
-		$today = strtotime(date('Y-m-d'));
-		$monthStart = strtotime(date('Y-m-01'));
-		$apiSubCount    = GetapiAppProduct::where('uid', $uid)->where('audit_status', 1)->count();
-		$apiTodayCalls  = GetapiLog::where('uid', $uid)->where('create_time', '>=', $today)->count();
-		$apiMonthCost   = GetapiLog::where('uid', $uid)->where('create_time', '>=', $monthStart)->sum('point_cost');
 
-		// 显式传入用户关键字段（防止 Model 对象在模板中部分字段访问异常）
-		$me = \app\member\model\Member::get($uid);
+		$uid = $this->auth->id;
+
+		// 账号信息实时直查（不缓存；绕开 Member 模型 last_login_time 格式化访问器，模板自行 date()）
+		$me = Db::name('member')->where('id', $uid)
+			->field('email,point,reg_time,last_login_time,last_login_ip,status,ischeck_shiming')
+			->find();
+
+		// 接口参数：三个开关 + key 是否已生成（无行按 Settings::appkey 同款默认：开关全开、key 未生成）
+		$apiCfg = Db::name('member_api')->where('uid', $uid)
+			->field('appkey,dep_key,api_enabled,appkey_enabled,dep_enabled,count_total,use_points')
+			->find();
+		if (!$apiCfg) {
+			$apiCfg = ['appkey' => '', 'dep_key' => '', 'api_enabled' => 1, 'appkey_enabled' => 1, 'dep_enabled' => 1, 'count_total' => 0, 'use_points' => 0];
+		}
+
+		// 已添加接口数（沿用原口径：审核通过）
+		$apiSubCount = GetapiAppProduct::where('uid', $uid)->where('audit_status', 1)->count();
+
+		// 今日直查日志；昨日/近30日走日报、近一年走月报（带日期键缓存，凌晨空窗自动兜底）
+		$todayStats = CountReportService::liveStats($uid, strtotime(date('Y-m-d')), time());
+		$dashStats  = CountReportService::userDashboardStats($uid);
 
 		$_W = $this->_W;
 		$this->assign([
 			'_W' => $_W, //全局变量
-			'_G' => $_G, //URL地址中的参数
+			'_G' => $this->request->param(), //URL地址中的参数
 			'SEO' => $seo, //SEO标题
-			'api_sub_count'   => $apiSubCount,
-			'api_today_calls' => $apiTodayCalls,
-			'api_month_cost'  => number_format((float)$apiMonthCost, 3, '.', ''),
-			'me_email'        => $me ? $me['email'] : '',
-			'me_reg_time'     => $me ? date('Y-m-d', $me['reg_time']) : '',
-			'me_groupname'    => $me && isset($this->memberGroup[$me['groupid']]) ? $this->memberGroup[$me['groupid']]['name'] : '',
+			'me'             => $me,
+			'api_cfg'        => $apiCfg,
+			'api_sub_count'  => $apiSubCount,
+			'today_stats'    => $todayStats,
+			'dash_stats'     => $dashStats,
 		]);
 		return $this->fetch('/index');
+    }
+
+    /**
+     * 仪表盘异步刷新（AJAX，30s 轮询 + 手动刷新）：今日统计 + 实时点数 + 累计总量 + 账号/接口参数动态字段
+     * 昨日/近30日/近一年三卡不刷新（日报/月报口径，随 cron 更新）；
+     * 最近调用记录由前端直接轮询现成 /getapi/console/bills?page=1&limit=10，此处不重复实现
+     */
+    public function dashLive()
+    {
+        if (!$this->request->isAjax()) {
+            $this->error('非法请求');
+        }
+        $uid   = $this->auth->id;
+        $today = CountReportService::liveStats($uid, strtotime(date('Y-m-d')), time());
+        // 点数与账号动态字段每次实时取，绝不走缓存；累计总量读 member_api（cron 维护）
+        $me = Db::name('member')->where('id', $uid)
+            ->field('point,last_login_time,last_login_ip,status,ischeck_shiming')->find();
+        $api = Db::name('member_api')->where('uid', $uid)
+            ->field('appkey,dep_key,api_enabled,appkey_enabled,dep_enabled,count_total,use_points')->find();
+        if (!$api) {
+            $api = ['appkey' => '', 'dep_key' => '', 'api_enabled' => 1, 'appkey_enabled' => 1, 'dep_enabled' => 1, 'count_total' => 0, 'use_points' => 0];
+        }
+        return json(['code' => 1, 'msg' => 'ok', 'data' => [
+            'today' => $today,
+            'point' => (float) $me['point'],
+            'time'  => date('H:i:s'),
+            'total' => ['count_total' => (int) $api['count_total'], 'use_points' => (float) $api['use_points']],
+            'until' => '截止：' . date('Y年-n月-j日', strtotime('-1 day')) . '-24点',
+            'me'    => [
+                'last_login_time' => (int) $me['last_login_time'],
+                'last_login_ip'   => (string) $me['last_login_ip'],
+                'status'          => (int) $me['status'],
+                'ischeck_shiming' => (int) $me['ischeck_shiming'],
+            ],
+            'api'   => [
+                'api_enabled'    => (int) $api['api_enabled'],
+                'appkey_enabled' => (int) $api['appkey_enabled'],
+                'dep_enabled'    => (int) $api['dep_enabled'],
+                'appkey_empty'   => $api['appkey'] === '' || $api['appkey'] === null,
+                'dep_key_empty'  => $api['dep_key'] === '' || $api['dep_key'] === null,
+            ],
+            'api_sub_count' => GetapiAppProduct::where('uid', $uid)->where('audit_status', 1)->count(),
+        ]]);
     }
 
     //登录页面

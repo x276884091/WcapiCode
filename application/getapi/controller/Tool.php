@@ -16,8 +16,7 @@ namespace app\getapi\controller;
 
 use app\common\controller\Api as ApiController;
 use app\getapi\library\ApiResponse;
-use app\getapi\model\GetapiProduct;
-use think\facade\Cache;
+use app\getapi\service\GatewayService;
 
 class Tool extends ApiController
 {
@@ -52,17 +51,9 @@ class Tool extends ApiController
             return ApiResponse::make(40003, '缺少 jk_mark 参数（接口标识）', null);
         }
 
-        // 与 GatewayService::process 同一缓存键/TTL（产品行变更由其统一刷新）
-        // 哨兵值区分「未缓存」与「已缓存为不存在(false)」：旧写法 if (!$product) 把 false
-        // 当成未命中，错误标识每次都在打库，缓存等于摆设
-        $ck = 'gw:product:' . $jkMark;
-        $cached = Cache::get($ck, '__gw_miss__');
-        if ($cached === '__gw_miss__') {
-            $row = GetapiProduct::where('jk_mark', $jkMark)->where('status', 1)->find();
-            $cached = $row ? $row->toArray() : false;
-            Cache::set($ck, $cached, 300);
-        }
-        $product = $cached ?: null;
+        // 复用网关的公共解析入口（同一缓存键/TTL/哨兵语义，产品行变更由其统一失效），
+        // 不再在本控制器复制一份缓存逻辑，避免两处维护漂移
+        $product = GatewayService::resolveProduct($jkMark);
         if (!$product) {
             return ApiResponse::make(40404, '接口不存在或已下架', null);
         }

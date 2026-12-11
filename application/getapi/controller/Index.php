@@ -14,6 +14,7 @@ namespace app\getapi\controller;
 use app\common\controller\Homebase;
 use app\getapi\model\GetapiCategory;
 use app\getapi\model\GetapiProduct;
+use app\getapi\service\CountReportService;
 use think\Db;
 
 class Index extends Homebase
@@ -37,6 +38,52 @@ class Index extends Homebase
             'page_base' => $base,
             'page_qs'   => $qs,
         ];
+    }
+
+    /**
+     * 统一排序（index / category / lists 共用）
+     *
+     * 热门排序由 CountReportService::hotCounts() 聚合日报得出窗口内成功调用次数（缓存 1 小时）；
+     * FIELD 保序，映射外的接口 FIELD=0 排最后（等价旧 LEFT JOIN + IFNULL 的 0 计数语义）。
+     * $sort 不在白名单内时回落「最新上架」，并同步从分页参数里剔除。
+     */
+    private function applySort($query, &$sort, &$queryParams)
+    {
+        $hotDays = [
+            'hot_60day'  => 60,
+            'hot_365day' => 365,
+        ];
+
+        // 统一别名，与各分支的 p. 前缀条件/字段保持一致
+        $query->alias('p');
+
+        if (isset($hotDays[$sort])) {
+            $hotMap = CountReportService::hotCounts($hotDays[$sort]);
+            if ($hotMap) {
+                $hotIds = array_keys($hotMap);
+                // 次数降序，同次数按 id 降序（与旧窗口计数 DESC, id DESC 同口径）
+                usort($hotIds, function ($a, $b) use ($hotMap) {
+                    return ($hotMap[$b] <=> $hotMap[$a]) ?: ($b <=> $a);
+                });
+                // FIELD 列表倒序传入 + DESC：最热接口 FIELD 值最大排最前，映射外 FIELD=0 排最后
+                $query->field('p.*')
+                    ->orderRaw('FIELD(p.id, ' . implode(',', array_reverse($hotIds)) . ') DESC, p.id DESC');
+            } else {
+                // 窗口内无任何调用记录，回落最新上架
+                $query->field('p.*')->order('p.id desc');
+            }
+        } elseif ($sort === 'use') {
+            // 最多人用：已审核通过的订阅用户数降序
+            $query->field('p.*, (SELECT COUNT(*) FROM `' . config('database.prefix') . 'getapi_app_product` WHERE product_id = p.id AND audit_status = 1) AS _sub_count')
+                ->order('_sub_count desc, p.id desc')
+                ->group('p.id');
+        } else {
+            $sort = '';
+            unset($queryParams['sort']);
+            $query->order('p.id desc');
+        }
+
+        return $query;
     }
 
     /**
@@ -67,39 +114,23 @@ class Index extends Homebase
         $filter = $this->request->param('filter', '');
         $kw     = $this->request->param('kw', '');
         $sort   = $this->request->param('sort', '');
-        $query  = GetapiProduct::where('status', 1);
+        // 条件统一带 p. 前缀，与 applySort 的别名保持一致
+        $query  = GetapiProduct::alias('p')->where('p.status', 1);
         if ($filter === 'free') {
             // 价格=0 即为免费
-            $query->where('price', 0);
+            $query->where('p.price', 0);
         } elseif ($filter === 'hot') {
-            $query->where('is_hot', 1);
+            $query->where('p.is_hot', 1);
         } elseif ($filter === 'new') {
             // 最近上新：按 id 降序（默认行为，显式标记）
         }
         if ($kw) {
-            $query->where('name|jk_mark', 'like', "%{$kw}%");
+            $query->where('p.name|p.jk_mark', 'like', "%{$kw}%");
         }
 
         // 排序
         $queryParams = $this->request->param();
-        if ($sort === 'new') {
-            // 最热：按接口调用次数排序
-            $query->order('call_count desc, id desc');
-        } elseif ($sort === 'fav') {
-            $query->alias('p')
-                ->field('p.*, (SELECT COUNT(*) FROM `' . config('database.prefix') . 'favorite` WHERE tid = CONCAT(\'getapi-\', p.id)) AS _fav_count')
-                ->order('_fav_count desc, p.id desc')
-                ->group('p.id');
-        } elseif ($sort === 'use') {
-            $query->alias('p')
-                ->field('p.*, (SELECT COUNT(*) FROM `' . config('database.prefix') . 'getapi_app_product` WHERE product_id = p.id AND audit_status = 1) AS _sub_count')
-                ->order('_sub_count desc, p.id desc')
-                ->group('p.id');
-        } else {
-            $sort = '';
-            unset($queryParams['sort']);
-            $query->order('id desc');
-        }
+        $this->applySort($query, $sort, $queryParams);
 
         $list = $query->paginate(21, false, ['query' => $queryParams]);
 
@@ -146,20 +177,8 @@ class Index extends Homebase
 
         $sort = $this->request->param('sort', '');
         $queryParams = $this->request->param();
-        $q2 = GetapiProduct::where('category_id', $category['id'])->where('status', 1);
-        if ($sort === 'new') {
-            $q2->order('call_count desc, id desc');
-        } elseif ($sort === 'fav') {
-            $q2->alias('p')->field('p.*, (SELECT COUNT(*) FROM `' . config('database.prefix') . 'favorite` WHERE tid = CONCAT(\'getapi-\', p.id)) AS _fav_count')
-                ->order('_fav_count desc, p.id desc')->group('p.id');
-        } elseif ($sort === 'use') {
-            $q2->alias('p')->field('p.*, (SELECT COUNT(*) FROM `' . config('database.prefix') . 'getapi_app_product` WHERE product_id = p.id AND audit_status = 1) AS _sub_count')
-                ->order('_sub_count desc, p.id desc')->group('p.id');
-        } else {
-            $sort = '';
-            unset($queryParams['sort']);
-            $q2->order('id desc');
-        }
+        $q2 = GetapiProduct::alias('p')->where('p.category_id', $category['id'])->where('p.status', 1);
+        $this->applySort($q2, $sort, $queryParams);
         $list = $q2->paginate(21, false, ['query' => $queryParams]);
 
         $seo = [
@@ -201,20 +220,8 @@ class Index extends Homebase
 
         $sort = $this->request->param('sort', '');
         $queryParams = $this->request->param();
-        $q2 = GetapiProduct::where('status', 1);
-        if ($sort === 'new') {
-            $q2->order('call_count desc, id desc');
-        } elseif ($sort === 'fav') {
-            $q2->alias('p')->field('p.*, (SELECT COUNT(*) FROM `' . config('database.prefix') . 'favorite` WHERE tid = CONCAT(\'getapi-\', p.id)) AS _fav_count')
-                ->order('_fav_count desc, p.id desc')->group('p.id');
-        } elseif ($sort === 'use') {
-            $q2->alias('p')->field('p.*, (SELECT COUNT(*) FROM `' . config('database.prefix') . 'getapi_app_product` WHERE product_id = p.id AND audit_status = 1) AS _sub_count')
-                ->order('_sub_count desc, p.id desc')->group('p.id');
-        } else {
-            $sort = '';
-            unset($queryParams['sort']);
-            $q2->order('id desc');
-        }
+        $q2 = GetapiProduct::alias('p')->where('p.status', 1);
+        $this->applySort($q2, $sort, $queryParams);
         $list = $q2->paginate(21, false, ['query' => $queryParams]);
 
         $seo = [

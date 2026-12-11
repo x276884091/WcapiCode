@@ -16,34 +16,18 @@ use app\getapi\model\GetapiAppProduct;
 use app\getapi\model\GetapiProduct;
 use app\getapi\model\GetapiLog;
 use app\getapi\model\GetapiSetting;
+use app\getapi\service\CountReportService;
 use think\Db;
+use think\facade\Cache;
 
 class Console extends MemberBase
 {
     /**
-     * 概览
+     * 概览已合并进「接口统计报表」，旧链接 302 兜底
      */
     public function index()
     {
-        $uid = $this->auth->id;
-        $today     = strtotime(date('Y-m-d'));
-        $monthStart = strtotime(date('Y-m-01'));
-        $user      = $this->auth->getUser();
-
-        $todayCalls = GetapiLog::where('uid', $uid)->where('create_time', '>=', $today)->count();
-        $monthCost  = GetapiLog::where('uid', $uid)->where('create_time', '>=', $monthStart)->sum('point_cost');
-        $subCount   = GetapiAppProduct::where('uid', $uid)->where('audit_status', 1)->count();
-
-        $seo = ['title' => '开发者中心 - ', 'keyword' => '', 'description' => ''];
-        include_once ROOT_PATH . "application/inc.php";
-        $this->assign([
-            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
-            'todayCalls' => $todayCalls,
-            'monthCost'  => $monthCost,
-            'subCount'   => $subCount,
-            'point'      => $user['point'] ?? 0,
-        ]);
-        return $this->fetch('console/index');
+        return redirect('/getapi/console/report');
     }
 
     /**
@@ -76,6 +60,8 @@ class Console extends MemberBase
                 'expire_time'  => 0,
                 'create_time'  => time(),
             ]);
+            // 清掉网关的「未申请(false)」缓存（最长 60s），否则下面「立即生效」文案不成立
+            Cache::rm('gw:ap:' . $uid . ':' . $productId);
             $this->success('申请成功，接口已立即生效', 'getapi/console/subscriptions');
         }
         // 已申请的过滤掉，只展示可申请的
@@ -182,24 +168,72 @@ class Console extends MemberBase
     }
 
     /**
-     * 调用统计
+     * 接口统计报表（单页双选项卡：日调用报表 / 月调用报表）
+     *
+     * 数据来自计划任务生成的 yzn_getapi_user_daycount_log / monthcount_log，
+     * 查询逻辑与 admin 后台共用 CountReportService；强制 uid=当前登录用户。
+     * 顶部实时概览卡直查日志表，与报表快照无关。
      */
-    public function stats()
+    public function report()
     {
-        $uid       = $this->auth->id;
-        $days      = $this->request->param('days/d', 30);
-        $startTime = time() - $days * 86400;
-        $logs      = GetapiLog::where('uid', $uid)
-            ->where('create_time', '>=', $startTime)
-            ->field('DATE(FROM_UNIXTIME(create_time)) as dt, count(*) as total, sum(case when code=0 then 1 else 0 end) as success, sum(point_cost) as cost, avg(latency_ms) as avg_latency')
-            ->group('dt')
-            ->order('dt asc')
-            ->select();
+        $uid = $this->auth->id;
+        $tab = $this->request->param('tab', 'day');
+        $tab = $tab === 'month' ? 'month' : 'day';
 
-        $seo = ['title' => '调用统计 - 开发者中心', 'keyword' => '', 'description' => ''];
+        // 筛选参数（GET，刷新/分页时沿用）
+        $filterMark = trim((string) $this->request->param('filter_mark', ''));
+        $filterName = trim((string) $this->request->param('filter_name', ''));
+        $period     = trim((string) $this->request->param('period', ''));
+
+        if ($this->request->isAjax()) {
+            $page  = $this->request->param('page/d', 1);
+            $limit = $this->request->param('limit/d', 10);
+            $result = CountReportService::queryReport($tab, [
+                'uid'    => $uid,
+                'name'   => $filterName,
+                'mark'   => $filterMark,
+                'period' => $period,
+            ], $page, $limit);
+            return json(['code' => 0, 'count' => $result['count'], 'data' => $result['data']]);
+        }
+
+        $today      = strtotime(date('Y-m-d'));
+        $monthStart = strtotime(date('Y-m-01'));
+        $user       = $this->auth->getUser();
+        $todayCalls = GetapiLog::where('uid', $uid)->where('create_time', '>=', $today)->count();
+        $monthCost  = GetapiLog::where('uid', $uid)->where('create_time', '>=', $monthStart)->sum('point_cost');
+        $subCount   = GetapiAppProduct::where('uid', $uid)->where('audit_status', 1)->count();
+
+        // 日期下拉：日=昨日起近 30 天，月=上月起近 12 个月；非法/空回落最新一期
+        $periodOptions = CountReportService::periodOptions($tab);
+        if (!in_array($period, $periodOptions, true)) {
+            $period = $periodOptions[0];
+        }
+
+        // Theme.table 初始 URL：http_build_query 全量 urlencode，用户输入不会撞破 JS 字符串
+        $tableUrl = '/getapi/console/report?' . http_build_query([
+            'tab'         => $tab,
+            'filter_name' => $filterName,
+            'filter_mark' => $filterMark,
+            'period'      => $period,
+        ]);
+
+        $seo = ['title' => '接口统计报表 - 开发者中心', 'keyword' => '', 'description' => ''];
         include_once ROOT_PATH . "application/inc.php";
-        $this->assign(['_W' => $_W, '_G' => $_G, 'SEO' => $seo, 'logs' => $logs, 'days' => $days]);
-        return $this->fetch('console/stats');
+        $this->assign([
+            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
+            'todayCalls'    => $todayCalls,
+            'monthCost'     => $monthCost,
+            'subCount'      => $subCount,
+            'point'         => $user['point'] ?? 0,
+            'tab'           => $tab,
+            'filterMark'    => $filterMark,
+            'filterName'    => $filterName,
+            'period'        => $period,
+            'periodOptions' => $periodOptions,
+            'tableUrl'      => $tableUrl,
+        ]);
+        return $this->fetch('console/report');
     }
 
     /**
@@ -551,7 +585,11 @@ class Console extends MemberBase
         if (!$row) {
             $this->error('记录不存在或无权操作');
         }
+        // 先取缓存键再删行：退订后若不清 gw:ap（已申请缓存 300s），
+        // 最长 5 分钟内仍可调用并扣费，与后台 AppProduct 删除路径同口径即时失效
+        $apCacheKey = 'gw:ap:' . $row['uid'] . ':' . $row['product_id'];
         $row->delete();
+        Cache::rm($apCacheKey);
         $this->success('删除成功');
     }
 
