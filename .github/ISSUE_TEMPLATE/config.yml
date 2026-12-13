@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 在线演示
+    url: https://www.phpwc.com
+    about: 先注册体验完整功能，再决定是否部署
+  - name: 更新包与升级说明
+    url: https://github.com/x276884091/WcapiCode/tree/master/updates
+    about: 已安装用户请按版本顺序应用更新包
