@@ -59,8 +59,24 @@ class TaskExecutor
             return ['status' => 'error', 'message' => '任务不存在'];
         }
 
-        // 1.5 计划任务频率限制检查（间隔 + 日限）
+        // 1.5 计划任务频率限制检查（时段 + 间隔 + 日限）
         if ($task['cron_type'] === 'enabled') {
+            // 时段限制：仅在允许的小时区间内自动执行（如低谷折扣时段 0-6 点）；手动触发不受限
+            if ($triggerType !== 'manual') {
+                $settings = $this->loadSettings();
+                $winStart = intval($settings['task_window_start'] ?? 0);
+                $winEnd   = intval($settings['task_window_end'] ?? 0);
+                if ($winStart !== $winEnd) {
+                    $hour     = intval(date('G'));
+                    $inWindow = ($winStart < $winEnd)
+                        ? ($hour >= $winStart && $hour < $winEnd)
+                        : ($hour >= $winStart || $hour < $winEnd); // 跨零点区间
+                    if (!$inWindow) {
+                        return ['status' => 'skip', 'message' => "当前 {$hour} 点不在允许执行时段 {$winStart}:00-" . $winEnd . ":00，已跳过"];
+                    }
+                }
+            }
+
             // 间隔检查：距上次执行不足 N 分钟则跳过
             $interval = intval($task['cron_interval'] ?? 0);
             if ($interval > 0 && $task['last_run_time'] > 0) {

@@ -46,15 +46,15 @@
                         <button class="layui-btn layui-btn-normal" id="btnLoadArticles">
                             <i class="layui-icon layui-icon-refresh"></i> 刷新文章列表
                         </button>
-                        <span class="layui-word-aux" style="margin-left:10px;">从绑定栏目中加载未发布的文章，勾选后创建草稿（单次最多8篇）</span>
+                        <span class="layui-word-aux" style="margin-left:10px;">列出绑定栏目下尚未发布到公众号的文章（同步外站发布不含 gzh 且已有封面），勾选后创建草稿（单次最多8篇）</span>
                     </div>
                     <table id="articleList" lay-filter="articleList"></table>
                     <div style="margin-top:15px;">
                         <button class="layui-btn" id="btnCreateDraft" disabled>
                             <i class="layui-icon layui-icon-release"></i> 创建草稿
                         </button>
-                        <button class="layui-btn layui-btn-warm" id="btnRemoveFlag" disabled>
-                            <i class="layui-icon layui-icon-delete"></i> 移除推荐
+                        <button class="layui-btn layui-btn-warm" id="btnRemoveArticle" disabled>
+                            <i class="layui-icon layui-icon-delete"></i> 移除文章
                         </button>
                         <span id="selectedCount" class="layui-word-aux" style="margin-left:10px;"></span>
                     </div>
@@ -141,6 +141,13 @@ layui.use(['table', 'element', 'layer'], function(){
                     {field:'description', title:'摘要', minWidth:200, templet:function(d){
                         return d.description || '<span style="color:#999">无摘要</span>';
                     }},
+                    {field:'sync_website', title:'已发布平台', width:150, templet:function(d){
+                        var map = {gzh:'公众号', csdn:'CSDN', zhihu:'知乎', bjh:'百家号', wbtt:'微博头条', xhs:'小红书'};
+                        if(!d.sync_website) return '<span style="color:#999">无</span>';
+                        return d.sync_website.split(',').map(function(k){
+                            return '<span class="layui-badge layui-bg-blue" style="margin-right:3px;">'+(map[k] || k)+'</span>';
+                        }).join('');
+                    }},
                     {field:'inputtime', title:'发布时间', width:160, templet:function(d){
                         var dt = new Date(d.inputtime * 1000);
                         return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate())+' '+pad(dt.getHours())+':'+pad(dt.getMinutes());
@@ -170,7 +177,7 @@ layui.use(['table', 'element', 'layer'], function(){
         var checked = table.checkStatus('articleList').data;
         $('#selectedCount').text(checked.length > 0 ? '已选 ' + checked.length + ' 篇' : '');
         $('#btnCreateDraft').prop('disabled', checked.length === 0 || checked.length > 8);
-        $('#btnRemoveFlag').prop('disabled', checked.length === 0);
+        $('#btnRemoveArticle').prop('disabled', checked.length === 0);
         if(checked.length > 8){
             layer.msg('最多选择8篇文章', {icon:0});
         }
@@ -212,16 +219,16 @@ layui.use(['table', 'element', 'layer'], function(){
         });
     });
 
-    // 移除推荐
-    $('#btnRemoveFlag').on('click', function(){
+    // 移除文章（标记为已同步公众号，不再出现在列表）
+    $('#btnRemoveArticle').on('click', function(){
         var checked = table.checkStatus('articleList').data;
         if(checked.length === 0) return;
         var ids = checked.map(function(d){ return d.id; });
-        layer.confirm('确认移除选中的 ' + ids.length + ' 篇文章的推荐标记？', function(index){
+        layer.confirm('确认移除选中的 ' + ids.length + ' 篇文章？移除后将被标记为已同步公众号，不再出现在此列表。', function(index){
             layer.close(index);
             var loadIdx = layer.load(2);
             $.ajax({
-                url: '{:url("removeFlag")}',
+                url: '{:url("removeArticle")}',
                 type: 'POST',
                 data: {ids: ids},
                 dataType: 'json',
@@ -230,7 +237,7 @@ layui.use(['table', 'element', 'layer'], function(){
                     if(res.code == 1){
                         layer.msg(res.msg || '操作成功', {icon:1});
                         table.reload('articleList');
-                        $('#btnRemoveFlag').prop('disabled', true);
+                        $('#btnRemoveArticle').prop('disabled', true);
                         $('#btnCreateDraft').prop('disabled', true);
                         $('#selectedCount').text('');
                     } else {

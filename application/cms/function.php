@@ -381,7 +381,7 @@ function indexnow_push($urls)
 {
     // IndexNow key 与 host 均从数据表读取（config→cache→Db 三级兜底，禁止硬编密钥）
     // host 必须与推送 URL 的域名一致，否则 IndexNow 拒绝；key 文件需部署在本站 public 下
-    // CLI/计划任务场景无 Config 行为，回退读缓存/数据库兼容（SeoFileBuild 等命令依赖）
+    // CLI/计划任务场景无 Config 行为，回退读缓存/数据库兼容（SeoTool 等命令依赖）
     $key  = config('seo_indexnow_key');
     $host = config('web_site_xtym');
     if (empty($key) || empty($host)) {

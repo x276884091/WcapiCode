@@ -22,7 +22,7 @@ class Index extends Homebase
      * sign / examples / sdk：旧按钮与 llms-full.txt 旧索引用的非规范 key。
      * quickstart / simple_examples / mcp_prepare / mcp_quickstart：2026-11-15 导航重构下线。
      * api_url：2026-11-15 下线（URL 载体不推荐，不再提供示例）。
-     * 目标页与上游  app/cms/app.py::DOC_RETIRED_PAGES 逐项一致。
+     * 目标页与 上游 app/cms/app.py::DOC_RETIRED_PAGES 逐项一致。
      */
     protected $retiredPages = [
         'safe_sign'     => 'api_bearer',
@@ -97,7 +97,8 @@ class Index extends Homebase
         $seo = [
             'title'       => $validPages[$page] . ' - API文档中心',
             'keyword'     => 'API文档,MCP,接口调用,主key,副key,调用示例',
-            'description' => 'API文档中心：key凭证获取、鉴权方法、API与MCP接入指引、多语言调用示例、错误码速查。',
+            'description' => $validPages[$page] . '：key凭证获取、鉴权方法、API与MCP接入指引、多语言调用示例、错误码速查。',
+            'canonical_url' => 'https://' . config('web_site_xtym') . '/doc?page=' . $page,
         ];
         include_once ROOT_PATH . "application/inc.php";
 

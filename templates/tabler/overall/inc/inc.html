@@ -4,7 +4,24 @@
 	$htm_qset = \think\facade\config::get('app.');
 	$htm_qset['web_site_jc']     = \think\facade\config::get('web_site_jc');
 	$htm_qset['web_site_xtname'] = \think\facade\config::get('web_site_xtname') ?: \think\facade\config::get('web_site_jc');
-	$htm_qset['web_site_domain'] = \think\facade\config::get('web_site_xtym', '');
+	$htm_qset['web_site_domain'] = \think\facade\config::get('web_site_xtym', 'www.phpwc.com');
 	$htm_qset['web_site_logo']   = \think\facade\config::get('web_site_logo','');
+	// 站点简介（结构化数据用；去掉双引号以免破坏 JSON-LD）
+	$htm_qset['web_site_ms']     = str_replace('"', '', (string) \think\facade\config::get('web_site_ms'));
+	// 站点 Organization 结构化数据：logo / 简介为空时整键省略，避免输出 "logo":"https://域名" 这类无效值
+	$htm_org = [
+		'@context' => 'https://schema.org',
+		'@type'    => 'Organization',
+		'name'     => $htm_qset['web_site_jc'],
+		'url'      => 'https://' . $htm_qset['web_site_domain'],
+	];
+	if (!empty($htm_qset['web_site_logo'])) {
+		$htm_logoPrefix = substr($htm_qset['web_site_logo'], 0, 4) === 'http' ? '' : 'https://' . $htm_qset['web_site_domain'];
+		$htm_org['logo'] = $htm_logoPrefix . $htm_qset['web_site_logo'];
+	}
+	if ($htm_qset['web_site_ms'] !== '') {
+		$htm_org['description'] = $htm_qset['web_site_ms'];
+	}
+	$htm_qset['web_site_org_json'] = json_encode($htm_org, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 	$htm_user = \app\member\service\User::instance()->getUserinfo();
 {/php}

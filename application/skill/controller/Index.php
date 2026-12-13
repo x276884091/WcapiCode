@@ -72,11 +72,18 @@ class Index extends Homebase
         $this->assign('qNoClassify', http_build_query(array_filter(['kw' => $kw, 'sort' => $sort, 'key' => $key], 'strlen')));
         $this->assign('qNoKey', http_build_query(array_filter(['kw' => $kw, 'classify' => $classify, 'sort' => $sort], 'strlen')));
         // 公共头部 header_common 读 $SEO（title 后自动拼站点名，此处不重复带）
-        $this->assign('SEO', [
+        $seoSkill = [
             'title'       => 'Skill 大厅 - AI 技能包市场',
             'keyword'     => 'Skill,AI技能包,Agent技能,SKILL.md,技能市场',
             'description' => 'Skill 大厅提供即装即用的 AI 技能包，支持一键复制安装指令、下载 zip 包与历史版本。',
-        ]);
+            // 筛选/排序/分页都是 /skill 的参数变体，统一归一到 /skill
+            'canonical_url' => 'https://' . config('web_site_xtym') . '/skill',
+        ];
+        // 关键词搜索属参数页，不单独收录
+        if ($kw !== '') {
+            $seoSkill['noindex'] = true;
+        }
+        $this->assign('SEO', $seoSkill);
         return $this->fetch();
     }
 

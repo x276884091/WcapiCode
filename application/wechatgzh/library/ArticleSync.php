@@ -15,6 +15,7 @@
 // +----------------------------------------------------------------------
 namespace app\wechatgzh\library;
 
+use app\cms\library\ArticleSchema;
 use think\Db;
 use think\facade\Log;
 
@@ -26,8 +27,12 @@ class ArticleSync
     /** 单次最多图文篇数 */
     const MAX_ARTICLES = 8;
 
+    /** 公众号平台标识：写在 yzn_article.sync_website 里做去重 */
+    const PLATFORM_GZH = ArticleSchema::PLATFORM_GZH;
+
     /**
      * 获取绑定栏目下可同步的文章列表
+     * 口径：已发布 + 有封面 + sync_website 不含 gzh（尚未发到公众号）
      * @param string $bindCatids 绑定的栏目ID，逗号分隔
      * @param int $limit 最多返回条数
      * @return array
@@ -42,23 +47,18 @@ class ArticleSync
             return [];
         }
 
-        // 已同步的文章ID
-        $syncedIds = \app\wechatgzh\model\ArticleSync::getSyncedArticleIds();
-
         $where = [
             ['catid', 'in', $catids],
             ['status', '=', 1],
+            // 无封面无法创建公众号草稿，直接在列表层过滤，避免勾选后整批失败
             ['thumb', '<>', ''],
-            ['is_original', '=', 0],
         ];
-        if (!empty($syncedIds)) {
-            $where[] = ['id', 'not in', $syncedIds];
-        }
 
+        // 唯一去重口径：sync_website 是否含 gzh，不再叠加同步记录兜底
         $result = Db::name('article')
             ->where($where)
-            ->whereRaw('FIND_IN_SET(4, flag)')
-            ->field('id,catid,title,thumb,description,inputtime')
+            ->whereRaw("(sync_website = '' OR FIND_IN_SET('" . self::PLATFORM_GZH . "', sync_website) = 0)")
+            ->field('id,catid,title,thumb,description,inputtime,sync_website')
             ->order('inputtime desc, id desc')
             ->limit($limit)
             ->select();
@@ -71,8 +71,9 @@ class ArticleSync
 
     /**
      * 将本站文章转为微信草稿并创建
+     * 创建成功后把这些文章标记为已发布到公众号（sync_website 追加 gzh）
      * @param array $articleIds 本站文章ID数组
-     * @return array ['media_id' => string] 或抛出异常
+     * @return array ['media_id' => string, 'article_ids' => array] 或抛出异常
      * @throws \Exception
      */
     public static function createDraft(array $articleIds)
@@ -86,11 +87,14 @@ class ArticleSync
 
         $app = WeChatFactory::app();
         $articles = [];
+        $usedIds  = [];
 
         foreach ($articleIds as $aid) {
-            $article = self::buildWxArticle(intval($aid), $app);
+            $aid     = intval($aid);
+            $article = self::buildWxArticle($aid, $app);
             if ($article) {
                 $articles[] = $article;
+                $usedIds[]  = $aid;
             }
         }
 
@@ -106,7 +110,61 @@ class ArticleSync
             throw new \Exception('创建草稿失败：' . ($result['errmsg'] ?? '未知错误'));
         }
 
+        // 草稿已进公众号草稿箱，标记去重（其他平台标记原样保留）
+        self::markSyncWebsite($usedIds, self::PLATFORM_GZH);
+
+        $result['article_ids'] = $usedIds;
         return $result;
+    }
+
+    /**
+     * 给文章追加平台标记（sync_website，逗号分隔，幂等）
+     * @param array  $articleIds
+     * @param string $platform
+     * @return int 实际更新的文章数
+     */
+    public static function markSyncWebsite(array $articleIds, $platform)
+    {
+        return self::updateSyncWebsite($articleIds, $platform, true);
+    }
+
+    /**
+     * 移除文章的平台标记（sync_website，幂等）
+     * @param array  $articleIds
+     * @param string $platform
+     * @return int 实际更新的文章数
+     */
+    public static function unmarkSyncWebsite(array $articleIds, $platform)
+    {
+        return self::updateSyncWebsite($articleIds, $platform, false);
+    }
+
+    /**
+     * 批量维护 sync_website 标记
+     * @param array  $articleIds
+     * @param string $platform
+     * @param bool   $add true=追加 false=移除
+     * @return int
+     */
+    protected static function updateSyncWebsite(array $articleIds, $platform, $add)
+    {
+        $ids = array_values(array_filter(array_map('intval', $articleIds)));
+        if (empty($ids)) {
+            return 0;
+        }
+        $rows     = Db::name('article')->where('id', 'in', $ids)->column('id,sync_website');
+        $affected = 0;
+        foreach ($rows as $id => $raw) {
+            $list    = array_filter(array_map('trim', explode(',', (string) $raw)));
+            $hasIt   = in_array($platform, $list, true);
+            if ($add === $hasIt) {
+                continue;
+            }
+            $list = $add ? array_merge($list, [$platform]) : array_values(array_diff($list, [$platform]));
+            Db::name('article')->where('id', $id)->update(['sync_website' => implode(',', $list)]);
+            $affected++;
+        }
+        return $affected;
     }
 
     /**
@@ -119,6 +177,10 @@ class ArticleSync
     {
         $info = Db::name('article')->where('id', $articleId)->find();
         if (!$info || $info['status'] != 1) {
+            return null;
+        }
+        // 已发布到公众号的直接跳过，避免重复建草稿（去重口径与列表一致）
+        if (ArticleSchema::hasPlatform(isset($info['sync_website']) ? $info['sync_website'] : '', self::PLATFORM_GZH)) {
             return null;
         }
 

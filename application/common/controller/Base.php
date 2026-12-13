@@ -51,9 +51,22 @@ class Base extends Controller {
 		return parent::fetch($template, $vars, $config, $renderContent);
 	}
 	
+    /**
+     * 404 提示：复用 error() 的主题化提示页，但把响应状态码落成 404
+     * error() 内部 Response 默认 200，详情页/栏目不存在时会形成「软404」，不利于收录
+     */
+    protected function error404($msg = '', $url = null) {
+        try {
+            $this->error($msg, $url);
+        } catch (\think\exception\HttpResponseException $e) {
+            $e->getResponse()->code(404);
+            throw $e;
+        }
+    }
+
     //空操作
     public function _empty() {
-        $this->error('该页面不存在！');
+        $this->error404('该页面不存在！');
     }
 	
 }

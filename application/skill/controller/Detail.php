@@ -22,14 +22,14 @@ use app\getapi\model\GetapiProduct as GetapiModel;
 
 class Detail extends Homebase
 {
-    // 文件预览上限：超出拒预览（与上游  FILE_PREVIEW_MAX_BYTES 同口径）
+    // 文件预览上限：超出拒预览（与 上游 侧 FILE_PREVIEW_MAX_BYTES 同口径）
     const FILE_PREVIEW_MAX = 524288;
 
     public function detail($mark = '')
     {
         $skill = Skill::where('mark', $mark)->where('status', 1)->find();
         if (!$skill) {
-            $this->error('Skill 未找到或已下架');
+            $this->error404('Skill 未找到或已下架');
         }
 
         // 关联接口（related_apis 存 jk_mark 逗号分隔，仅上线接口）
@@ -131,6 +131,7 @@ class Detail extends Homebase
             'title'       => $skill['seo_title'] ?: $skill['name'] . ' - Skill 详情',
             'keyword'     => $skill['seo_keywords'],
             'description' => $skill['seo_description'] ?: $skill['description'],
+            'canonical_url' => 'https://' . config('web_site_xtym') . '/skill/' . $skill['mark'],
         ]);
         return $this->fetch();
     }
@@ -164,7 +165,7 @@ class Detail extends Homebase
     /**
      * 包内文件预览（JSON）：仅允许当前版本 listFiles 清单内的文本文件，
      * 目录外/隐藏文件/二进制/超上限拒绝。频控 IP+mark 60 次/分（点选多个文件属正常浏览）。
-     * 响应 data: {path, size, truncated, content}（与上游  /skill/{mark}/file 同契约）
+     * 响应 data: {path, size, truncated, content}（与 上游 侧 /skill/{mark}/file 同契约）
      */
     public function file($mark = '')
     {

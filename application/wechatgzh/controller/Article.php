@@ -98,24 +98,26 @@ class Article extends Adminbase
         try {
             $result = ArticleSyncLib::createDraft($ids);
             $mediaId = isset($result['media_id']) ? $result['media_id'] : '';
+            // 实际入库的文章（跳过失效/已同步的），标记已在 ArticleSync::createDraft 内完成
+            $usedIds = !empty($result['article_ids']) ? $result['article_ids'] : $ids;
 
             // 获取首篇文章标题
-            $firstArticle = \think\Db::name('article')->where('id', $ids[0])->find();
+            $firstArticle = \think\Db::name('article')->where('id', $usedIds[0])->find();
             $title = $firstArticle ? $firstArticle['title'] : '未命名';
 
             // 记录到同步表
             $this->modelClass->insert([
                 'direction'     => 'local',
-                'article_ids'   => implode(',', $ids),
+                'article_ids'   => implode(',', $usedIds),
                 'wx_media_id'   => $mediaId,
                 'title'         => mb_substr($title, 0, 255),
-                'article_count' => count($ids),
+                'article_count' => count($usedIds),
                 'status'        => 0,
                 'inputtime'     => time(),
                 'updatetime'    => time(),
             ]);
 
-            $this->success('草稿创建成功！media_id: ' . $mediaId);
+            $this->success('草稿创建成功（' . count($usedIds) . ' 篇）！media_id: ' . $mediaId);
         } catch (\think\exception\HttpResponseException $e) {
             throw $e;
         } catch (\Exception $e) {
@@ -124,9 +126,10 @@ class Article extends Adminbase
     }
 
     /**
-     * 移除文章推荐标记（将 flag 字段置空）
+     * 移除文章：标记为已发布到公众号（sync_website 追加 gzh），不再出现在创建草稿列表
+     * 用于明确不希望同步到公众号的文章，与 flag 推荐位无关
      */
-    public function removeFlag()
+    public function removeArticle()
     {
         $ids = $this->request->post('ids/a', []);
         if (empty($ids)) {
@@ -138,8 +141,8 @@ class Article extends Adminbase
             return json(['code' => 0, 'msg' => '无效的文章ID']);
         }
 
-        \think\Db::name('article')->where('id', 'in', $ids)->update(['flag' => '']);
-        $this->success('已移除 ' . count($ids) . ' 篇文章的推荐标记');
+        ArticleSyncLib::markSyncWebsite($ids, ArticleSyncLib::PLATFORM_GZH);
+        $this->success('已移除 ' . count($ids) . ' 篇文章（标记为已同步公众号）');
     }
 
     /**
@@ -318,6 +321,12 @@ class Article extends Adminbase
             }
         }
 
+        // 草稿（未发布/发布失败）删除后释放去重标记，文章重新回到创建草稿列表
+        if (in_array(intval($record['status']), [0, 3], true)) {
+            $articleIds = array_filter(explode(',', $record['article_ids']));
+            ArticleSyncLib::unmarkSyncWebsite($articleIds, ArticleSyncLib::PLATFORM_GZH);
+        }
+
         $this->modelClass->where('id', $id)->delete();
         $this->success('删除成功');
     }
@@ -345,10 +354,21 @@ class Article extends Adminbase
                 throw new \Exception($result['errmsg'] ?? '删除请求失败');
             }
 
+            // 释放本站文章：解除 gzh 标记，文章重新回到「创建草稿」列表
+            // 微信已发布列表不带本站记录ID，无法精确对应单条记录，范围与下面的状态重置保持一致
+            $records = $this->modelClass->where('direction', 'local')
+                ->where('status', 2)
+                ->column('article_ids');
+            $articleIds = [];
+            foreach ($records as $row) {
+                $articleIds = array_merge($articleIds, array_filter(explode(',', $row)));
+            }
+            ArticleSyncLib::unmarkSyncWebsite($articleIds, ArticleSyncLib::PLATFORM_GZH);
+
             // 释放本站文章：将对应的同步记录状态重置为已删除，使文章可重新创建草稿
             $this->modelClass->where('status', 2) // 已发布
                 ->where('wx_publish_id', '<>', '')
-                ->update(['status' => 3]); // 标记为已失效，不再排除对应文章
+                ->update(['status' => 3]); // 标记为已失效
 
             // 更精确的做法：根据 article_url 或关联关系定位具体记录
             // 这里简化处理：将所有已发布记录中状态重置，让文章重新可选

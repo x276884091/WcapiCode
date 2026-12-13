@@ -101,7 +101,8 @@ class CmsPublishHandler extends BaseCallbackHandler
         $uid         = intval($params['uid'] ?? 1);
         $isOriginal  = intval($params['is_original'] ?? 0);
         $author      = trim($params['author'] ?? '') ?: $this->getSiteJc();
-        $flag        = trim($params['flag'] ?? '4');
+        // 默认不推荐：callback_params 未显式指定 flag 时留空，避免 AI 文章自动进推荐位
+        $flag        = trim($params['flag'] ?? '');
         $username    = $author; // username 与 author 保持一致
 
         if ($catid <= 0) {
@@ -193,8 +194,10 @@ class CmsPublishHandler extends BaseCallbackHandler
         ];
 
         // 封面图插入正文第一行（Markdown 图片语法）
+        // 必须补绝对 URL：相对路径复制到公众号/知乎后图片会失效
         if (!empty($thumbPath)) {
-            $content = '![' . $title . '](' . $thumbPath . ')' . "\n\n" . $content;
+            $coverUrl = (strpos($thumbPath, 'http') === 0) ? $thumbPath : $domain . $thumbPath;
+            $content = '![' . $title . '](' . $coverUrl . ')' . "\n\n" . $content;
         }
 
         // 附表数据
@@ -221,13 +224,27 @@ class CmsPublishHandler extends BaseCallbackHandler
             if ($status && function_exists('indexnow_push') && function_exists('buildContentUrl')) {
                 $pushUrl = buildContentUrl($catid, $articleId);
                 if (strpos($pushUrl, '://') === false) {
-                    $pushUrl = 'https://' . config('web_site_xtym') . $pushUrl;
+                    // CLI 下 config('web_site_xtym') 可能为空，统一走三级兜底
+                    $pushUrl = $this->getSiteDomain() . $pushUrl;
                 }
                 @indexnow_push($pushUrl);
             }
 
             // 清理 CMS 缓存
             cache('Category', null);
+
+            // 发布成功后刷新 SEO 静态文件（sitemap/rss/llms），失败只记日志，不影响发布结果
+            if ($status) {
+                try {
+                    $seoGen = new \app\seotool\library\SeoFileGenerator();
+                    $seoGen->generateSitemap();
+                    $seoGen->generateRss();
+                    $seoGen->generateLlmsIndex();
+                    $seoGen->generateLlms();
+                } catch (\Throwable $seoEx) {
+                    $this->log('seo_build.log', '发布后重建 SEO 静态文件失败: ' . $seoEx->getMessage());
+                }
+            }
 
             return [
                 'status'      => 'success',

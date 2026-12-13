@@ -3,9 +3,18 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{$SEO['title']}</title>
+    <title>{$SEO['title']} - {:config('web_site_xtname')}</title>
     <meta name="keywords" content="{$SEO['keyword']}">
     <meta name="description" content="{$SEO['description']}">
+    {if condition="!empty($SEO['canonical_url'])"}<link rel="canonical" href="{$SEO['canonical_url']}">{/if}
+    <link rel="alternate" type="application/rss+xml" title="{:config('web_site_xtname')}" href="/feed">
+    <meta property="og:site_name" content="{:config('web_site_xtname')}">
+    <meta property="og:locale" content="zh_CN">
+    <meta name="twitter:card" content="summary">
+    <meta property="og:title" content="{$SEO['title']}">
+    <meta property="og:description" content="{$SEO['description']}">
+    <meta property="og:type" content="article">
+    {if condition="!empty($SEO['canonical_url'])"}<meta property="og:url" content="{$SEO['canonical_url']}">{/if}
     <link rel="stylesheet" href="/static/font-awesome/css/font-awesome.min.css?v={$_theme_version}">
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler.min.css?v={$_theme_version}">
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler-icons.min.css?v={$_theme_version}">

@@ -122,7 +122,7 @@ class Index extends Cmsbase {
         //获取栏目数据
         $category = getCategory($cat);
         if (empty($category)) {
-            $this->error('栏目不存在！');
+            $this->error404('栏目不存在！');
         }
         $catid = $category['id'];
         //模型ID
@@ -317,7 +317,7 @@ class Index extends Cmsbase {
         //获取栏目数据
         $category = getCategory($cat);
         if (empty($category)) {
-            $this->error('栏目不存在！');
+            $this->error404('栏目不存在！');
         }
         $catid = $category['catid'] = $category['id'];
         unset($category['id']);
@@ -325,7 +325,7 @@ class Index extends Cmsbase {
         $modelid   = $category['modelid'];
         $modelInfo = cache('Model')[$modelid];
         if (empty($modelInfo)) {
-            $this->error('模型不存在！');
+            $this->error404('模型不存在！');
         }
 		
 		//获取模型表名
@@ -338,7 +338,8 @@ class Index extends Cmsbase {
         $ifcache = $this->cmsConfig['site_cache_time'] ? $this->cmsConfig['site_cache_time'] : false;
         $info    = $this->Cms_Model->getContent($modelid, "id={$id}", true, '*', '', $ifcache);
         if (!$info || ($info['status'] !== 1 && !\app\admin\service\User::instance()->isLogin())) {
-            throw new \think\Exception('内容不存在或未审核!', 404);
+            // 内容不存在/未审核 → 真实 404（throw Exception 带 404 只会落成 500）
+            $this->error404('内容不存在或未审核!');
         }
         //是否可编辑（登录管理员uid==文章uid，或超级管理员）
         $canEdit = $this->checkArticleEditAuth(isset($info['uid']) ? $info['uid'] : 0);
@@ -445,6 +446,28 @@ class Index extends Cmsbase {
                     }
                     $faqList[] = ['q' => $faqQ, 'a' => $faqA];
                 }
+            }
+        }
+        // FAQ 结构化数据：faq_json 存的是 {q,a} 数组，必须转成 schema.org 的 Question/Answer
+        // （模板原先直接 raw 输出 {q,a}，mainEntity 不是合法 Question，搜索引擎解析不出来）
+        if (!empty($faqList)) {
+            $faqEntities = [];
+            foreach ($faqList as $faq) {
+                if ($faq['q'] === '' || $faq['a'] === '') {
+                    continue;
+                }
+                $faqEntities[] = [
+                    '@type'          => 'Question',
+                    'name'           => $faq['q'],
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq['a']],
+                ];
+            }
+            if (!empty($faqEntities)) {
+                $seo['schema_json'] = json_encode([
+                    '@context'   => 'https://schema.org',
+                    '@type'      => 'FAQPage',
+                    'mainEntity' => $faqEntities,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
         }
         // SEO优化：文章内容图片懒加载，减少首屏带宽占用
@@ -655,6 +678,8 @@ class Index extends Cmsbase {
         $hasArt   = ($type === 'whole' || $type === 'article') && $artSet && $artSet['total'] > 0;
 
         $seo = seo('', '搜索：' . $keyword, sprintf('与「%s」相关的 API 接口（%d 个）、Skill 技能（%d 个）与文章教程（%d 篇）。', $keyword, $counts['api'], $counts['skill'], $counts['article']), $keyword);
+        // 搜索结果页属参数页：内容随关键词变化、无独立收录价值，一律 noindex（保留链接权重传递）
+        $seo['noindex'] = true;
         $this->assign([
             'SEO'      => $seo,
             'keyword'  => $keyword,

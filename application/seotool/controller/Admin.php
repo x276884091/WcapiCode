@@ -136,7 +136,7 @@ class Admin extends Adminbase
     // ==================== SEO文件管理 ====================
 
     /**
-     * SEO静态文件管理（sitemap/rss/llms）
+     * SEO静态文件管理（sitemap / rss / llms.txt / llms-full.txt）
      */
     public function seofile()
     {
@@ -163,7 +163,16 @@ class Admin extends Adminbase
                     $errors[] = "rss.xml: " . $e->getMessage();
                 }
             }
-            if ($type == 'all' || $type == 'llms') {
+            // llms.txt（精简索引）与 llms-full.txt（全量）分开生成；type=llms 为历史取值，等同两个都生成
+            if ($type == 'all' || $type == 'llms' || $type == 'llms_index') {
+                try {
+                    $r = $generator->generateLlmsIndex();
+                    $msgs[] = "llms.txt: {$r['items']}个链接";
+                } catch (\Exception $e) {
+                    $errors[] = "llms.txt: " . $e->getMessage();
+                }
+            }
+            if ($type == 'all' || $type == 'llms' || $type == 'llms_full') {
                 try {
                     $r = $generator->generateLlms();
                     $msgs[] = "llms-full.txt: {$r['items']}条";

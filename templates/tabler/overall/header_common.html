@@ -8,21 +8,29 @@
     <title>{if condition="isset($SEO['title']) && !empty($SEO['title'])"}{:rtrim($SEO['title'], ' -')} - {$htm_qset['web_site_xtname']}{else}{$SEO['site_title']}{/if}</title>
     <meta name="keywords" content="{$SEO['keyword']}">
     <meta name="description" content="{$SEO['description']}">
+    {if !empty($SEO['noindex'])}<meta name="robots" content="noindex,follow">{/if}
     {if isset($SEO['canonical_url']) && $SEO['canonical_url']}<link rel="canonical" href="{$SEO['canonical_url']}">{/if}
     <link rel="alternate" type="application/rss+xml" title="{$htm_qset['web_site_jc']}" href="{:url('/feed')}">
     {if !empty($page_prev_url)}<link rel="prev" href="{$page_prev_url}">{/if}
     {if !empty($page_next_url)}<link rel="next" href="{$page_next_url}">{/if}
+    <meta property="og:site_name" content="{$htm_qset['web_site_xtname']}">
+    <meta property="og:locale" content="zh_CN">
+    <meta name="twitter:card" content="summary_large_image">
     <meta property="og:title" content="{:rtrim(!empty($SEO['title'])?$SEO['title']:((isset($SEO['site_title'])?$SEO['site_title']:'')), ' -')}">
     <meta property="og:description" content="{$SEO['description']}">
     <meta property="og:type" content="{if isset($article)}article{else}website{/if}">
     {if isset($SEO['canonical_url']) && $SEO['canonical_url']}<meta property="og:url" content="{$SEO['canonical_url']}">{/if}
     {if isset($fujianurl) && $fujianurl}
     <meta property="og:image" content="{if condition="substr($fujianurl,0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$fujianurl}">
+    {elseif !empty($SEO['og_image'])}
+    <meta property="og:image" content="{if condition="substr($SEO['og_image'],0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$SEO['og_image']}">
+    {elseif !empty($htm_qset['web_site_logo'])}
+    <meta property="og:image" content="{if condition="substr($htm_qset['web_site_logo'],0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$htm_qset['web_site_logo']}">
     {/if}
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler.min.css?v={$_theme_version}">
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/tabler-icons.min.css?v={$_theme_version}">
     <link rel="stylesheet" href="__STATIC__/font-awesome/css/font-awesome.min.css?v={$_theme_version}">
-    <!-- 上游 CMS 公共样式：直接复用上游  app/static/cms/css/common.css（顶栏/导航/页脚/按钮/卡片） -->
+    <!-- 上游 CMS 公共样式：直接复用 上游 app/static/cms/css/common.css（顶栏/导航/页脚/按钮/卡片） -->
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/py/common.css?v={$_theme_version}">
     <link rel="stylesheet" href="__STATIC__/themes/tabler/css/theme.css?v={$_theme_version}">
     {if condition="file_exists(ROOT_PATH . 'public/static/themes/tabler/css/pages/' . request()->module() . '.css')"}
@@ -52,7 +60,7 @@
       "datePublished": "{$article.datePublished}", "dateModified": "{$article.dateModified}",
       "articleSection": "{$article.articleSection}",
       "author": {"@type": "Person", "name": "{$article.author}", "url": "{$article.author_url}"},
-      "publisher": {"@type": "Organization", "name": "{$htm_qset['web_site_jc']}", "logo": {"@type": "ImageObject", "url": "{if condition="substr($htm_qset['web_site_logo'],0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$htm_qset['web_site_logo']}"}}
+      "publisher": {"@type": "Organization", "name": "{$htm_qset['web_site_jc']}"{if condition="!empty($htm_qset['web_site_logo'])"}, "logo": {"@type": "ImageObject", "url": "{if condition="substr($htm_qset['web_site_logo'],0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$htm_qset['web_site_logo']}"}{/if}}
     }
     </script>
     {/if}
@@ -65,11 +73,11 @@
     ]}
     </script>
     {/if}
-    {if isset($article['faq_json']) && $article['faq_json']}
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":{$article.faq_json|raw}}</script>
+    {if !empty($SEO['schema_json'])}
+    <script type="application/ld+json">{$SEO['schema_json']|raw}</script>
     {/if}
     <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"Organization","name":"{$htm_qset['web_site_jc']}","url":"https://{$htm_qset['web_site_domain']}","logo":"{if condition="substr($htm_qset['web_site_logo'],0,4)!=='http'"}https://{$htm_qset['web_site_domain']}{/if}{$htm_qset['web_site_logo']}","description":"{$SEO['description']|default=''}"}
+    {$htm_qset['web_site_org_json']|raw}
     </script>
 </head>
 <body>

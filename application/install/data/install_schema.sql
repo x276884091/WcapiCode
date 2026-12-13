@@ -201,6 +201,7 @@ CREATE TABLE `yzn_article` (
   `title` varchar(255) COLLATE utf8_unicode_ci NOT NULL DEFAULT '' COMMENT '标题',
   `thumb` varchar(255) COLLATE utf8_unicode_ci NOT NULL DEFAULT '' COMMENT '缩略图',
   `flag` varchar(32) COLLATE utf8_unicode_ci NOT NULL DEFAULT '' COMMENT '属性',
+  `sync_website` varchar(64) COLLATE utf8_unicode_ci NOT NULL DEFAULT '' COMMENT '已发布外站平台(逗号分隔)',
   `keywords` varchar(255) COLLATE utf8_unicode_ci NOT NULL DEFAULT '' COMMENT 'SEO关键词',
   `description` text COLLATE utf8_unicode_ci COMMENT 'SEO描述',
   `meta_title` varchar(255) COLLATE utf8_unicode_ci NOT NULL COMMENT 'SEO标题',

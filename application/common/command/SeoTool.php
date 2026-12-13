@@ -92,6 +92,14 @@ class SeoTool extends Command
         }
 
         try {
+            $r = $generator->generateLlmsIndex();
+            $output->writeln("llms.txt: {$r['items']}个链接, {$r['size']}");
+        } catch (\Exception $e) {
+            $errors[] = "llms.txt: " . $e->getMessage();
+            $output->writeln("<error>llms.txt 失败: {$e->getMessage()}</error>");
+        }
+
+        try {
             $r = $generator->generateLlms();
             $output->writeln("llms-full.txt: {$r['items']}条, {$r['size']}");
         } catch (\Exception $e) {

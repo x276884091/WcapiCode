@@ -44,33 +44,81 @@ class SeoPushService
         $limit  = (int)(config('seo_push_limit') ?: 100);
         $now    = time();
 
-        // 优先级1：24h内新增/更新的文章
-        $articles24h = Db::name('article')
-            ->where('status', 1)
-            ->where('updatetime', '>=', $now - 86400)
-            ->field('id,catid,url')
-            ->order('updatetime desc')
-            ->limit($limit)
-            ->select();
-
-        if (!empty($articles24h)) {
-            return $this->buildUrls($articles24h, $domain, $limit);
-        }
-
-        // 优先级2：7天内更新的文章
-        $articles7d = Db::name('article')
-            ->where('status', 1)
-            ->where('updatetime', '>=', $now - 604800)
-            ->field('id,catid,url')
-            ->order('updatetime desc')
-            ->limit($limit)
-            ->select();
-
-        if (!empty($articles7d)) {
-            return $this->buildUrls($articles7d, $domain, $limit);
+        // 阶梯策略：先取 24h 内增量，取不到再放宽到 7 天
+        foreach ([86400, 604800] as $window) {
+            $urls = $this->collectByWindow($domain, $now - $window, $limit);
+            if (!empty($urls)) {
+                return $urls;
+            }
         }
 
         return [];
+    }
+
+    /**
+     * 采集指定时间窗内的增量 URL（文章按更新时间，API/Skill 按新增/更新时间）
+     *
+     * API 接口只按 create_time 判新增：getapi_product.update_time 每次全量同步都会
+     * 被无条件刷成当天（ProductSyncService），拿它当「有变更」会每天把全部接口推一遍。
+     */
+    private function collectByWindow($domain, $since, $limit)
+    {
+        $urls = [$domain . '/']; // 首页
+
+        $articles = Db::name('article')
+            ->where('status', 1)
+            ->where('updatetime', '>=', $since)
+            ->field('id,catid,url')
+            ->order('updatetime desc')
+            ->limit($limit)
+            ->select();
+        foreach ($articles as $art) {
+            if (count($urls) >= $limit) break;
+            $urls[] = (!empty($art['url']) && strpos($art['url'], 'http') === 0)
+                ? $art['url'] : $domain . '/shows/' . $art['catid'] . '/' . $art['id'];
+        }
+
+        // API 接口详情页（仅新增）
+        if (count($urls) < $limit) {
+            $products = Db::name('getapi_product')
+                ->where('status', 1)
+                ->where('jk_mark', '<>', '')
+                ->where('create_time', '>=', $since)
+                ->field('jk_mark')
+                ->order('create_time desc')
+                ->limit($limit)
+                ->select();
+            foreach ($products as $product) {
+                if (count($urls) >= $limit) break;
+                $urls[] = $domain . '/docs/api/' . rawurlencode(trim((string) $product['jk_mark']));
+            }
+        }
+
+        // Skill 详情页（update_time 为内容真实变更时间）
+        if (count($urls) < $limit) {
+            try {
+                $skills = Db::name('skill_list')
+                    ->where('status', 1)
+                    ->where('update_time', '>=', $since)
+                    ->field('mark')
+                    ->order('update_time desc')
+                    ->limit($limit)
+                    ->select();
+            } catch (\Exception $e) {
+                $skills = [];
+            }
+            foreach ($skills as $skill) {
+                if (count($urls) >= $limit) break;
+                $mark = trim((string) $skill['mark']);
+                if ($mark === '') continue;
+                $urls[] = $domain . '/skill/' . rawurlencode($mark);
+            }
+        }
+
+        $urls = array_values(array_unique($urls));
+
+        // 只有首页（窗口内无任何增量）时视为空，交给外层放宽时间窗
+        return count($urls) > 1 ? $urls : [];
     }
 
     /**
@@ -142,26 +190,6 @@ class SeoPushService
     }
 
     // ==================== 私有方法 ====================
-
-    /**
-     * 构建完整URL列表
-     */
-    private function buildUrls($articles, $domain, $limit)
-    {
-        $urls = [$domain . '/']; // 首页
-
-        foreach ($articles as $art) {
-            if (count($urls) >= $limit) break;
-
-            if (!empty($art['url']) && strpos($art['url'], 'http') === 0) {
-                $urls[] = $art['url'];
-            } else {
-                $urls[] = $domain . '/shows/' . $art['catid'] . '/' . $art['id'];
-            }
-        }
-
-        return array_unique($urls);
-    }
 
     /**
      * 记录推送日志

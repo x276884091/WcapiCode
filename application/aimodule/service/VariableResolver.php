@@ -125,18 +125,23 @@ class VariableResolver
     protected function resolveProductList()
     {
         $products = Db::name('getapi_product')->where('status', 1)
-            ->field('id,name,category_id,description')
+            ->field('id,name,category_id,description,jk_mark')
             ->order('listorder desc, id desc')
             ->select();
         $domain = $this->getSiteDomain();
         $list = [];
         foreach ($products as $p) {
-            $list[] = [
-                'name'         => $p['name'],
-                'description'  => $p['description'] ?? '',
-                'id'           => intval($p['id']),
-                'internal_url' => $domain . '/docs/api/' . $p['jk_mark'],
+            $item = [
+                'name'        => $p['name'],
+                'description' => $p['description'] ?? '',
+                'id'          => intval($p['id']),
             ];
+            // jk_mark 是接口详情页唯一标识；缺失时不输出链接，避免产出 /docs/api/ 空尾死链
+            $mark = trim((string) ($p['jk_mark'] ?? ''));
+            if ($mark !== '') {
+                $item['internal_url'] = $domain . '/docs/api/' . rawurlencode($mark);
+            }
+            $list[] = $item;
         }
         return json_encode($list, JSON_UNESCAPED_UNICODE);
     }
@@ -193,13 +198,58 @@ class VariableResolver
         }
 
         $catName = Db::name('getapi_category')->where('id', $product['category_id'])->value('name') ?: '';
+        $domain  = $this->getSiteDomain();
+        $mark    = trim((string) ($product['jk_mark'] ?? ''));
         $productInfo = [
             'id'       => $product['id'],
             'name'     => $product['name'],
-            'jk_mark'  => $product['jk_mark'] ?? '',
+            'jk_mark'  => $mark,
             'category' => $catName,
             'description' => $product['description'] ?? '',
         ];
+        if ($mark !== '') {
+            $productInfo['internal_url'] = $domain . '/docs/api/' . rawurlencode($mark);
+        }
+
+        // 计费口径取自产品表真值，避免 AI 凭印象编价格与计费模式
+        $productInfo['price']      = (float) ($product['price'] ?? 0);
+        $productInfo['price_mode'] = (string) ($product['price_mode'] ?? '');
+        if (!empty($product['price_des'])) {
+            $productInfo['price_des'] = $product['price_des'];
+        }
+        if (!empty($product['price_rules'])) {
+            $priceRules = json_decode($product['price_rules'], true);
+            if (is_array($priceRules)) {
+                $productInfo['price_rules'] = $priceRules;
+            }
+        }
+
+        // 接口介绍正文（markdown），先去 HTML 噪音再截 3000 字控制上下文体积
+        // 用标签白名单而非 strip_tags：避免正文里的比较符（如 <100）被误当作标签吞掉
+        if (!empty($product['content'])) {
+            $plain = preg_replace(
+                '#</?(?:p|div|br|hr|span|strong|b|em|i|u|ul|ol|li|h[1-6]|table|thead|tbody|tr|td|th|a|img|section|article|blockquote|pre|code)\b[^>]*>#i',
+                '',
+                (string) $product['content']
+            );
+            $plain = trim(html_entity_decode((string) $plain, ENT_QUOTES, 'UTF-8'));
+            if ($plain !== '') {
+                $productInfo['content'] = mb_substr($plain, 0, 3000);
+            }
+        }
+
+        // 已沉淀的摘要/关键词/标签/FAQ，供 AI 复用事实并避开重复表达
+        foreach (['ai_summary', 'seo_keywords', 'tags'] as $metaField) {
+            if (!empty($product[$metaField])) {
+                $productInfo[$metaField] = $product[$metaField];
+            }
+        }
+        if (!empty($product['faq_json'])) {
+            $productFaq = json_decode($product['faq_json'], true);
+            if (is_array($productFaq)) {
+                $productInfo['faq_json'] = $productFaq;
+            }
+        }
 
         // 附加接口文档（请求参数+响应参数）
         if (!empty($product['api_field'])) {

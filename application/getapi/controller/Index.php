@@ -20,7 +20,7 @@ use think\Db;
 class Index extends Homebase
 {
     /**
-     * 分页变量：复用上游  手机端 wm-page 结构（wap/market.html 手写窗口分页），
+     * 分页变量：复用 上游 手机端 wm-page 结构（wap/market.html 手写窗口分页），
      * 不再输出 {$list|raw} 的 bootstrap 分页（«» 图标 + 全量页码会换行）。
      * $params 为需保留在分页链接里的查询参数（空值自动丢弃）。
      */
@@ -102,9 +102,9 @@ class Index extends Homebase
             return in_array($cat['id'], $nonEmptyCatIds);
         });
 
-        // 热搜词：与上游  get_hot_keywords 同口径——取最新 8 个启用接口名称
+        // 热搜词：与 上游 get_hot_keywords 同口径——取最新 8 个启用接口名称
         // （ORDER BY id DESC LIMIT 8）。此前用 is_hot=1 过滤，而线上 188 个接口 is_hot
-        // 全为 0，导致首页热搜胶囊整行渲染为空，顶部区域比上游空秃。
+        // 全为 0，导致首页热搜胶囊整行渲染为空，顶部区域比 上游空秃。
         $hotKeywords = GetapiProduct::where('status', 1)
             ->order('id desc')
             ->limit(8)
@@ -138,7 +138,13 @@ class Index extends Homebase
             'title'       => 'API市场 - 所有接口，免费试用',
             'keyword'     => 'API接口,API文档,聚合API',
             'description' => '提供身份证识别、IP查询、物流查询等丰富API接口',
+            // 站内筛选/排序/关键词搜索都是 /docs 的参数变体，统一归一到 /docs
+            'canonical_url' => 'https://' . config('web_site_xtym') . '/docs',
         ];
+        // 站内关键词搜索属参数页，不单独收录
+        if ($kw !== '') {
+            $seo['noindex'] = true;
+        }
         include_once ROOT_PATH . "application/inc.php";
         $this->assign(array_merge([
             '_W'           => $_W,
@@ -162,7 +168,7 @@ class Index extends Homebase
         $code = $this->request->param('code', '');
         $category = GetapiCategory::where('code', $code)->where('status', 1)->find();
         if (!$category) {
-            $this->error('分类不存在');
+            $this->error404('分类不存在');
         }
         // 获取所有非空分类（导航栏共用）
         $categories = GetapiCategory::where('status', 1)->order('listorder desc')->select();
@@ -185,6 +191,8 @@ class Index extends Homebase
             'title'       => $category['name'] . ' - API市场',
             'keyword'     => $category['name'],
             'description' => $category['desc'],
+            // 排序/分页参数不进 canonical
+            'canonical_url' => 'https://' . config('web_site_xtym') . '/docs/c' . $category['code'],
         ];
         $hotKeywords = GetapiProduct::where('status', 1)->order('id desc')->limit(8)->column('name');
         include_once ROOT_PATH . "application/inc.php";
@@ -226,8 +234,10 @@ class Index extends Homebase
 
         $seo = [
             'title'       => 'API市场 - 第' . $page . '页',
-            'keyword'     => '',
-            'description' => '',
+            'keyword'     => 'API接口,API文档,聚合API',
+            'description' => '提供身份证识别、IP查询、物流查询等丰富API接口',
+            // 分页列表归一到 /docs（详情页各自有独立 URL，列表页不必分散收录）
+            'canonical_url' => 'https://' . config('web_site_xtym') . '/docs',
         ];
         $hotKeywords = GetapiProduct::where('status', 1)->order('id desc')->limit(8)->column('name');
         include_once ROOT_PATH . "application/inc.php";

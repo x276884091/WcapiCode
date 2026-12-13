@@ -22,6 +22,10 @@ return array(
     'model_video'             => 0,
     'model_code'              => 0,
     'model_memory'            => 0,
+    // 自动任务可执行时段（24 小时制，左闭右开；start==end 表示不限制）
+    // 默认仅 0-6 点执行，利用低谷折扣降低 token 成本
+    'task_window_start'       => 0,
+    'task_window_end'         => 6,
     // 通用配置
     'trigger_key'             => '',
     'dashscope_image_size'    => '2K',

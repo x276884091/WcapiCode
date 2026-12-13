@@ -133,7 +133,9 @@ class ArticleParser
             'FAQ_JSON'      => 'faq_json',
         ];
         foreach ($metaKeys as $tag => $field) {
-            if (preg_match('/<!--\s*' . $tag . '\s*:\s*(.+?)\s*-->/is', $text, $m)) {
+            // 容忍未闭合的元数据注释：部分模型（如 qwen4-max）偶尔漏写 FAQ_JSON 的 -->，
+            // 终止符放宽为 --> 或下一个 <!-- 或文本结尾，避免整篇因缺一个 --> 被判失败
+            if (preg_match('/<!--\s*' . $tag . '\s*:\s*(.+?)(?:\s*-->|\s*<!--|\s*$)/is', $text, $m)) {
                 $meta[$field] = trim($m[1]);
                 $text = str_replace($m[0], '', $text);
             }

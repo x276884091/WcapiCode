@@ -5,6 +5,7 @@
 .seo-file-card { flex:1; min-width:220px; background:#f8f9fa; border-radius:8px; padding:18px 20px; border-left:4px solid #1E9FFF; position:relative; }
 .seo-file-card.rss { border-left-color:#00a65a; }
 .seo-file-card.llms { border-left-color:#FFB800; }
+.seo-file-card.llms-index { border-left-color:#9C27B0; }
 .seo-file-card .file-name { font-size:15px; font-weight:bold; color:#333; margin-bottom:8px; }
 .seo-file-card .file-meta { font-size:12px; color:#666; line-height:1.8; }
 .seo-file-card .file-meta .ok { color:#00a65a; }
@@ -55,6 +56,19 @@
                     <a href="{$domain}/feed" target="_blank">{$domain}/feed</a>（别名）
                 </div>
             </div>
+            <div class="seo-file-card llms-index">
+                <div class="file-name">llms.txt</div>
+                <div class="file-meta">
+                    {if $fileStatus['llms_index']['exists']}
+                    <span class="ok">● 已生成</span><br>
+                    更新时间：{$fileStatus['llms_index']['time']}<br>
+                    文件大小：{$fileStatus['llms_index']['size']}
+                    {else/}
+                    <span class="no">● 未生成</span>
+                    {/if}
+                </div>
+                <div class="file-url"><a href="{$domain}/llms.txt" target="_blank">{$domain}/llms.txt</a></div>
+            </div>
             <div class="seo-file-card llms">
                 <div class="file-name">llms-full.txt</div>
                 <div class="file-meta">
@@ -81,7 +95,10 @@
             <button class="layui-btn layui-btn-warm" onclick="genSeoFile('rss')">
                 <i class="layui-icon layui-icon-refresh-1"></i> 仅 rss.xml
             </button>
-            <button class="layui-btn layui-btn-primary" onclick="genSeoFile('llms')">
+            <button class="layui-btn layui-btn-primary" onclick="genSeoFile('llms_index')">
+                <i class="layui-icon layui-icon-refresh-1"></i> 仅 llms.txt
+            </button>
+            <button class="layui-btn layui-btn-primary" onclick="genSeoFile('llms_full')">
                 <i class="layui-icon layui-icon-refresh-1"></i> 仅 llms-full.txt
             </button>
         </div>
@@ -90,13 +107,14 @@
         <div class="seo-tip">
             <blockquote class="layui-elem-quote layui-quote-nm">
                 <i class="layui-icon layui-icon-tips" style="color:#FFB800;"></i>
-                <b>自动更新</b>：宝塔计划任务每天 03:00 执行
-                <code>cd /www/wwwroot/你的站点目录 && /www/server/php/74/bin/php think SeoFileBuild</code>
+                <b>自动更新</b>：宝塔计划任务（需自行配置）每天凌晨执行
+                <code>cd /www/wwwroot/你的站点目录 && /www/server/php/74/bin/php think SeoTool build</code>
                 <br><br>
                 <b>文件用途</b>：<br>
                 • sitemap.xml — 搜索引擎站点地图（百度/Bing/Google）<br>
                 • rss.xml / feed — RSS 内容订阅<br>
-                • llms-full.txt — AI 搜索引擎内容索引（豆包/千问/ChatGPT等）
+                • llms.txt — AI 爬虫的站点短索引（核心入口 / 分类 / 热门接口 / 最新文章）<br>
+                • llms-full.txt — AI 搜索引擎全量内容索引（豆包/千问/ChatGPT等）
             </blockquote>
         </div>
 
