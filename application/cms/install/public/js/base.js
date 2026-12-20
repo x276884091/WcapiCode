@@ -25,21 +25,24 @@ $(function() {
 
 
 })
-jQuery(".main_case").slide({titCell:".hd ul",mainCell:".case_list ul",autoPage:true,effect:"left",autoPlay:true,vis:3});
-/* 控制左右按钮显示 */
-jQuery(".fullSlide").hover(function() { jQuery(this).find(".prev,.next").stop(true, true).fadeTo("show", 0.5) }, function() { jQuery(this).find(".prev,.next").fadeOut() });
-/* 调用SuperSlide */
-jQuery(".fullSlide").slide({
-    titCell: ".hd ul",
-    mainCell: ".bd ul",
-    effect: "fold",
-    autoPlay: true,
-    autoPage: true,
-    trigger: "click",
-    startFun: function(i) {
-        var curLi = jQuery(".fullSlide .bd li").eq(i); /* 当前大图的li */
-        if (!!curLi.attr("_src")) {
-            curLi.css("background-image", curLi.attr("_src")).removeAttr("_src") /* 将_src地址赋予li背景，然后删除_src */
+/* SuperSlide 插件未引入时（如 Tabler 首页 / DIY 单页）跳过轮播初始化，避免 .slide is not a function */
+if (typeof jQuery.fn.slide === 'function') {
+    jQuery(".main_case").slide({titCell:".hd ul",mainCell:".case_list ul",autoPage:true,effect:"left",autoPlay:true,vis:3});
+    /* 控制左右按钮显示 */
+    jQuery(".fullSlide").hover(function() { jQuery(this).find(".prev,.next").stop(true, true).fadeTo("show", 0.5) }, function() { jQuery(this).find(".prev,.next").fadeOut() });
+    /* 调用SuperSlide */
+    jQuery(".fullSlide").slide({
+        titCell: ".hd ul",
+        mainCell: ".bd ul",
+        effect: "fold",
+        autoPlay: true,
+        autoPage: true,
+        trigger: "click",
+        startFun: function(i) {
+            var curLi = jQuery(".fullSlide .bd li").eq(i); /* 当前大图的li */
+            if (!!curLi.attr("_src")) {
+                curLi.css("background-image", curLi.attr("_src")).removeAttr("_src") /* 将_src地址赋予li背景，然后删除_src */
+            }
         }
-    }
-});
+    });
+}

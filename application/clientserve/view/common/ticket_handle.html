@@ -1,0 +1,395 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">处理工单（{$code}）</div>
+    <div class="layui-card-body">
+        <fieldset class="layui-elem-field layui-field-title">
+            <legend>工单信息</legend>
+        </fieldset>
+        <div class="layui-form" lay-filter="ticketDetail">
+            <div class="layui-form-item">
+                <label class="layui-form-label">申请编号</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$code}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">类别</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$categoryText}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">提交人</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.username != ''}{$row.username}{else /}访客{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">联系邮箱</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.email}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">提交时间</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{:date('Y-m-d H:i:s', $row['inputtime'])}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">提交 IP</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.ip}</div></div>
+            </div>
+            {if $type == 'custom'}
+            <div class="layui-form-item">
+                <label class="layui-form-label">参考站外网址</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.ref_url != ''}<a href="{$row.ref_url}" target="_blank" rel="noopener">{$row.ref_url}</a>{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">详情描述</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.content|nl2br}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">需求文档</label>
+                <div class="layui-input-block">
+                    {if $documentUrl}
+                    <div class="layui-form-mid">
+                        <a href="{:url('Custom/preview')}?id={$row.id}" target="_blank" rel="noopener" class="layui-btn layui-btn-normal layui-btn-xs"><i class="layui-icon layui-icon-file"></i> 需求文档（PDF）</a>
+                        <a href="{:url('Custom/download')}?id={$row.id}" class="layui-btn layui-btn-primary layui-btn-xs"><i class="layui-icon layui-icon-download-circle"></i> 下载文档</a>
+                    </div>
+                    {else /}
+                    <div class="layui-form-mid">未上传</div>
+                    {/if}
+                </div>
+            </div>
+            {elseif $type == 'feedback' /}
+            {if $row.jk_mark != ''}
+            <div class="layui-form-item">
+                <label class="layui-form-label">接口/skill 标识</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.jk_mark}</div></div>
+            </div>
+            {/if}
+            {if $row.page_url != ''}
+            <div class="layui-form-item">
+                <label class="layui-form-label">问题页面 URL</label>
+                <div class="layui-input-block"><div class="layui-form-mid"><a href="{$row.page_url}" target="_blank" rel="noopener">{$row.page_url}</a></div></div>
+            </div>
+            {/if}
+            <div class="layui-form-item">
+                <label class="layui-form-label">问题描述</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.content|nl2br}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">问题截图</label>
+                <div class="layui-input-block">
+                    {if $screenshots}
+                    <div class="layui-form-mid">
+                        <button type="button" class="layui-btn layui-btn-normal layui-btn-xs btn-shot-preview" data-title="问题截图（{:count($screenshots)} 张）"><i class="layui-icon layui-icon-picture"></i> 附件：问题截图（{:count($screenshots)} 张）</button>
+                    </div>
+                    <div id="ticketShotGallery" style="display:none;">
+                        {foreach $screenshots as $shot}
+                        <div style="margin-bottom:12px;background:#fff;border-radius:4px;overflow:hidden;"><a href="{$shot.url}" target="_blank" rel="noopener"><img src="{$shot.url}" alt="问题截图" style="display:block;width:100%;height:auto;"></a></div>
+                        {/foreach}
+                    </div>
+                    {else /}
+                    <div class="layui-form-mid">未上传</div>
+                    {/if}
+                </div>
+            </div>
+            {elseif $type == 'invoice' /}
+            <div class="layui-form-item">
+                <label class="layui-form-label">发票类型</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$invoiceTypeText}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">抬头类型</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$titleTypeText}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">发票抬头</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.invoice_title}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">纳税人识别号</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.tax_no != ''}{$row.tax_no}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">注册地址</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.reg_addr != ''}{$row.reg_addr}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">注册电话</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.reg_tel != ''}{$row.reg_tel}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">开户银行</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.bank_name != ''}{$row.bank_name}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">银行账号</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.bank_account != ''}{$row.bank_account}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">关联订单</label>
+                <div class="layui-input-block">
+                    {if $orders}
+                    <table class="layui-table">
+                        <thead>
+                        <tr><th>订单号</th><th>事件</th><th>说明</th><th>金额（元）</th><th>支付时间</th></tr>
+                        </thead>
+                        <tbody>
+                        {foreach $orders as $o}
+                        <tr>
+                            <td>{$o.out_trade_no}</td>
+                            <td>{$o.event_text}</td>
+                            <td>{$o.description}</td>
+                            <td>{$o.amount}</td>
+                            <td>{$o.inputtime_text}</td>
+                        </tr>
+                        {/foreach}
+                        </tbody>
+                    </table>
+                    {else /}
+                    <div class="layui-form-mid">-</div>
+                    {/if}
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">开票金额</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.amount} 元</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.remark != ''}{$row.remark|nl2br}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">发票号码</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.invoice_no != ''}{$row.invoice_no}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">开票日期</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.invoice_date != ''}{$row.invoice_date}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">发票文件</label>
+                <div class="layui-input-block">
+                    {if $row.attachment != ''}
+                    <div class="layui-form-mid">{$row.attachment}</div>
+                    <div class="layui-form-mid"><a href="{:url('download')}?id={$row.id}" target="_blank" class="layui-btn layui-btn-primary layui-btn-xs">下载发票文件</a></div>
+                    {else /}
+                    <div class="layui-form-mid">尚未上传</div>
+                    {/if}
+                </div>
+            </div>
+            {elseif $type == 'cooperation' /}
+            <div class="layui-form-item">
+                <label class="layui-form-label">手机号</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.phone != ''}{$row.phone}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">微信号</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.wechat != ''}{$row.wechat}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">合作留言</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.content|nl2br}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">合作文档</label>
+                <div class="layui-input-block">
+                    {if $documentUrl}
+                    <div class="layui-form-mid">
+                        <a href="{:url('Cooperation/preview')}?id={$row.id}" target="_blank" rel="noopener" class="layui-btn layui-btn-normal layui-btn-xs"><i class="layui-icon layui-icon-file"></i> 合作文档（PDF）</a>
+                        <a href="{:url('Cooperation/download')}?id={$row.id}" class="layui-btn layui-btn-primary layui-btn-xs"><i class="layui-icon layui-icon-download-circle"></i> 下载文档</a>
+                    </div>
+                    {else /}
+                    <div class="layui-form-mid">未上传</div>
+                    {/if}
+                </div>
+            </div>
+            {/if}
+            {if $row.status > 0}
+            <div class="layui-form-item">
+                <label class="layui-form-label">受理人</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.admin_name != ''}{$row.admin_name}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">受理时间</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{if $row.handle_time > 0}{:date('Y-m-d H:i:s', $row['handle_time'])}{else /}-{/if}</div></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">通知状态</label>
+                <div class="layui-input-block">
+                    <div class="layui-form-mid">{$notifyStatusText}{if $row.notify_time > 0}（{:date('Y-m-d H:i:s', $row['notify_time'])}）{/if}</div>
+                    {if $row.status == 2 || $row.status == 3}
+                    <div class="layui-form-mid"><button type="button" class="layui-btn layui-btn-warm layui-btn-xs" id="btnResendNotify">重发通知</button></div>
+                    {/if}
+                </div>
+            </div>
+            {/if}
+            <div class="layui-form-item">
+                <label class="layui-form-label">提交 UA</label>
+                <div class="layui-input-block"><div class="layui-form-mid">{$row.user_agent|default='-'}</div></div>
+            </div>
+        </div>
+
+        <fieldset class="layui-elem-field layui-field-title">
+            <legend>受理操作</legend>
+        </fieldset>
+        <form class="layui-form" method="post" lay-filter="ticketHandleForm">
+            {if $type == 'invoice'}
+            <div class="layui-form-item">
+                <label class="layui-form-label">开票提示</label>
+                <div class="layui-input-block">
+                    <div class="layui-form-mid layui-word-aux">{$autoIssueMsg}</div>
+                </div>
+            </div>
+            {/if}
+            <div class="layui-form-item">
+                <label class="layui-form-label">受理状态</label>
+                <div class="layui-input-block">
+                    <input type="radio" name="row[status]" value="1" title="处理中" {if $row.status == 0 || $row.status == 1}checked{/if}>
+                    <input type="radio" name="row[status]" value="2" title="已完成" {if $row.status == 2}checked{/if}>
+                    <input type="radio" name="row[status]" value="3" title="已驳回" {if $row.status == 3}checked{/if}>
+                </div>
+            </div>
+            {if $type == 'invoice'}
+            <div class="layui-form-item">
+                <label class="layui-form-label">发票号码</label>
+                <div class="layui-input-block">
+                    <input type="text" name="row[invoice_no]" value="{$row.invoice_no}" maxlength="50" autocomplete="off" class="layui-input" placeholder="已完成时必填">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">开票日期</label>
+                <div class="layui-input-block">
+                    <input type="text" name="row[invoice_date]" value="{$row.invoice_date}" maxlength="10" autocomplete="off" class="layui-input" placeholder="YYYY-MM-DD，已完成时必填">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">发票文件</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="row[attachment]" id="rowAttachment" value="{$row.attachment}">
+                    <input type="file" id="invoiceFileInput" accept=".pdf,.jpg,.jpeg,.png">
+                    <button type="button" class="layui-btn layui-btn-normal" id="btnUploadInvoice">上传发票文件</button>
+                    <div class="layui-form-mid layui-word-aux">支持 PDF/JPG/JPEG/PNG，不超过 10MB</div>
+                    <div class="layui-form-mid layui-word-aux" id="attachmentTip">{if $row.attachment != ''}当前文件：{$row.attachment}{else /}尚未上传{/if}</div>
+                    {if $row.attachment != ''}
+                    <a href="{:url('download')}?id={$row.id}" target="_blank" class="layui-btn layui-btn-primary layui-btn-xs">下载当前文件</a>
+                    {/if}
+                </div>
+            </div>
+            {/if}
+            <div class="layui-form-item">
+                <label class="layui-form-label">处理结果</label>
+                <div class="layui-input-block">
+                    <textarea name="row[result]" class="layui-textarea" rows="6" maxlength="2000" lay-verify="required" placeholder="请填写处理结果，完成后可通过邮件通知提交人">{if $row.result != ''}{$row.result}{/if}</textarea>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">邮件通知</label>
+                <div class="layui-input-block">
+                    <input type="checkbox" name="row[notify]" value="1" lay-skin="primary" title="保存后向提交邮箱发送受理结果通知（仅已完成 / 已驳回状态生效）" {if $row.status != 1}checked{/if}>
+                </div>
+            </div>
+            <div class="layui-form-item layer-footer">
+                <div class="layui-input-block">
+                    <button class="layui-btn" lay-submit>保存受理</button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yzn', 'yznForm', 'form', 'layer'], function () {
+    var $ = layui.$;
+    var form = layui.form;
+    form.render();
+
+    // 表单提交：默认 ok 回调关弹层并刷新父页 currentTable
+    layui.yznForm.listen();
+
+    // 重发受理结果通知
+    $('#btnResendNotify').on('click', function () {
+        layui.layer.confirm('确定向提交邮箱重新发送受理结果通知吗？', {title: '重发通知', icon: 3}, function (index) {
+            layui.layer.close(index);
+            layui.yzn.request.post({
+                url: "{:url('notify')}?id={$row.id}",
+                data: {}
+            }, function (res) {
+                layui.yzn.msg.success((res && res.msg) ? res.msg : '通知已重新发送', function () {
+                    window.location.reload();
+                });
+            });
+        });
+        return false;
+    });
+
+    // 工单文档预览：PDF 以 inline 输出，按钮直接 target="_blank" 新窗口查看，不再套弹层
+
+    // 附件弹层统一在父窗口（列表页）打开：详情页本身是 iframe 弹层，本窗口内再开弹层会被父层尺寸压小
+    function ticketTopLayer() {
+        try {
+            if (window.parent && window.parent !== window && window.parent.layui && window.parent.layui.layer) {
+                return window.parent.layui.layer;
+            }
+        } catch (e) {}
+        return layui.layer;
+    }
+
+    // 问题反馈截图：点击附件图标后弹出层展示全部截图，宽度固定 960px、高度随图片自适应，每行一张原图
+    $('.btn-shot-preview').on('click', function () {
+        var html = $('#ticketShotGallery').html();
+        if (!html) {
+            return false;
+        }
+        var layerObj = ticketTopLayer();
+        var viewWidth = window.innerWidth || 1280;
+        try {
+            if (layerObj !== layui.layer && window.parent.innerWidth) {
+                viewWidth = window.parent.innerWidth;
+            }
+        } catch (e) {}
+        layerObj.open({
+            type: 1,
+            title: $(this).attr('data-title') || '问题截图',
+            content: '<div style="padding:12px;background:#f2f2f2;max-height:calc(100vh - 140px);overflow:auto;">' + html + '</div>',
+            // 只给宽度：layer 会按内容自适应高度；小屏时自动收窄避免溢出
+            area: Math.min(960, Math.floor(viewWidth * 0.94)) + 'px',
+            maxmin: true,
+            shadeClose: true
+        });
+        return false;
+    });
+
+    // 上传发票文件
+    $('#btnUploadInvoice').on('click', function () {
+        var input = document.getElementById('invoiceFileInput');
+        if (!input || !input.files || input.files.length === 0) {
+            layui.layer.msg('请先选择要上传的发票文件');
+            return false;
+        }
+        var fd = new FormData();
+        fd.append('file', input.files[0]);
+        var loadIndex = layui.layer.load(2);
+        $.ajax({
+            url: "{:url('upload')}",
+            type: 'POST',
+            data: fd,
+            processData: false,
+            contentType: false,
+            success: function (res) {
+                layui.layer.close(loadIndex);
+                if (res && res.code == 1) {
+                    var path = (res.data && res.data.path) ? res.data.path : '';
+                    $('#rowAttachment').val(path);
+                    $('#attachmentTip').text('当前文件：' + path);
+                    layui.layer.msg('上传成功');
+                } else {
+                    layui.layer.msg((res && res.msg) ? res.msg : '上传失败');
+                }
+            },
+            error: function () {
+                layui.layer.close(loadIndex);
+                layui.layer.msg('上传失败，请稍后重试');
+            }
+        });
+        return false;
+    });
+});
+</script>
+{/block}

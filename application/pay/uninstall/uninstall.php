@@ -18,9 +18,8 @@ class Uninstall extends UninstallBase
 {
     //固定相关表
     private $modelTabList = array(
-        'pay_account',
+        'pay_fund_log',
         'pay_payment',
-        'pay_spend',
     );
 
     //卸载

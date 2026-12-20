@@ -9,27 +9,19 @@
         </div>
     </div>
 	<div class="layui-form-item">
-        <label class="layui-form-label">请求流水号</label>
+        <label class="layui-form-label">本站单号</label>
         <div class="layui-input-block">
             <div class="layui-form-mid layui-word-aux">{$data.out_trade_no}</div>
         </div>
     </div>
-	{if $data.orderno}
 	<div class="layui-form-item">
-        <label class="layui-form-label">系统单号</label>
-        <div class="layui-input-block">
-            <div class="layui-form-mid layui-word-aux">{$data.orderno}</div>
-        </div>
-    </div>
-	{/if}
-	<div class="layui-form-item">
-        <label class="layui-form-label">交易单号</label>
+        <label class="layui-form-label">交易流水号</label>
         <div class="layui-input-block">
             <div class="layui-form-mid layui-word-aux">{$data.orderid_wx_al}</div>
         </div>
     </div>
 	<div class="layui-form-item">
-        <label class="layui-form-label">API单号</label>
+        <label class="layui-form-label">易支付单号</label>
         <div class="layui-input-block">
             <div class="layui-form-mid layui-word-aux">{$data.trade_no}</div>
         </div>
@@ -82,6 +74,8 @@
 					支付宝
 				{elseif $data['pay_type'] == 'qqpay'}
 					QQ钱包
+				{elseif $data['pay_type'] == 'backend'}
+					后台创建
 				{else}
 					{$data.pay_type}
 				{/if}
@@ -99,6 +93,12 @@
         <label class="layui-form-label">支付状态</label>
         <div class="layui-input-block">
             <div class="layui-form-mid layui-word-aux">{if $data.pay_status=='1'}已支付{else}未支付{/if}</div>
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">发票状态</label>
+        <div class="layui-input-block">
+            <div class="layui-form-mid layui-word-aux">{if $data.invoice=='1'}已开发票{else}未开发票{/if}</div>
         </div>
     </div>
 	

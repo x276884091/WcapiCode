@@ -1,0 +1,141 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">{$typeName}列表</div>
+    <div class="layui-card-body">
+        <div class="layui-form layui-col-space10" style="margin-bottom:5px;">
+            <div class="layui-inline">
+                <select id="filterStatus">
+                    <option value="">状态</option>
+                    <option value="0">待受理</option>
+                    <option value="1">处理中</option>
+                    <option value="2">已完成</option>
+                    <option value="3">已驳回</option>
+                </select>
+            </div>
+            <div class="layui-inline">
+                <select id="filterCategory">
+                    <option value="">{if $type == 'invoice'}发票类型{else /}类别{/if}</option>
+                    {foreach $categoryOptions as $key=>$label}
+                    <option value="{$key}">{$label}</option>
+                    {/foreach}
+                </select>
+            </div>
+            <div class="layui-inline">
+                <input type="text" id="filterKeyword" placeholder="邮箱 / 关键词" autocomplete="off" class="layui-input" style="width:220px;">
+            </div>
+            <div class="layui-inline">
+                <input type="text" id="filterStart" placeholder="提交开始日期" autocomplete="off" class="layui-input" style="width:130px;">
+            </div>
+            <div class="layui-inline">
+                <input type="text" id="filterEnd" placeholder="提交结束日期" autocomplete="off" class="layui-input" style="width:130px;">
+            </div>
+            <div class="layui-inline">
+                <button class="layui-btn" id="btnSearch"><i class="iconfont icon-search"></i> 搜索</button>
+                <button class="layui-btn layui-btn-primary" id="btnReset">重置</button>
+            </div>
+        </div>
+        <table class="layui-hide" id="currentTable" lay-filter="currentTable"></table>
+    </div>
+</div>
+<script type="text/html" id="statusTpl">
+    {{# if(d.status == 0){ }}
+    <span class="layui-badge layui-bg-orange">待受理</span>
+    {{# } else if(d.status == 1){ }}
+    <span class="layui-badge layui-bg-blue">处理中</span>
+    {{# } else if(d.status == 2){ }}
+    <span class="layui-badge layui-bg-green">已完成</span>
+    {{# } else { }}
+    <span class="layui-badge layui-bg-gray">已驳回</span>
+    {{# } }}
+</script>
+<script type="text/html" id="barTool">
+    <a data-open='{:url("handle")}?id={{ d.id }}' title="处理工单" class="layui-btn layui-btn-xs" data-width="1000" data-height="850">处理工单</a>
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-danger layui-btn-xs layui-tr-del">删除</a>
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use(['yznTable', 'layer', 'form', 'laydate'], function () {
+    var table = layui.yznTable;
+    var form = layui.form;
+    var laydate = layui.laydate;
+    var $ = layui.$;
+    var currentType = '{$type}';
+    form.render();
+
+    var init = {
+        table_elem: '#currentTable',
+        delete_url: "{:url('del')}"
+    };
+
+    var cols = [
+        { type: 'checkbox', fixed: 'left' },
+        { field: 'id', width: 70, title: 'ID' },
+        { field: 'code', width: 110, title: '编号' },
+        { field: 'category', width: 110, title: currentType === 'invoice' ? '发票类型' : '类别' }
+    ];
+    if (currentType === 'cooperation') {
+        cols.push({ field: 'phone', width: 120, title: '手机号' });
+        cols.push({ field: 'wechat', width: 140, title: '微信号' });
+    } else if (currentType === 'feedback') {
+        cols.push({ field: 'jk_mark', width: 150, title: '接口/skill标识' });
+    } else if (currentType === 'invoice') {
+        cols.push({ field: 'invoice_title', minWidth: 170, title: '发票抬头' });
+        cols.push({ field: 'amount', width: 100, title: '开票金额' });
+        cols.push({ field: 'invoice_no', width: 150, title: '发票号码' });
+    }
+    if (currentType !== 'invoice') {
+        cols.push({ field: 'summary', minWidth: 220, title: '摘要' });
+    }
+    cols.push({ field: 'email', width: 180, title: '联系邮箱' });
+    cols.push({ field: 'username', width: 110, title: '提交人' });
+    cols.push({ field: 'status', width: 100, align: 'center', title: '状态', templet: '#statusTpl' });
+    cols.push({ field: 'inputtime_text', width: 165, title: '提交时间' });
+    cols.push({ field: 'handle_time_text', width: 165, title: '受理时间' });
+    cols.push({ fixed: 'right', width: 150, title: '操作', toolbar: '#barTool' });
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh'],
+        url: "{:url('index')}",
+        cols: [cols],
+        page: {}
+    });
+
+    // 收集筛选条件（全部键始终传递，空值后端忽略；避免 layui reload 深合并导致旧条件残留）
+    function buildWhere() {
+        return {
+            status: $('#filterStatus').val() || '',
+            category: $('#filterCategory').val() || '',
+            keyword: $.trim($('#filterKeyword').val()),
+            start_time: $.trim($('#filterStart').val()),
+            end_time: $.trim($('#filterEnd').val())
+        };
+    }
+
+    $('#btnSearch').on('click', function () {
+        layui.table.reload('currentTable', { where: buildWhere(), page: { curr: 1 } });
+    });
+
+    $('#btnReset').on('click', function () {
+        $('#filterStatus').val('');
+        $('#filterCategory').val('');
+        $('#filterKeyword').val('');
+        $('#filterStart').val('');
+        $('#filterEnd').val('');
+        form.render('select');
+        layui.table.reload('currentTable', { where: buildWhere(), page: { curr: 1 } });
+    });
+
+    $('#filterKeyword').on('keydown', function (e) {
+        if (e.keyCode === 13) $('#btnSearch').click();
+    });
+
+    laydate.render({ elem: '#filterStart', type: 'date' });
+    laydate.render({ elem: '#filterEnd', type: 'date' });
+});
+</script>
+{/block}

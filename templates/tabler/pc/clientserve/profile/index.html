@@ -1,0 +1,71 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief">
+	{if $guide == 'invoice'}
+	<div class="alert alert-warning"><i class="ti ti-alert-triangle me-1"></i>请先添加至少一条开票信息，再提交发票申请。</div>
+	{/if}
+	<div class="tab-content"></div>
+	<form class="theme-form" id="tableFilter" method="get">
+		<div class="theme-form-toolbar">
+			<div class="filter-item">
+				<div class="form-label">开票信息</div>
+				<span class="form-control-plaintext">可保存多条开票信息，提交发票申请时下拉选择使用；主体类型为企业时需填写纳税人识别号、注册地址、注册电话、开户银行与银行账号。</span>
+			</div>
+		</div>
+	</form>
+	<div class="tab-content">
+		<div class="tab-pane show active">
+			<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="tableToolbar">
+	<a href="/clientserve/profile/form" data-open="/clientserve/profile/form" data-title="新增开票信息" data-width="900" class="btn btn-primary btn-sm"><i class="ti ti-plus"></i> 新增开票信息</a>
+	<button type="button" class="btn btn-outline-secondary btn-sm" data-table-refresh><i class="ti ti-refresh"></i> 刷新</button>
+</script>
+
+<script type="text/html" id="barTool">
+	<a href="/clientserve/profile/form?id={{ d.id }}" data-open="/clientserve/profile/form?id={{ d.id }}" data-title="编辑开票信息" data-width="900" class="btn btn-sm btn-outline-primary">编辑</a>
+	<button type="button" class="btn btn-sm btn-outline-danger" data-profile-delete="{{ d.id }}">删除</button>
+</script>
+
+<script>
+Theme.table.render({
+	id: 'currentTable',
+	elem: '#currentTable',
+	filter: '#tableFilter',
+	title: '开票信息设置',
+	toolbar: '#tableToolbar',
+	url: '/clientserve/profile',
+	cols: [[
+		{ field: 'title_type_text', width: 90, title: '主体类型' },
+		{ field: 'title_name', title: '主体全称' },
+		{ field: 'tax_no', width: 190, title: '纳税人识别号' },
+		{ field: 'reg_addr', title: '注册地址' },
+		{ field: 'reg_tel', width: 130, title: '注册电话' },
+		{ field: 'bank_name', title: '开户银行' },
+		{ field: 'bank_account', width: 170, title: '银行账号' },
+		{ field: 'updatetime_text', width: 170, title: '更新时间' },
+		{ fixed: 'right', width: 130, title: '操作', toolbar: '#barTool' }
+	]],
+	page: {}
+});
+
+$(document).on('click', '[data-profile-delete]', function () {
+	var id = $(this).attr('data-profile-delete');
+	Theme.dialog.confirm('确定删除这条开票信息吗？删除后不可恢复。', {
+		title: '确认删除',
+		btn: ['确定删除', '取消']
+	}, function (index) {
+		Theme.request.post({
+			url: '/clientserve/profile/delete',
+			data: { id: id }
+		}, function (res) {
+			Theme.dialog.msg(res.msg || '删除成功', 'success');
+			Theme.dialog.close(index);
+			Theme.table.reload('currentTable');
+		});
+	});
+});
+</script>
+{include file="../member/footer" /}

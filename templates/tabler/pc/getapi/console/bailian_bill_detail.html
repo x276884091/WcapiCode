@@ -2,49 +2,49 @@
 <div class="card-body">
 <form class="theme-form">
 	<div class="theme-form-row">
-		<label class="form-label">接口名称</label>
+		<label class="form-label" for="bill-product-name">接口名称</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="{$product.name|default='未知接口'}" disabled="disabled">
+			<input id="bill-product-name" type="text" class="form-control" value="{$product.name|default='未知接口'}" disabled="disabled">
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">接口标识</label>
+		<label class="form-label" for="bill-jk-mark">接口标识</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="{$bill.jk_mark|default='-'}" disabled="disabled">
+			<input id="bill-jk-mark" type="text" class="form-control" value="{$bill.jk_mark|default='-'}" disabled="disabled">
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">请求ID</label>
+		<label class="form-label" for="bill-tracking-id">请求ID</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="{$bill.tracking_id|default='-'}" disabled="disabled">
+			<input id="bill-tracking-id" type="text" class="form-control" value="{$bill.tracking_id|default='-'}" disabled="disabled">
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">计费模式</label>
+		<label class="form-label" for="bill-price-mode">计费模式</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="按用量后付费" disabled="disabled">
+			<input id="bill-price-mode" type="text" class="form-control" value="按用量后付费" disabled="disabled">
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">用量</label>
+		<label class="form-label" for="bill-usage">用量</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="{$bill.usage_text|default='-'}" disabled="disabled">
+			<input id="bill-usage" type="text" class="form-control" value="{$bill.usage_text|default='-'}" disabled="disabled">
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">扣费</label>
+		<label class="form-label" for="bill-charge">扣费</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="{:number_format($bill['charge_amount'], 4, '.', '')} 元" disabled="disabled">
+			<input id="bill-charge" type="text" class="form-control" value="{:number_format($bill['charge_amount'], 4, '.', '')} 元" disabled="disabled">
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">结算状态</label>
+		<label class="form-label" for="bill-settle-status">结算状态</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="{if $bill.settle_status=='settled'}已结算{else}未结算{/if}｜{if $bill.settle_way=='pull'}定时主动查询入账{else}异步通知入账{/if}" disabled="disabled">
+			<input id="bill-settle-status" type="text" class="form-control" value="{if $bill.settle_status=='settled'}已结算{else}未结算{/if}｜{if $bill.settle_way=='pull'}定时主动查询入账{else}异步通知入账{/if}" disabled="disabled">
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">扣费明细</label>
+		<div class="form-label">扣费明细</div>
 		<div class="field-control field-wide">
 			<table class="table theme-detail-table">
 				<thead><tr><th>计费项</th><th>用量</th><th>单价(元)</th><th>小计(元)</th></tr></thead>
@@ -65,7 +65,7 @@
 	</div>
 	<!-- 原始计量用量：供用户核对本笔到底消耗了多少。 -->
 	<div class="theme-form-row">
-		<label class="form-label">计量原文</label>
+		<div class="form-label">计量原文</div>
 		<div class="field-control field-wide">
 			{if $usageJson}
 			<pre class="theme-pre">{$usagePretty}</pre>
@@ -75,15 +75,15 @@
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">出账时间</label>
+		<label class="form-label" for="bill-created-at">出账时间</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="{$bill.created_at|default='-'}" disabled="disabled">
+			<input id="bill-created-at" type="text" class="form-control" value="{$bill.created_at|default='-'}" disabled="disabled">
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">结算时间</label>
+		<label class="form-label" for="bill-settled-at">结算时间</label>
 		<div class="field-control field-wide">
-			<input type="text" class="form-control" value="{$bill.settled_at|default='-'}" disabled="disabled">
+			<input id="bill-settled-at" type="text" class="form-control" value="{$bill.settled_at|default='-'}" disabled="disabled">
 		</div>
 	</div>
 </form>

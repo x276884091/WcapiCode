@@ -38,7 +38,7 @@ if (empty($_G['ymid'])||$_G['ymid']=='list') {
 	$result = array("code" => 0, "count" => $total, "data" => $_list);
 	// 模版赋值
 	$seo = [
-		'title' => "商品订单 - ", //SEO标题
+		'title' => "我的订单 - ", //SEO标题
 		'keyword' => "", //SEO关键词
 		'description' => "", //SEO描述
 	];

@@ -30,7 +30,7 @@ class Wechat
      */
     public function getAuthorizeUrl()
     {
-        $redirect_uri = url('pay/index/pay', [], true, true);
+        $redirect_uri = url('/paypoint', [], true, true);
         $redirect_uri = urlencode($redirect_uri);
         $state        = \util\Random::alnum();
         Session::set('state', $state);

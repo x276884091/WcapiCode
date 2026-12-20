@@ -1,0 +1,93 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">流水日志</div>
+    <div class="layui-card-body">
+        <blockquote class="layui-elem-quote layui-quote-nm" style="margin-bottom:10px;">
+            <i class="layui-icon layui-icon-tips" style="color:#1E9FFF;"></i>
+            流水日志由计划任务按 365 天自动滚动清理；【一键清理】只删除超过 365 天的历史资金流水，未结算后付费相关流水会自动保留。清理后用户中心「收支记录」同步减少，会员余额、点数与积分不受影响。
+        </blockquote>
+        <div class="layui-tab">
+            <ul class="layui-tab-title">
+                <li class="layui-this"><a href="{:url('payment/fundlog')}">流水日志</a></li>
+                <li><a href="{:url('payment/pay_list')}">支付模块</a></li>
+            </ul>
+            <div class="layui-tab-content">
+                <div class="layui-tab-item layui-show"><table class="layui-hide" id="currentTable" lay-filter="currentTable"></table></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="text/html" id="barTool">
+    <a href='{:url("del")}?ids={{ d.id }}' class="layui-btn layui-btn-xs layui-btn-danger layui-tr-del">删除</a>
+</script>
+<script type="text/html" id="type">
+{{# if(d.money_type =='point'){ }}
+点数
+{{# }}}
+{{# if(d.money_type =='amount'){ }}
+余额
+{{# }}}
+{{# if(d.money_type =='pointcard'){ }}
+积分
+{{# }}}
+</script>
+<script type="text/html" id="category">
+{{# if(d.category =='add'){ }}
+增加
+{{# }}}
+{{# if(d.category =='reduce'){ }}
+减少
+{{# }}}
+</script>
+{/block}
+{block name="script"}
+<script>
+layui.use('yznTable', function() {
+    var table = layui.yznTable;
+
+    var init = {
+        table_elem: '#currentTable',
+    };
+
+    table.render({
+        init: init,
+        id: 'currentTable',
+        elem: '#currentTable',
+        toolbar: ['refresh',
+            [{
+                text: '在线充值',
+                url: '{:url("payment/modify_deposit")}',
+                method: 'open',
+                class: 'layui-btn layui-btn-sm',
+                icon:'iconfont icon-money',
+            }, {
+                text: '一键清理',
+                url: '{:url("payment/truncate")}',
+                method: 'request',
+                // title 会被拼进 data-title="..."，禁止含双引号，否则按钮标签提前闭合、confirm 失效
+                title: '确定要清理超过 365 天的历史资金日志吗？清理后不可恢复，未结算后付费相关流水会自动保留。',
+                icon: 'iconfont icon-trash',
+                class: 'layui-btn layui-btn-sm layui-btn-danger',
+                extend: 'data-table="currentTable" confirm',
+            }],
+        ],
+        url: '{:url("fundlog")}',
+        cols: [
+            [
+                { field: 'id', width: 90, title: 'ID' },
+                { field: 'uid', width: 110, title: '用户UID' },
+                { field: 'money_type', width: 80, title: '货币', templet: '#type'},
+                { field: 'category', width: 90, title: '收支方向', templet: '#category', search: 'select', selectList: {add: '增加', reduce: '减少'} },
+                { field: 'money_number', width: 150, title: '数量'},
+                { field: 'notes', align: "left", minWidth: 260, title: '备注/说明'},
+                { field: 'inputtime', width: 180, title: '创建时间', search: 'range' },
+                { field: 'updatetime', width: 180, title: '更新时间', search: 'range' },
+                { fixed: 'right', width: 80, title: '操作', toolbar: '#barTool' }
+            ]
+        ],
+        page: {}
+    });
+});
+</script>
+{/block}

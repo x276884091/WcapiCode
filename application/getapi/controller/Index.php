@@ -87,33 +87,92 @@ class Index extends Homebase
     }
 
     /**
+     * 市场导航数据：非空分类 + 热搜词（index / category / lists 共用），缓存 300s
+     * 分类存数组快照（模板只用 id/code/name），避免缓存模型对象
+     */
+    private function marketNav()
+    {
+        $nav = cache('front:market:nav');
+        if (!is_array($nav)) {
+            $categories = GetapiCategory::where('status', 1)->order('listorder desc')->select();
+            // 过滤无接口的空分类
+            $nonEmptyCatIds = Db::name('getapi_product')
+                ->where('status', 1)
+                ->field('category_id')
+                ->group('category_id')
+                ->column('category_id');
+            $categories = $categories->filter(function ($cat) use ($nonEmptyCatIds) {
+                return in_array($cat['id'], $nonEmptyCatIds);
+            });
+            $catRows = [];
+            foreach ($categories as $cat) {
+                $catRows[] = $cat->getData();
+            }
+
+            // 热搜词：与 上游 get_hot_keywords 同口径——取最新 8 个启用接口名称
+            // （ORDER BY id DESC LIMIT 8）。此前用 is_hot=1 过滤，而线上 188 个接口 is_hot
+            // 全为 0，导致首页热搜胶囊整行渲染为空，顶部区域比 上游空秃。
+            $hotKeywords = GetapiProduct::where('status', 1)
+                ->order('id desc')
+                ->limit(8)
+                ->column('name');
+
+            $nav = ['categories' => $catRows, 'hot_keywords' => $hotKeywords];
+            cache('front:market:nav', $nav, 300);
+        }
+        return $nav;
+    }
+
+    /**
+     * 市场列表分页：缓存页数据 300s（按 页码/分类/筛选/排序 分键，带关键词不缓存），
+     * 命中缓存用 Bootstrap::make 重建同型 Paginator，模板零改动
+     */
+    private function marketPaginate($query, $page, array $queryParams, $cacheKey, $cacheable)
+    {
+        $cached = $cacheable ? cache($cacheKey) : false;
+        if (!is_array($cached)) {
+            $list = $query->paginate(21, false, ['query' => $queryParams]);
+            $rows = [];
+            foreach ($list->items() as $item) {
+                // 只取模板实际用到的字段（content/doc_describe 等 mediumtext 不进缓存）
+                $data = $item->getData();
+                $rows[] = [
+                    'id'          => $data['id'],
+                    'name'        => $data['name'],
+                    'jk_mark'     => $data['jk_mark'],
+                    'description' => $data['description'],
+                    'icon'        => $data['icon'],
+                    'price'       => $data['price'],
+                    'price_mode'  => $data['price_mode'],
+                    // is_async 是模型虚拟属性（模板直接读 $vo.is_async），数组快照里补上
+                    'is_async'    => (isset($data['notice_api']) && (int) $data['notice_api'] === 1) ? 1 : 0,
+                ];
+            }
+            $cached = ['rows' => $rows, 'total' => (int) $list->total()];
+            if ($cacheable) {
+                cache($cacheKey, $cached, 300);
+            }
+        }
+        return \think\paginator\driver\Bootstrap::make($cached['rows'], 21, $page, $cached['total'], false, [
+            'path'  => $this->request->baseUrl(),
+            'query' => $queryParams,
+        ]);
+    }
+
+    /**
      * API市场首页 /docs
      */
     public function index()
     {
-        $categories = GetapiCategory::where('status', 1)->order('listorder desc')->select();
-        // 过滤无接口的空分类
-        $nonEmptyCatIds = Db::name('getapi_product')
-            ->where('status', 1)
-            ->field('category_id')
-            ->group('category_id')
-            ->column('category_id');
-        $categories = $categories->filter(function ($cat) use ($nonEmptyCatIds) {
-            return in_array($cat['id'], $nonEmptyCatIds);
-        });
-
-        // 热搜词：与 上游 get_hot_keywords 同口径——取最新 8 个启用接口名称
-        // （ORDER BY id DESC LIMIT 8）。此前用 is_hot=1 过滤，而线上 188 个接口 is_hot
-        // 全为 0，导致首页热搜胶囊整行渲染为空，顶部区域比 上游空秃。
-        $hotKeywords = GetapiProduct::where('status', 1)
-            ->order('id desc')
-            ->limit(8)
-            ->column('name');
+        $nav         = $this->marketNav();
+        $categories  = $nav['categories'];
+        $hotKeywords = $nav['hot_keywords'];
 
         // 筛选 + 搜索条件
         $filter = $this->request->param('filter', '');
         $kw     = $this->request->param('kw', '');
         $sort   = $this->request->param('sort', '');
+        $page   = max(1, (int) $this->request->param('page/d', 1));
         // 条件统一带 p. 前缀，与 applySort 的别名保持一致
         $query  = GetapiProduct::alias('p')->where('p.status', 1);
         if ($filter === 'free') {
@@ -132,7 +191,10 @@ class Index extends Homebase
         $queryParams = $this->request->param();
         $this->applySort($query, $sort, $queryParams);
 
-        $list = $query->paginate(21, false, ['query' => $queryParams]);
+        $cacheable = ($kw === '');
+        $filterKey = ($filter === 'free' || $filter === 'hot') ? $filter : '';
+        $cacheKey  = 'front:market:list:index:' . $page . ':' . $sort . ':' . $filterKey;
+        $list = $this->marketPaginate($query, $page, $queryParams, $cacheKey, $cacheable);
 
         $seo = [
             'title'       => 'API市场 - 所有接口，免费试用',
@@ -170,22 +232,18 @@ class Index extends Homebase
         if (!$category) {
             $this->error404('分类不存在');
         }
-        // 获取所有非空分类（导航栏共用）
-        $categories = GetapiCategory::where('status', 1)->order('listorder desc')->select();
-        $nonEmptyCatIds = Db::name('getapi_product')
-            ->where('status', 1)
-            ->field('category_id')
-            ->group('category_id')
-            ->column('category_id');
-        $categories = $categories->filter(function ($cat) use ($nonEmptyCatIds) {
-            return in_array($cat['id'], $nonEmptyCatIds);
-        });
+        // 获取所有非空分类（导航栏共用），缓存 300s
+        $nav         = $this->marketNav();
+        $categories  = $nav['categories'];
+        $hotKeywords = $nav['hot_keywords'];
 
-        $sort = $this->request->param('sort', '');
+        $sort        = $this->request->param('sort', '');
+        $page        = max(1, (int) $this->request->param('page/d', 1));
         $queryParams = $this->request->param();
         $q2 = GetapiProduct::alias('p')->where('p.category_id', $category['id'])->where('p.status', 1);
         $this->applySort($q2, $sort, $queryParams);
-        $list = $q2->paginate(21, false, ['query' => $queryParams]);
+        $cacheKey = 'front:market:list:c' . $category['code'] . ':' . $page . ':' . $sort;
+        $list = $this->marketPaginate($q2, $page, $queryParams, $cacheKey, true);
 
         $seo = [
             'title'       => $category['name'] . ' - API市场',
@@ -194,7 +252,6 @@ class Index extends Homebase
             // 排序/分页参数不进 canonical
             'canonical_url' => 'https://' . config('web_site_xtym') . '/docs/c' . $category['code'],
         ];
-        $hotKeywords = GetapiProduct::where('status', 1)->order('id desc')->limit(8)->column('name');
         include_once ROOT_PATH . "application/inc.php";
         $this->assign(array_merge([
             '_W'           => $_W,
@@ -215,22 +272,18 @@ class Index extends Homebase
     public function lists()
     {
         $page = $this->request->param('page/d', 1);
-        // 获取所有非空分类（导航栏共用）
-        $categories = GetapiCategory::where('status', 1)->order('listorder desc')->select();
-        $nonEmptyCatIds = Db::name('getapi_product')
-            ->where('status', 1)
-            ->field('category_id')
-            ->group('category_id')
-            ->column('category_id');
-        $categories = $categories->filter(function ($cat) use ($nonEmptyCatIds) {
-            return in_array($cat['id'], $nonEmptyCatIds);
-        });
+        // 获取所有非空分类（导航栏共用），缓存 300s
+        $nav         = $this->marketNav();
+        $categories  = $nav['categories'];
+        $hotKeywords = $nav['hot_keywords'];
 
-        $sort = $this->request->param('sort', '');
+        $sort        = $this->request->param('sort', '');
+        $pageNo      = max(1, (int) $page);
         $queryParams = $this->request->param();
         $q2 = GetapiProduct::alias('p')->where('p.status', 1);
         $this->applySort($q2, $sort, $queryParams);
-        $list = $q2->paginate(21, false, ['query' => $queryParams]);
+        $cacheKey = 'front:market:list:all:' . $pageNo . ':' . $sort;
+        $list = $this->marketPaginate($q2, $pageNo, $queryParams, $cacheKey, true);
 
         $seo = [
             'title'       => 'API市场 - 第' . $page . '页',
@@ -239,7 +292,6 @@ class Index extends Homebase
             // 分页列表归一到 /docs（详情页各自有独立 URL，列表页不必分散收录）
             'canonical_url' => 'https://' . config('web_site_xtym') . '/docs',
         ];
-        $hotKeywords = GetapiProduct::where('status', 1)->order('id desc')->limit(8)->column('name');
         include_once ROOT_PATH . "application/inc.php";
         $this->assign(array_merge([
             '_W'           => $_W,

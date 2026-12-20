@@ -12,6 +12,7 @@
 namespace app\pay\controller;
 
 use app\member\controller\MemberBase;
+use app\pay\library\FundLog;
 use app\pay\model\Account as Account_Model;
 use app\pay\model\Payment as Payment_Model;
 use app\pay\model\Spend as Spend_Model;
@@ -53,23 +54,11 @@ class Index extends MemberBase
             }
 
         } else {
-            $paytypeList = $this->Payment_Model->where('status', 1)->order('id','asc')->select();
-            $this->assign('paytypeList', $paytypeList);
-			$seo = [
-				'title' => "余额充值 - ", //SEO标题
-				'keyword' => "", //SEO关键词
-				'description' => "", //SEO描述
-			];
-			$this->assign([
-				'_W' => $_W, //全局变量
-				'_G' => $_G, //URL地址中的参数
-				'SEO' => $seo, //SEO标题
-			]);
-            return $this->fetch('/pay');
+            return redirect(url('/paypoint'));
         }
     }
 	
-	//企业支付通知和回调
+	//企业支付通知和回调（旧支付通道已停用，仅保留签名校验与告警）
     public function epay() {
         $type     = $this->request->param('type'); 
         $pay_type = $this->request->param('pay_type');
@@ -79,22 +68,16 @@ class Index extends MemberBase
                 echo '签名错误';
                 return;
             }
-            // 结算结果必须显式回给上游：Account::settle() 返回 false 时输出 fail，
-            // 微信/支付宝收到非 success 会按策略重推回调。
-            // 旧写法无论结算成没成功都 return $pay->success()，等于告诉上游「别重推了」，
-            // 一次入账异常就永久丢单（用户已付款但余额没加）。
-            $settled = false;
+            // 旧支付通道已停用（yzn_pay_account 废弃）：验签后只记告警并返回 success，
+            // 避免上游持续重推；新充值统一走 /paypoint 充值中心。
             try {
                 $data      = $pay->verify();
                 $payamount = $pay_type == 'alipay' ? $data['total_amount'] : $data['total_fee'] / 100;
-                $settled   = $this->Account_Model->settle($data['out_trade_no'], $payamount);
+                \think\facade\Log::warning("pay/Index::epay 旧支付通道已停用，忽略回调 pay_type={$pay_type} trade_sn={$data['out_trade_no']} payamount={$payamount}");
             } catch (\Throwable $e) {
                 // 这里必须接 \Throwable：本命名空间下并不存在 app\pay\controller\Exception，
                 // 旧的 catch (Exception $e) 永远匹配不到，异常会直接冒泡成 500
                 \think\facade\Log::error("pay/Index::epay 回调处理异常 pay_type={$pay_type} msg=" . $e->getMessage());
-                $settled = false;
-            }
-            if (!$settled) {
                 echo 'fail';
                 return;
             }
@@ -104,43 +87,42 @@ class Index extends MemberBase
             if (!$pay) {
                 $this->error('签名错误');
             }
-            //你可以在这里定义你的提示信息,但切记不可在此编写逻辑
-			$this->success("恭喜你！充值成功!", url("member/index/index"));
+            $this->success("旧充值通道已停用，请前往充值中心充值", url('/paypoint'));
         }
         return;
     }
 
-    //入账记录
+    //入账记录（旧接口，数据源已切换为资金日志表）
     public function pay_list()
     {
         if ($this->request->isAjax()) {
             $limit = $this->request->param('limit/d', 10);
             $page  = $this->request->param('page/d', 1);
 
-            $_list  = $this->Account_Model->where('uid', $this->auth->id)->page($page, $limit)->order('id DESC')->select();
-            $total  = $this->Account_Model->where('uid', $this->auth->id)->count();
+            $_list  = Db::name('pay_fund_log')->where('uid', $this->auth->id)->where('category', FundLog::CATEGORY_ADD)->page($page, $limit)->order('id DESC')->select();
+            $total  = Db::name('pay_fund_log')->where('uid', $this->auth->id)->where('category', FundLog::CATEGORY_ADD)->count();
             $result = array("code" => 0, "count" => $total, "data" => $_list);
             return json($result);
 
         } else {
-            return $this->fetch('/pay_list');
+            return redirect(url('pay/index/fundlog', ['ymid' => 'list', 'cx_category' => 'add']));
         }
     }
 
-    //入账记录
+    //消费记录（旧接口，数据源已切换为资金日志表）
     public function spend_list()
     {
         if ($this->request->isAjax()) {
             $limit = $this->request->param('limit/d', 10);
             $page  = $this->request->param('page/d', 1);
 
-            $_list  = $this->Spend_Model->where('uid', $this->auth->id)->page($page, $limit)->order('id DESC')->select();
-            $total  = $this->Spend_Model->where('uid', $this->auth->id)->count();
+            $_list  = Db::name('pay_fund_log')->where('uid', $this->auth->id)->where('category', FundLog::CATEGORY_REDUCE)->page($page, $limit)->order('id DESC')->select();
+            $total  = Db::name('pay_fund_log')->where('uid', $this->auth->id)->where('category', FundLog::CATEGORY_REDUCE)->count();
             $result = array("code" => 0, "count" => $total, "data" => $_list);
             return json($result);
 
         } else {
-            return $this->fetch('/spend_list');
+            return redirect(url('pay/index/fundlog', ['ymid' => 'list', 'cx_category' => 'reduce']));
         }
     }
 
@@ -154,12 +136,26 @@ class Index extends MemberBase
             }
             $point = $money; // 1元=1点（1:1）
 
+            $uid      = (int) $this->auth->id;
+            $username = $this->auth->username;
+            $where    = ['id' => $uid, 'username' => $username];
+            Db::startTrans();
             try {
-                //扣除余额（amount）
-                $this->Spend_Model->_spend(1, floatval($money), $this->auth->id, $this->auth->username, '余额转换');
-                //增加点数（point）
-                \think\Db::name('member')->where(['id' => $this->auth->id, 'username' => $this->auth->username])->setInc('point', $point);
-            } catch (\Exception $ex) {
+                // 扣除余额（amount）+ 写资金日志
+                $r = Db::name('member')->where($where)->setDec('amount', floatval($money));
+                if ($r === false || (int) $r === 0) {
+                    throw new \Exception('扣除余额失败');
+                }
+                FundLog::write($uid, FundLog::TYPE_AMOUNT, $money, FundLog::CATEGORY_REDUCE, '余额转换', '转换点数：' . FundLog::normalizeNumber($point));
+                // 增加点数（point）+ 写资金日志
+                $r2 = Db::name('member')->where($where)->setInc('point', $point);
+                if ($r2 === false || (int) $r2 === 0) {
+                    throw new \Exception('增加点数失败');
+                }
+                FundLog::write($uid, FundLog::TYPE_POINT, $point, FundLog::CATEGORY_ADD, '余额转换', '来源：余额');
+                Db::commit();
+            } catch (\Throwable $ex) {
+                Db::rollback();
                 $this->error($ex->getMessage());
             }
             $this->success("转换成功！");
@@ -190,8 +186,8 @@ class Index extends MemberBase
 		return $this->fetch("{$htmlmbmc}"); //模版文件
     }
 	
-	//入账记录
-    public function income() {
+	// 收支记录（原入账记录/消费记录合并，按 category 筛选）
+    public function fundlog() {
 		$_W = $this->_W;
 		$_G = $this->request->param(); 
 		include_once ROOT_PATH."application/{$_W['module']}/controller/{$_W['controller']}/{$_W['action']}.php";
@@ -212,17 +208,5 @@ class Index extends MemberBase
 			return json($result); //输出数据
 		}
         return $this->fetch("{$htmlmbmc}"); //模版文件
-    }
-	
-	// 我的消费记录
-    public function expenditure() {
-		$_W = $this->_W;
-		$_G = $this->request->param(); 
-		include_once ROOT_PATH."application/{$_W['module']}/controller/{$_W['controller']}/{$_W['action']}.php";
-		// ajax请求
-		if ($this->request->isAjax()) {
-			return json($result); //输出数据
-		}
-		return $this->fetch("{$htmlmbmc}"); //模版文件
     }
 }

@@ -11,27 +11,28 @@
 // +----------------------------------------------------------------------
 namespace app\pay\model;
 
+use app\pay\library\FundLog;
 use think\Db;
 use \think\Model;
 
 class Spend extends Model
 {
-    protected $name = 'pay_spend';
-    // 定义时间戳字段名
-    protected $autoWriteTimestamp = true;
-    protected $createTime         = 'addtime';
-    protected $updateTime         = false;
+    protected $name = 'pay_fund_log';
+    protected $autoWriteTimestamp = false;
 
     /**
-     * 按用户名、时间、标识查询是否有消费记录
-     * @param integer $userid      用户名
-     * @param integer $time        时间。  从指定时间到现在的时间范围内。
+     * 查询指定标识的阅读付费记录
+     * @param integer $userid      用户ID
+     * @param integer $time        时间（保留参数）
      * @param string $flag   标识
      */
     public static function spend_time($userid, $time, $flag)
     {
-        return self::where(array('uid' => $userid, 'remarks' => $flag))->order('id DESC')->find();
-        //return self::where(array('uid' => $userid, 'remarks' => $flag))->whereTime('addtime', '-' . $time . ' hours')->order('id DESC')->find();
+        return self::where('uid', (int) $userid)
+            ->where('category', FundLog::CATEGORY_REDUCE)
+            ->where('notes', 'like', '阅读付费:%标识：' . addcslashes((string) $flag, '%_\\'))
+            ->order('id DESC')
+            ->find();
     }
 
     /**
@@ -42,13 +43,11 @@ class Spend extends Model
     public function _spend($type, $money, $uid = '', $username = '', $msg = '', $remarks = '') {
         $data             = array();
         $data['type']     = isset($type) && intval($type) ? intval($type) : 0;
-        $data['creat_at'] = date('YmdHis') . mt_rand(1000, 9999);
         $data['money']    = isset($money) && floatval($money) ? floatval($money) : 0;
         $data['uid']      = isset($uid) && intval($uid) ? intval($uid) : 0;
         $data['username'] = isset($username) ? trim($username) : '';
         $data['msg']      = isset($msg) ? trim($msg) : '';
         $data['remarks']  = isset($remarks) ? trim($remarks) : '';
-        $data['ip']       = request()->ip();
         //判断用户的金钱或积分是否足够。
         // self::_check_user($data['uid'], $data['type'], $data['money']);
 
@@ -62,9 +61,12 @@ class Spend extends Model
 
         Db::startTrans();
         try {
-            if (!self::create($data)) {
-                throw new \Exception("写消费日志失败！");
+            $event = $data['msg'] !== '' ? $data['msg'] : '资金减少';
+            $extra = '';
+            if ($data['remarks'] !== '') {
+                $extra = $data['msg'] === '阅读付费' ? '标识：' . $data['remarks'] : '备注：' . $data['remarks'];
             }
+            FundLog::write($data['uid'], FundLog::typeFromLegacy($data['type']), $data['money'], FundLog::CATEGORY_REDUCE, $event, $extra);
             $where = ['id' => $data['uid'], 'username' => $data['username']];
             if ($data['type'] == 1) {
                 //金钱方式消费
@@ -76,7 +78,7 @@ class Spend extends Model
                 //佣金方式消费
                 $r = Db::name('member')->where($where)->setDec('pointcard', $data['money']);
             }
-            if ($r === false) {
+            if ($r === false || (int) $r === 0) {
                 throw new \Exception("扣减失败");
             }
             Db::commit();

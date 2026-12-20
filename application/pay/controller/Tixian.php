@@ -6,6 +6,7 @@
 
 namespace app\pay\controller;
 use app\member\controller\MemberBase;
+use app\pay\library\FundLog;
 use app\pay\model\Account as Account_Model;
 use app\pay\model\Payment as Payment_Model;
 use app\pay\model\Spend as Spend_Model;
@@ -64,14 +65,19 @@ class Tixian extends MemberBase {
 				$this->error('提现金额不能超过当前余额（' . number_format($balance, 2) . ' 元）。');
 			}
 			// 4. 幂等校验：已有待审核的余额提现申请时禁止重复提交（防止并发双开）
+			$outTradeNo = \util\OrderNo::generate('TX');
 			Db::startTrans();
 			try {
 				$pending = Db::name('member_tixian')->where('uid', $uid)->where('shenhe', 0)->lock(true)->value('id');
 				if ($pending) {
 					throw new \Exception('您已有待审核的提现申请，请等待审核完成后再提交。');
 				}
-				// 5. 扣减余额 + 写入提现记录（后台「提现管理」审核打款）
-				Db::name('member')->where('id', $uid)->setDec('amount', $applyAmount);
+				// 5. 扣减余额 + 写资金日志 + 写入提现记录（后台「提现管理」审核打款）
+				$r = Db::name('member')->where('id', $uid)->setDec('amount', $applyAmount);
+				if ($r === false || (int) $r === 0) {
+					throw new \Exception('扣减余额失败');
+				}
+				FundLog::write($uid, FundLog::TYPE_AMOUNT, $applyAmount, FundLog::CATEGORY_REDUCE, '余额提现', '订单号：' . $outTradeNo, time());
 				Db::name('member_tixian')->insert([
 					'title'        => '余额提现',
 					'uid'          => $uid,
@@ -81,7 +87,7 @@ class Tixian extends MemberBase {
 					'type'         => 0, //API转账（后台可改为手工）
 					'mc_remarks'   => trim((string) $this->request->post('mc_remarks', '')),
 					'amount'       => number_format($applyAmount, 2, '.', ''),
-					'out_trade_no' => 'TX' . date('YmdHis') . $uid . mt_rand(100, 999),
+					'out_trade_no' => $outTradeNo,
 					'shenhe'       => 0, //等待审核
 					'shouxufei'    => 0,
 				]);

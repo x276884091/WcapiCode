@@ -4,7 +4,7 @@ namespace addons\wcjuiheapi\library;
 
 /**
  * 手机三要素验证（姓名+身份证号+手机号）
- * 接口标识：mobile3verify（对齐 PythonCode 路由）
+ * 接口标识：mobile3verify（对齐上游路由）
  *
  * 响应 data 字段：result（"0"=一致 "1"=不一致 "2"=库无或销户）/ desc / order_no
  */

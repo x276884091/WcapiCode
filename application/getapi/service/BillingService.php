@@ -15,8 +15,11 @@
 namespace app\getapi\service;
 
 use app\getapi\library\PostpaidMoney;
+use app\pay\library\FundLog;
 use think\Db;
 use think\facade\Log;
+
+require_once __DIR__ . '/../../pay/library/FundLog.php';
 
 class BillingService
 {
@@ -152,7 +155,7 @@ class BillingService
                     throw new \RuntimeException('预扣点数条件更新失败', 50001);
                 }
                 self::writeSpendRecord($uid, PostpaidMoney::formatDeduct($amountScaled), $product, $orderNo,
-                    '预扣：按量付费预付 ' . PostpaidMoney::formatDeduct($amountScaled) . ' 元，出账后按实际消费冲正（多退少补）');
+                    '预扣：按量付费预付 ' . PostpaidMoney::formatDeduct($amountScaled) . ' 元，出账后按实际消费冲正（多退少补）', '网关预扣');
                 if ($intentNo !== '') {
                     // 同事务写回 intent：状态守卫 + prepay_point='0.0000' 防重复预扣；
                     // 0 行（已终态/已有预扣/并发抢占）即抛错回滚，扣点与流水一并撤销。
@@ -191,11 +194,12 @@ class BillingService
      * @param int    $uid          用户ID
      * @param string $amount       退还金额定点字符串（4位，如 '10.0000'）
      * @param string $orderNo      收入流水号（PR 前缀）
-     * @param string $reason       返还原因（写入 pay_account.usernote，收入页「说明」可见）
+     * @param string $reason       返还原因（写入资金日志 notes 附加说明）
      * @param string $intentNo     关联 intent（空=不动 intent，如 intent 尚未创建）
      * @param array  $fromStatuses 允许退预扣的 intent 状态（CAS 守卫）
+     * @param string $event        资金日志事件名（默认 网关返还）
      */
-    public static function refund($uid, $amount, $orderNo, $reason, $intentNo = '', array $fromStatuses = ['failed'])
+    public static function refund($uid, $amount, $orderNo, $reason, $intentNo = '', array $fromStatuses = ['failed'], $event = '网关返还')
     {
         $uid = (int) $uid;
         $scaled = PostpaidMoney::parseDeduct($amount);
@@ -223,7 +227,7 @@ class BillingService
             if ($updated !== 1) {
                 throw new \RuntimeException('退预扣点数条件更新失败', 50001);
             }
-            self::writeIncomeRecord($uid, $amount, $orderNo, $reason);
+            self::writeIncomeRecord($uid, $amount, $orderNo, $reason, $event);
             Db::commit();
         } catch (\Throwable $e) {
             Db::rollback();
@@ -234,45 +238,30 @@ class BillingService
     }
 
     /**
-     * 写入收入流水（仅 INSERT pay_account，不开事务、不改 point；由调用方在自身事务内调用并负责加点）。
-     * 网关退预扣与 settle 多退/零成本共用，杜绝两套收入写法。type=2 固定点数口径（绝不触碰 amount/pointcard）。
-     * @param int    $uid     用户ID
-     * @param string $money   金额定点字符串（4位）
-     * @param string $orderNo 流水号（trade_sn/orderid_id 同号关联）
-     * @param string $reason  返还原因（usernote，<=255 裁剪）
+     * 写入收入流水（仅 INSERT pay_fund_log，不开事务、不改 point；由调用方在自身事务内调用并负责加点）。
+     * 网关退预扣与 settle 多退/零成本共用，杜绝两套收入写法。固定点数口径（绝不触碰 amount/pointcard）。
+     * @param int    $uid      用户ID
+     * @param string $money    金额定点字符串（4位）
+     * @param string $orderNo  流水号（写入 notes 订单号）
+     * @param string $reason   返还原因（写入 notes 附加说明）
+     * @param string $event    事件名（默认 网关返还；后付费冲正传 后付费返还）
      */
-    public static function writeIncomeRecord($uid, $money, $orderNo, $reason)
+    public static function writeIncomeRecord($uid, $money, $orderNo, $reason, $event = '网关返还')
     {
-        $uid = (int) $uid;
-        $ip = '';
-        try {
-            $ip = request()->ip();
-        } catch (\Throwable $e) {
-            $ip = '';
+        $extra = '订单号：' . $orderNo;
+        $reason = trim((string) $reason);
+        if ($reason !== '') {
+            $extra .= '，' . $reason;
         }
-        Db::name('pay_account')->strict(false)->insert([
-            'trade_sn'   => $orderNo,
-            'orderid_id' => $orderNo,
-            'uid'        => $uid,
-            'username'   => (string) Db::name('member')->where('id', $uid)->value('username'),
-            'money'      => $money,
-            'type'       => 2,
-            'pay_type'   => 'selfincome',
-            'payment'    => '按量付费冲正返还',
-            'usernote'   => mb_substr($reason, 0, 255),
-            'status'     => 'succ',
-            'addtime'    => time(),
-            'paytime'    => time(),
-            'ip'         => $ip,
-        ]);
+        FundLog::write((int) $uid, FundLog::TYPE_POINT, $money, FundLog::CATEGORY_ADD, $event, $extra);
     }
 
     /**
      * 生成本模块消费流水号
      *
      * 旧算法 date('YmdHis') + mt_rand(1,99999) 在同一秒内只有 5 位随机空间，高并发下会重号；
-     * 而 yzn_pay_spend 主键是 (id, creat_at)，id 自增所以重号不会报错、只会静默留下两笔同号记录，
-     * 对账时无法定位。改为秒 + 12 位 hex（48-bit 随机空间）；pay_spend.creat_at 与
+     * 而 yzn_pay_fund_log 仅按主键自增、订单号只存在 notes 中（无唯一约束），重号会静默留下两笔同号记录，
+     * 对账时无法定位。改为秒 + 12 位 hex（48-bit 随机空间）；notes 订单号与
      * getapi_postpaid_bill.spend_order_no 均为 varchar(32)，14+12=26 位前缀在内。
      */
     public static function makeOrderNo($prefix)
@@ -287,22 +276,18 @@ class BillingService
      * @param array  $product 产品信息（需含 name, jk_mark）
      * @param string $orderNo 流水号（GC/PP 前缀）
      * @param string $reason  扣费原因文案（默认沿用「产生的扣费」；预扣传专属文案）
+     * @param string $event   事件名（默认 网关扣费；预扣传 网关预扣）
      */
-    protected static function writeSpendRecord($uid, $money, $product, $orderNo, $reason = '产生的扣费')
+    protected static function writeSpendRecord($uid, $money, $product, $orderNo, $reason = '产生的扣费', $event = '网关扣费')
     {
-        $entry = [
-            'creat_at'   => $orderNo,
-            'orderid_id' => $orderNo,
-            'uid'        => $uid,
-            'money'      => $money,
-            'type'       => 2,
-            'msg'        => mb_substr('调用：' . (isset($product['name']) ? $product['name'] : '')
-                . '，接口标识：' . (isset($product['jk_mark']) ? $product['jk_mark'] : '') . ' ' . $reason, 0, 255),
-            'event'      => 'getapi/Gateway/handle',
-            'addtime'    => time(),
-            'ip'         => request()->ip(),
-        ];
-        Db::name('pay_spend')->strict(false)->insert($entry);
+        $extra = '订单号：' . $orderNo
+            . '，调用：' . (isset($product['name']) ? $product['name'] : '')
+            . '，接口标识：' . (isset($product['jk_mark']) ? $product['jk_mark'] : '');
+        $reason = trim((string) $reason);
+        if ($reason !== '') {
+            $extra .= ' ' . $reason;
+        }
+        FundLog::write((int) $uid, FundLog::TYPE_POINT, $money, FundLog::CATEGORY_REDUCE, $event, $extra);
     }
 
     /**

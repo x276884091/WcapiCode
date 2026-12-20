@@ -1,0 +1,79 @@
+{include file="../../overall/form_head" /}
+<div class="theme-dialog-form-head">
+	<h1>{if $isEdit}编辑开票信息{else /}新增开票信息{/if}</h1>
+	<p>请填写开票主体信息；主体类型为企业时，需完整填写纳税人识别号、注册地址、注册电话、开户银行与银行账号。</p>
+</div>
+<form class="theme-form" method="post" action="/clientserve/profile/save" data-theme-form>
+	{if $isEdit}
+	<input type="hidden" name="id" value="{$row.id}">
+	{/if}
+	<div class="theme-form-row">
+		<div class="form-label"><span class="req-mark">*</span>主体类型</div>
+		<div class="field-control">
+			<div class="form-check-list">
+				<label class="form-check">
+					<input type="radio" class="form-check-input" name="title_type" value="personal" {if $row.title_type != 'company'}checked{/if}>
+					<span class="form-check-label">个人</span>
+				</label>
+				<label class="form-check">
+					<input type="radio" class="form-check-input" name="title_type" value="company" {if $row.title_type == 'company'}checked{/if}>
+					<span class="form-check-label">企业</span>
+				</label>
+			</div>
+		</div>
+	</div>
+	<div class="theme-form-row">
+		<label class="form-label" for="profileTitleName"><span class="req-mark">*</span>主体全称</label>
+		<div class="field-control">
+			<input type="text" class="form-control" id="profileTitleName" name="title_name" maxlength="150" required value="{$row.title_name}" placeholder="个人填写姓名，企业填写单位全称" autocomplete="off">
+		</div>
+	</div>
+	<div id="companyFields" class="{if $row.title_type != 'company'}d-none{/if}">
+		<div class="theme-form-row">
+			<label class="form-label" for="profileTaxNo"><span class="req-mark">*</span>纳税人识别号</label>
+			<div class="field-control">
+				<input type="text" class="form-control" id="profileTaxNo" name="tax_no" pattern="^[A-Za-z0-9]{15,20}$" maxlength="20" value="{$row.tax_no}" placeholder="15~20 位字母或数字" autocomplete="off">
+			</div>
+		</div>
+		<div class="theme-form-row">
+			<label class="form-label" for="profileRegAddr"><span class="req-mark">*</span>注册地址</label>
+			<div class="field-control">
+				<input type="text" class="form-control" id="profileRegAddr" name="reg_addr" maxlength="255" value="{$row.reg_addr}" placeholder="企业注册地址" autocomplete="off">
+			</div>
+		</div>
+		<div class="theme-form-row">
+			<label class="form-label" for="profileRegTel"><span class="req-mark">*</span>注册电话</label>
+			<div class="field-control">
+				<input type="text" class="form-control" id="profileRegTel" name="reg_tel" maxlength="50" value="{$row.reg_tel}" placeholder="企业注册电话" autocomplete="off">
+			</div>
+		</div>
+		<div class="theme-form-row">
+			<label class="form-label" for="profileBankName"><span class="req-mark">*</span>开户银行</label>
+			<div class="field-control">
+				<input type="text" class="form-control" id="profileBankName" name="bank_name" maxlength="100" value="{$row.bank_name}" placeholder="企业开户银行" autocomplete="off">
+			</div>
+		</div>
+		<div class="theme-form-row">
+			<label class="form-label" for="profileBankAccount"><span class="req-mark">*</span>银行账号</label>
+			<div class="field-control">
+				<input type="text" class="form-control" id="profileBankAccount" name="bank_account" maxlength="50" value="{$row.bank_account}" placeholder="企业银行账号" autocomplete="off">
+			</div>
+		</div>
+	</div>
+	<div class="form-actions">
+		<button type="submit" class="btn btn-primary">{if $isEdit}保存修改{else /}保存{/if}</button>
+		<button type="button" class="btn btn-outline-secondary" onclick="parent.Theme && parent.Theme.dialog.close(Number(window.name));">取消</button>
+	</div>
+</form>
+<script>
+(function () {
+	function syncCompanyFields() {
+		var isCompany = $('input[name="title_type"]:checked').val() === 'company';
+		$('#companyFields').toggleClass('d-none', !isCompany);
+		$('#companyFields input').prop('required', isCompany);
+	}
+	$('input[name="title_type"]').on('change', syncCompanyFields);
+	syncCompanyFields();
+})();
+</script>
+{include file="../../overall/form_foot" /}

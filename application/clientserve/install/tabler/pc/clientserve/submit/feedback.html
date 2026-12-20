@@ -1,0 +1,168 @@
+{include file="../../overall/header_menu" /}
+<div class="main page-shell">
+	<div class="card">
+		<div class="card-header"><h5 class="mb-0"><i class="ti ti-bug me-1"></i> 问题反馈</h5></div>
+		<div class="card-body">
+			<form class="theme-form" method="post" data-theme-form>
+				<div class="theme-form-row">
+					<div class="form-label"><span class="req-mark">*</span>反馈类别</div>
+					<div class="field-control">
+						<div class="form-check-list">
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="category" value="api" checked>
+								<span class="form-check-label">API接口</span>
+							</label>
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="category" value="skill">
+								<span class="form-check-label">skill</span>
+							</label>
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="category" value="platform">
+								<span class="form-check-label">平台功能</span>
+							</label>
+						</div>
+					</div>
+				</div>
+				<div class="theme-form-row" id="rowJkMark">
+					<label class="form-label" for="jkMarkInput"><span class="req-mark">*</span><span id="jkMarkLabel">接口标识</span></label>
+					<div class="field-control">
+						<input type="text" name="jk_mark" id="jkMarkInput" required maxlength="100" placeholder="请输入接口标识（jk_mark）" autocomplete="off" class="form-control">
+						<div class="form-text" id="jkMarkHint">接口标识可在接口详情页或 API 文档中查看。</div>
+					</div>
+				</div>
+				<div class="theme-form-row d-none" id="rowPageUrl">
+					<label class="form-label" for="pageUrlInput"><span class="req-mark">*</span>页面 URL</label>
+					<div class="field-control">
+						<input type="url" name="page_url" id="pageUrlInput" maxlength="255" placeholder="https://www.phpwc.cn/..." autocomplete="off" class="form-control">
+						<div class="form-text">请粘贴出现问题的页面地址（仅支持 http/https）。</div>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="feedback-email"><span class="req-mark">*</span>联系邮箱</label>
+					<div class="field-control">
+						<input id="feedback-email" type="email" name="email" required maxlength="100" value="{$defaultEmail}" placeholder="用于接收受理结果通知" autocomplete="off" class="form-control">
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="feedback-content"><span class="req-mark">*</span>问题描述</label>
+					<div class="field-control">
+						<textarea id="feedback-content" name="content" required minlength="10" maxlength="2000" rows="6" placeholder="请描述遇到的问题：使用场景、复现步骤、实际结果与预期结果（10~2000 字）" class="form-control"></textarea>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="feedbackShotInput">上传截图</label>
+					<div class="field-control">
+						<div class="ticket-upload">
+							<div class="ticket-upload-actions">
+								<button type="button" class="btn btn-outline-primary btn-sm" id="feedbackShotPick"><i class="ti ti-photo-plus me-1"></i>选择截图</button>
+								<input type="file" class="ticket-upload-input" id="feedbackShotInput" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+								<span class="form-text">最多 6 张，单张不超过 5MB，可不上传</span>
+							</div>
+							<ul class="ticket-upload-list" id="feedbackShotList"></ul>
+						</div>
+					</div>
+				</div>
+				<div class="form-actions">
+					<button class="btn btn-primary" type="submit">提交反馈</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+<script>
+(function () {
+	function syncCategory() {
+		var category = $('input[name="category"]:checked').val() || 'api';
+		var isPlatform = category === 'platform';
+		$('#rowJkMark').toggleClass('d-none', isPlatform);
+		$('#rowPageUrl').toggleClass('d-none', !isPlatform);
+		$('#jkMarkInput').prop('disabled', isPlatform).prop('required', !isPlatform);
+		$('#pageUrlInput').prop('disabled', !isPlatform).prop('required', isPlatform);
+		if (isPlatform) {
+			$('#jkMarkInput').val('');
+		} else {
+			$('#pageUrlInput').val('');
+		}
+		if (category === 'skill') {
+			$('#jkMarkLabel').text('skill 标识');
+			$('#jkMarkInput').attr('placeholder', '请输入 skill 标识（mark）');
+			$('#jkMarkHint').text('skill 标识可在 Skill 详情页或 Skill 大厅中查看。');
+		} else {
+			$('#jkMarkLabel').text('接口标识');
+			$('#jkMarkInput').attr('placeholder', '请输入接口标识（jk_mark）');
+			$('#jkMarkHint').text('接口标识可在接口详情页或 API 文档中查看。');
+		}
+	}
+	$('input[name="category"]').on('change', syncCategory);
+	syncCategory();
+
+	// 问题截图：最多 6 张图片，逐张上传后把相对 public 的路径写进 screenshots[]
+	var shotMax = 6;
+	var shotUrl = '/clientserve/upload?kind=feedback';
+	var $shotList = $('#feedbackShotList');
+	$('#feedbackShotPick').on('click', function () {
+		$('#feedbackShotInput').trigger('click');
+	});
+	$('#feedbackShotInput').on('change', function () {
+		var files = Array.prototype.slice.call(this.files || []);
+		this.value = '';
+		if (!files.length) return;
+		var remain = shotMax - $shotList.children('li').length;
+		if (remain <= 0) {
+			Theme.dialog.msg('最多只能上传 ' + shotMax + ' 张截图', 'error');
+			return;
+		}
+		if (files.length > remain) {
+			Theme.dialog.msg('最多只能上传 ' + shotMax + ' 张截图，本次仅上传前 ' + remain + ' 张', 'error');
+			files = files.slice(0, remain);
+		}
+		$('#feedbackShotPick').prop('disabled', true);
+		Theme.upload.sequence(files, function (file) {
+			var form = new FormData();
+			form.append('file', file);
+			return $.ajax({
+				url: shotUrl,
+				type: 'POST',
+				data: form,
+				processData: false,
+				contentType: false,
+				dataType: 'json'
+			});
+		}).then(function (results) {
+			var failed = 0;
+			results.forEach(function (result) {
+				var res = result.response;
+				if (result.error || !res || (res.code !== 1 && res.code !== '1') || !res.data || !res.data.path) {
+					failed++;
+					return;
+				}
+				appendShot(res.data.path, res.data.url, result.file.name);
+			});
+			if (failed) {
+				Theme.dialog.msg(failed + ' 张截图上传失败，请重试', 'error');
+			}
+			$('#feedbackShotPick').prop('disabled', false);
+		});
+	});
+	function appendShot(path, url, name) {
+		var $item = $('<li class="ticket-upload-item"></li>');
+		$('<img alt="">').attr('src', url).appendTo($item);
+		$('<span class="ticket-upload-name"></span>').text(name || '').appendTo($item);
+		$('<input type="hidden" name="screenshots[]">').val(path).appendTo($item);
+		$('<button type="button" class="ticket-upload-remove" title="移除">&times;</button>').on('click', function () {
+			$item.remove();
+		}).appendTo($item);
+		$item.appendTo($shotList);
+	}
+})();
+
+Theme.form.listen('', function (res) {
+	Theme.dialog.msg(res.msg, {
+		icon: 1
+	}, function () {
+		window.location.href = res.url || '/clientserve/feedback';
+	});
+	return false;
+});
+</script>
+{include file="../../overall/footer" /}

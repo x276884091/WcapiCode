@@ -3,6 +3,7 @@ namespace app\pay\handler;
 
 use think\Db;
 use app\common\library\PayHandler;
+use app\pay\library\FundLog;
 use app\pay\library\PayConfig;
 
 /**
@@ -17,7 +18,7 @@ class AddmoneyHandler implements PayHandler
         $uid = $order['uid'];
 
         // 幂等检查：防止重复处理
-        $exists = Db::name('pay_account')->where('trade_sn', $outTradeNo)->value('id');
+        $exists = FundLog::existsOrder((int) $uid, '在线充值', $outTradeNo);
         if ($exists) {
             return true;
         }
@@ -32,24 +33,10 @@ class AddmoneyHandler implements PayHandler
         // 事务包裹：写流水 -> 加点数 -> 完成订单（任一失败回滚）
         Db::startTrans();
         try {
-            $payAccount = [
-                'trade_sn'   => $outTradeNo,
-                // 订单号取本笔 PT 单号：yzn_xt_order 没有 orderid_id 列，原来读 $order['orderid_id'] ?? ''
-                // 恒为空串，导致收入记录里的订单号为空、按订单号筛选查不到充值流水。
-                'orderid_id' => $outTradeNo,
-                'uid'        => $uid,
-                'username'   => $order['username'],
-                'money'      => $czQuantity,
-                'type'       => '2', // 积分类型：2=点数
-                'usernote'   => '点数充值',
-                'addtime'    => time(),
-                'paytime'    => time(),
-                'status'     => 'succ',
-            ];
-            Db::name('pay_account')->strict(false)->insertGetId($payAccount);
+            FundLog::write($uid, FundLog::TYPE_POINT, $czQuantity, FundLog::CATEGORY_ADD, '在线充值', '订单号：' . $outTradeNo, time());
 
             $r = Db::name('member')->where('id', $uid)->setInc('point', $czQuantity);
-            if ($r === false) {
+            if ($r === false || (int) $r === 0) {
                 throw new \Exception("增加点数失败");
             }
 
@@ -115,23 +102,12 @@ class AddmoneyHandler implements PayHandler
 
         // 5) 给上级加佣金（返佣记入 amount 余额/佣金，可提现，不参与点数消耗）
         $r = Db::name('member')->where('id', $inviterUid)->setInc('amount', $commission);
-        if ($r === false) {
+        if ($r === false || (int) $r === 0) {
             throw new \Exception("返佣增加佣金失败");
         }
 
-        // 6) 写入返佣流水（type=1 余额/佣金）
-        Db::name('pay_account')->strict(false)->insertGetId([
-            'trade_sn'   => 'R' . $outTradeNo,
-            'orderid_id' => $outTradeNo,
-            'uid'        => $inviterUid,
-            'username'   => $inviter['username'],
-            'money'      => $commission,
-            'type'       => '1',
-            'usernote'   => "下级充值返佣(uid:{$uid})",
-            'addtime'    => time(),
-            'paytime'    => time(),
-            'status'     => 'succ',
-        ]);
+        // 6) 写入返佣流水（余额/佣金）
+        FundLog::write($inviterUid, FundLog::TYPE_AMOUNT, $commission, FundLog::CATEGORY_ADD, '充值返佣', '订单号：' . $outTradeNo . '，下级UID：' . $uid);
 
         // 7) 写入返佣订单（实时结算，status=1 已结算）
         Db::name('pay_rebate')->strict(false)->insertGetId([
@@ -178,17 +154,12 @@ class AddmoneyHandler implements PayHandler
                 return;
             }
             if ($decAmount > 0) {
-                Db::name('member')->where('id', $sjUid)->setDec('amount', $decAmount);
-                // 支出记录（余额扣减）
-                Db::name('pay_spend')->strict(false)->insert([
-                    'creat_at' => 'CX' . time() . mt_rand(100, 999),
-                    'uid'      => $sjUid,
-                    'type'     => 1,
-                    'money'    => $decAmount,
-                    'msg'      => "返佣撤销(订单:{$orderNo})",
-                    'event'    => 'pay/AddmoneyHandler/revokeRebate',
-                    'addtime'  => time(),
-                ]);
+                $r = Db::name('member')->where('id', $sjUid)->setDec('amount', $decAmount);
+                if ($r === false || (int) $r === 0) {
+                    throw new \Exception('返佣撤销扣减失败');
+                }
+                // 资金日志（余额扣减）
+                FundLog::write($sjUid, FundLog::TYPE_AMOUNT, $decAmount, FundLog::CATEGORY_REDUCE, '返佣撤销', '订单号：' . $orderNo);
             }
             Db::commit();
         } catch (\Exception $e) {

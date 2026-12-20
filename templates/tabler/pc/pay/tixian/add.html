@@ -1,61 +1,61 @@
 {include file="../../overall/header_common" /}
-{/* 提现详情弹层（iframe 型）：结构口径与 pc/pay/income/add.html 一致——
+{/* 提现详情弹层（iframe 型）：结构口径与 pc/pay/fundlog/add.html 一致——
    内页自带 .card-body 内边距、不套 .card、不写内联宽度、不用无提交动作的 <form>。
    转账方式/审核状态/打款状态在详情页是不可编辑的事实，改用文字与 .badge 呈现；
    原来它们是一组能点但提交不了的单选框，看起来像表单，实际点了什么都不会发生。 */}
 <div class="card-body">
 	<div class="theme-form-row">
-		<label class="form-label">账号类型</label>
+		<div class="form-label">账号类型</div>
 		<div class="field-control">
 			<div class="form-control-plaintext">{if $tixian_set['type'] == 1}微信{elseif $tixian_set['type'] == 2}银行卡{else}支付宝{/if}</div>
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">请求单号</label>
+		<label class="form-label" for="tx-out-trade-no">请求单号</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{$dt['out_trade_no']}" readonly>
+			<input id="tx-out-trade-no" type="text" class="form-control" value="{$dt['out_trade_no']}" readonly>
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">收款人姓名</label>
+		<label class="form-label" for="tx-detail-name">收款人姓名</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{$tixian_set['name']}" readonly>
+			<input id="tx-detail-name" type="text" class="form-control" value="{$tixian_set['name']}" readonly>
 			<div class="form-text">如需更改收款人姓名，请联系平台管理员。</div>
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">收款人账号</label>
+		<label class="form-label" for="tx-detail-account">收款人账号</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{$tixian_set['account']}" readonly>
+			<input id="tx-detail-account" type="text" class="form-control" value="{$tixian_set['account']}" readonly>
 			<div class="form-text">如需更改收款人账号，请联系平台管理员。</div>
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">转账金额</label>
+		<label class="form-label" for="tx-detail-amount">转账金额</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{$dt['amount']}" readonly>
+			<input id="tx-detail-amount" type="text" class="form-control" value="{$dt['amount']}" readonly>
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">创建时间</label>
+		<label class="form-label" for="tx-inputtime">创建时间</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{:date('Y-m-d H:i:s', $dt['inputtime'])}" readonly>
+			<input id="tx-inputtime" type="text" class="form-control" value="{:date('Y-m-d H:i:s', $dt['inputtime'])}" readonly>
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">执行转账时间</label>
+		<label class="form-label" for="tx-transfer-time">执行转账时间</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{:date('Y-m-d H:i:s', $dt['transfer_time'])}" readonly>
+			<input id="tx-transfer-time" type="text" class="form-control" value="{:date('Y-m-d H:i:s', $dt['transfer_time'])}" readonly>
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">转账方式</label>
+		<div class="form-label">转账方式</div>
 		<div class="field-control">
 			<div class="form-control-plaintext">{if !$dt['type']}API转账{else}手工转账{/if}</div>
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">审核状态</label>
+		<div class="form-label">审核状态</div>
 		<div class="field-control">
 			{if $dt['shenhe'] == '1'}
 			<span class="badge bg-success-lt">审核通过</span>
@@ -67,7 +67,7 @@
 		</div>
 	</div>
 	<div class="theme-form-row">
-		<label class="form-label">打款状态</label>
+		<div class="form-label">打款状态</div>
 		<div class="field-control">
 			{if $dt['status'] == '1'}
 			<span class="badge bg-success-lt">打款成功</span>
@@ -80,41 +80,41 @@
 	</div>
 	{if $dt['mc_remarks']}
 	<div class="theme-form-row">
-		<label class="form-label">商户备注</label>
+		<label class="form-label" for="tx-mc-remarks">商户备注</label>
 		<div class="field-control">
-			<textarea class="form-control" rows="3" readonly>{$dt['mc_remarks']}</textarea>
+			<textarea id="tx-mc-remarks" class="form-control" rows="3" readonly>{$dt['mc_remarks']}</textarea>
 		</div>
 	</div>
 	{/if}
 	{if $dt['api_orderid']}
 	<div class="theme-form-row">
-		<label class="form-label">API单号</label>
+		<label class="form-label" for="tx-api-orderid">API单号</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{$dt['api_orderid']}" readonly>
+			<input id="tx-api-orderid" type="text" class="form-control" value="{$dt['api_orderid']}" readonly>
 		</div>
 	</div>
 	{/if}
 	{if $dt['api_status']}
 	<div class="theme-form-row">
-		<label class="form-label">API返回状态</label>
+		<label class="form-label" for="tx-api-status">API返回状态</label>
 		<div class="field-control">
-			<textarea class="form-control" rows="3" readonly>{$dt['api_status']}</textarea>
+			<textarea id="tx-api-status" class="form-control" rows="3" readonly>{$dt['api_status']}</textarea>
 		</div>
 	</div>
 	{/if}
 	{if $dt['api_msg']}
 	<div class="theme-form-row">
-		<label class="form-label">打款失败原因</label>
+		<label class="form-label" for="tx-api-msg">打款失败原因</label>
 		<div class="field-control">
-			<textarea class="form-control" rows="3" readonly>{$dt['api_msg']}</textarea>
+			<textarea id="tx-api-msg" class="form-control" rows="3" readonly>{$dt['api_msg']}</textarea>
 		</div>
 	</div>
 	{/if}
 	{if $dt['admin_remarks']}
 	<div class="theme-form-row">
-		<label class="form-label">管理员备注</label>
+		<label class="form-label" for="tx-admin-remarks">管理员备注</label>
 		<div class="field-control">
-			<textarea class="form-control" rows="3" readonly>{$dt['admin_remarks']}</textarea>
+			<textarea id="tx-admin-remarks" class="form-control" rows="3" readonly>{$dt['admin_remarks']}</textarea>
 		</div>
 	</div>
 	{/if}

@@ -14,13 +14,13 @@
 		<div class="rp-card">
 			<!-- 充值账号 UID -->
 			<div class="rp-field">
-				<label class="rp-label">UID<span class="rp-label-hint">{if $uid_locked}当前登录账号，不可修改{else}填写要充值的账号ID，无需登录{/if}</span></label>
+				<label class="rp-label" for="uidInput">UID<span class="rp-label-hint">{if $uid_locked}当前登录账号，不可修改{else}填写要充值的账号ID，无需登录{/if}</span></label>
 				<input type="text" id="uidInput" value="{$uid}" class="rp-input{if $uid_locked} rp-input-locked{/if}" placeholder="请输入要充值的账号ID" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="20"{if $uid_locked} readonly{/if}>
 			</div>
 
 			<!-- 充值金额 -->
 			<div class="rp-field">
-				<label class="rp-label">充值金额<span class="rp-label-hint">最低 1 元</span></label>
+				<label class="rp-label" for="moneyInput">充值金额<span class="rp-label-hint">最低 1 元</span></label>
 				<div class="rp-amount-wrap">
 					<span class="rp-amount-yuan">¥</span>
 					<input type="text" id="moneyInput" value="<?php echo ($money !== '') ? rtrim(rtrim(number_format($money, 2, '.', ''), '0'), '.') : ''; ?>" class="rp-input rp-amount-input" placeholder="请输入要充值的金额" autocomplete="off" inputmode="decimal" pattern="[0-9]*">

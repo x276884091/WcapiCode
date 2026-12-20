@@ -328,7 +328,7 @@ class GatewayService
                 $ctx->pointCost = $billingResult['point_cost'];
                 $ctx->logUsage  = $billingResult['usage'];
                 // 消费流水已在 settle() 的同一事务内写完，不再在 finalize 里另起事务外写入；
-                // 【旧行为】事务外独立写一条 pay_spend 且 insert 异常被 try/catch 吞掉，
+                // 【旧行为】事务外独立写一条资金流水且 insert 异常被 try/catch 吞掉，
                 // 造成「点数已减、账单缺失」而接口照样返回成功。
             } catch (\Exception $e) {
                 \think\facade\Log::error('billing settle error: ' . $e->getMessage());
@@ -397,7 +397,7 @@ class GatewayService
         }
 
         // 9. 消费记录：已在 BillingService::settle() 事务内写入，此处不再重复落库
-        // （旧代码在此独立写 pay_spend 并 try/catch 吞异常，与扣点不在同一事务，已移除）
+        // （旧代码在此独立写资金流水并 try/catch 吞异常，与扣点不在同一事务，已移除）
 
         // 10. 累加接口调用次数（Redis INCR 原子计数，由定时任务回写 DB）
         // 复用框架缓存连接，不再为此另建一条 Redis 连接；未启用 Redis 时降级跳过

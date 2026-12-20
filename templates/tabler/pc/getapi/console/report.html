@@ -77,7 +77,7 @@ table.render({
 	filter: '#tableFilter',
 	title: '{if $tab == "month"}月调用报表{else /}日调用报表{/if}',
 	toolbar: ['refresh'],
-	url: "{$tableUrl}",
+	url: {:json_encode($tableUrl)},
 	cols: [[
 		{ field: 'jk_name', title: '接口名称' },
 		{ field: 'jk_mark', width: 150, title: '接口标识' },

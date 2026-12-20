@@ -71,8 +71,33 @@ class PostpaidReconcile
         $now = $now === null ? time() : $now;
         $bills = self::rows($db, 'getapi_postpaid_bill');
         $intents = self::rows($db, 'getapi_postpaid_intent');
-        $spends = self::rows($db, 'pay_spend');
-        $incomes = self::rows($db, 'pay_account');
+        $fundLogs = self::rows($db, 'pay_fund_log');
+        $spends = [];
+        $incomes = [];
+        foreach ($fundLogs as $fundLog) {
+            $notes = (string) ($fundLog['notes'] ?? '');
+            $event = self::fundEvent($notes);
+            if ($event === '后付费补扣') {
+                $event = self::SETTLE_EVENT;
+            } elseif ($event === '网关预扣') {
+                $event = self::PREPAY_EVENT;
+            }
+            $money = (string) ($fundLog['money_number'] ?? '');
+            $row = [
+                'event' => $event,
+                'orderid_id' => self::fundOrderNo($notes),
+                'money' => $money, 'money_number' => $money,
+                'category' => (string) ($fundLog['category'] ?? ''),
+                'notes' => $notes,
+                'addtime' => (int) ($fundLog['inputtime'] ?? 0),
+                'inputtime' => (int) ($fundLog['inputtime'] ?? 0),
+            ];
+            if ((string) ($fundLog['category'] ?? '') === 'reduce') {
+                $spends[] = $row;
+            } else {
+                $incomes[] = $row;
+            }
+        }
         $retries = self::rows($db, 'getapi_postpaid_retry');
         $logs = self::rows($db, 'getapi_log');
 
@@ -255,7 +280,7 @@ class PostpaidReconcile
                 && !in_array($no, $details['status_mismatch'], true)) {
                 $details['status_mismatch'][] = $no;
             }
-            // 预扣冲正后资金落点有三种：补扣 settle 流水、多退 pay_account 收入流水（同 PB 单号）、
+            // 预扣冲正后资金落点有三种：补扣 reduce 流水、多退 add 流水（同 PB 单号）、
             // delta=0 不动账时落在 intent.prepay_order_no 对应的预扣 PP 流水。三者缺一即真缺失。
             $positive = self::positive((string) ($phpRow['deduct_amount'] ?? ''));
             $orderNo = (string) ($phpRow['spend_order_no'] ?? '');
@@ -407,6 +432,20 @@ class PostpaidReconcile
             $gaps[] = ($snapshot['source'] ?? '') . '|' . ($gap['kind'] ?? '') . '|' . $identity;
         }
         return $gaps;
+    }
+
+    private static function fundEvent(string $notes): string
+    {
+        $pos = strpos($notes, ':');
+        return $pos === false ? $notes : substr($notes, 0, $pos);
+    }
+
+    private static function fundOrderNo(string $notes): string
+    {
+        if (preg_match('/订单号：([^，,]+)/u', $notes, $matches)) {
+            return trim($matches[1]);
+        }
+        return '';
     }
 
     private static function positive(string $value): bool

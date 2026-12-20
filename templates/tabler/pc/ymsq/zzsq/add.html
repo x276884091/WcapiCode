@@ -5,24 +5,24 @@
 <form class="theme-form" method="post" data-theme-form>
 	
 	<div class="theme-form-row">
-		<label class="form-label">产品标识</label>
+		<div class="form-label">产品标识</div>
 		<div class="form-text">
 			<span class="text-muted">{$dt['cpbs']}</span>
 		</div>
 	</div>
 		
 	<div class="theme-form-row">
-	<label class="form-label">网站名称</label>
+	<label class="form-label" for="zzsq-title">网站名称</label>
 	<div class="field-control">
-		<input type="text" name="title" autocomplete="off" placeholder="" class="form-control" value="{$dt['title']}">
+		<input type="text" id="zzsq-title" name="title" autocomplete="off" placeholder="" class="form-control" value="{$dt['title']}">
 		<div class="form-text">填写你的网站名称或企业名称。</div>
 	</div>
 	</div>
 	
 	<div class="theme-form-row">
-	<label class="form-label">网站域名</label>
+	<label class="form-label" for="zzsq-domain">网站域名</label>
 	<div class="field-control">
-		<input type="text" name="ym" autocomplete="off" placeholder="" class="form-control" value="{$dt['ym']}">
+		<input type="text" id="zzsq-domain" name="ym" autocomplete="off" placeholder="" class="form-control" value="{$dt['ym']}">
 		<div class="form-text">填写你正在使用的网站域名，如：www.phpwc.cn （不要带http也不要带/斜杠）</div>
 	</div>
 	</div>

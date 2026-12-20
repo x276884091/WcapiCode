@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="__STATIC__/addons/editormd/editormd.replenish.css?v={$_theme_version}">
 {/if}
 <div class="doc-wrap doc-page page-shell">
-    <!-- 接口头部间距/换行样式由 pages/api-detail.css + theme.css 承载 -->
+    <!-- 接口头部间距优化（2026-11-25 用户报「头部太挤」）：间距/换行样式由 pages/api-detail.css + theme.css 基线承载 -->
     <div class="doc-header-card">
     <div class="doc-header">
         <div class="doc-icon">
@@ -131,7 +131,7 @@
             </div>
 
             <!-- 字段行递归渲染（九期R2，2026-11-24 用户改口径：全部默认收缩）：每个容器字段独立路径式分组（顶层 ret_staff、嵌套 ret_staff.staff），
-                 子行可见性=所有祖先组均展开；所有 depth>=1 子行服务端直出 display:none 默认收缩，与 Py doc_macros.html 同源 -->
+                 子行可见性=所有祖先组均展开；所有 depth>=1 子行服务端直出 display:none 默认收缩，与 上游 doc_macros.html 同源 -->
             {function name="renderParamField" vars='$field,$group,$depth=0,$ancestors=""'}
             {php}$own = $depth > 0 ? $group . '.' . $field['name'] : $group; $childAnc = $depth == 0 ? $own : $ancestors . ',' . $own;{/php}
             <tr{if $depth >= 1} class="param-child{if $depth >= 2} param-grandchild{/if}" data-ancestors="{$ancestors}" style="display:none;"{/if}>
@@ -334,9 +334,9 @@
                     {if isset($doc.params) && !empty($doc.params)}
                     {volist name="doc.params" id="p"}
                     <div class="theme-form-row">
-                        <label class="form-label">{$p.name}</label>
+                        <label class="form-label" for="test-{$p.name}">{$p.name}</label>
                         <div class="field-control">
-                            <input type="text" name="test_{$p.name}" autocomplete="off" class="form-control" value="{if isset($p['default'])}{$p.default}{/if}">
+                            <input id="test-{$p.name}" type="text" name="test_{$p.name}" autocomplete="off" class="form-control" value="{if isset($p['default'])}{$p.default}{/if}">
                             {if !empty($p['desc'])}<div class="form-text test-field-desc">{$p.desc}</div>{/if}
                         </div>
                     </div>
@@ -614,7 +614,7 @@ $(function(){
 
 
 // 折叠/展开（九期，2026-11-24）：每个容器字段独立路径式分组（ret_staff / ret_staff.staff），
-// 子行可见 = 所有祖先组均展开；修复旧版共用顶层分组名导致嵌套 toggle 互相干扰（点子层父收缩），与 Py detail.js 函数体同源
+// 子行可见 = 所有祖先组均展开；修复旧版共用顶层分组名导致嵌套 toggle 互相干扰（点子层父收缩），与 上游 detail.js 函数体同源
 window.paramExpanded = window.paramExpanded || {};
 function toggleParamGroup(el, group) {
     window.paramExpanded[group] = !window.paramExpanded[group];
@@ -633,7 +633,7 @@ function toggleParamGroup(el, group) {
     if (expanded) clampDocDescCells();   // 四期：新可见子行补做行数判定
 }
 
-// 四期：两行截断运行时判定（废除字符数阈值，与 Py detail.js clampDocDescCells 同源）
+// 四期：两行截断运行时判定（废除字符数阈值，与 上游 detail.js clampDocDescCells 同源）
 // 非空值单元格一律带内联「..详细」（CSS 默认 display:none）。
 // 纯文本两行足够 → 链接保持隐藏；超出 → 显示链接并二分截断文字，
 // 使「截断文字 + 链接」恰好 ≤2 行，链接内联跟随末行行尾（非绝对定位）。

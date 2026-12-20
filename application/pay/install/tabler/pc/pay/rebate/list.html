@@ -8,25 +8,25 @@
 			<div class="card-body">
 				<form class="theme-form">
 					<div class="theme-form-row">
-						<label class="form-label">邀请URL</label>
+						<label class="form-label" for="rebate-invite-url">邀请URL</label>
 						<div class="field-control field-wide">
-							<input type="text" class="form-control" value="{$invite_url}" readonly>
+							<input id="rebate-invite-url" type="text" class="form-control" value="{$invite_url}" readonly>
 						</div>
 						<div class="form-text">将此链接发给好友注册，即可成为您的下级</div>
 					</div>
 					{if $rebate_on}
 					<div class="theme-form-row">
-						<label class="form-label">返佣比例</label>
+						<label class="form-label" for="rebate-rate">返佣比例</label>
 						<div class="field-control field-wide">
-							<input type="text" class="form-control" value="{$rebate_rate} %" readonly>
+							<input id="rebate-rate" type="text" class="form-control" value="{$rebate_rate} %" readonly>
 						</div>
 						<div class="form-text">下级每充值 100 元，您获得 {$rebate_rate} 元佣金</div>
 					</div>
 					{/if}
 					<div class="theme-form-row">
-						<label class="form-label">累计已返佣</label>
+						<label class="form-label" for="rebate-total">累计已返佣</label>
 						<div class="field-control field-wide">
-							<input type="text" class="form-control theme-money" value="{$total_rebate} 元" readonly>
+							<input id="rebate-total" type="text" class="form-control theme-money" value="{$total_rebate} 元" readonly>
 						</div>
 					</div>
 				</form>

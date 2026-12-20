@@ -1,7 +1,7 @@
 {include file="../../overall/header_menu" /}
 <link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/skill-market.css?v={$_theme_version}">
 
-<!-- 横幅：与上游  Skill 大厅一致，渐变背景通栏铺满视口（无圆角），
+<!-- 横幅：与 上游 Skill 大厅一致，渐变背景通栏铺满视口（无圆角），
      文字内容收在同宽容器里与下方工具栏/卡片左对齐 -->
 <div class="skillmarket-banner">
     <div class="skillmarket-banner-inner page-shell">
@@ -18,7 +18,7 @@
             {if $classify}<input type="hidden" name="classify" value="{$classify}">{/if}
             {if $sort}<input type="hidden" name="sort" value="{$sort}">{/if}
             {if $keyFilter !== ''}<input type="hidden" name="key" value="{$keyFilter}">{/if}
-            <input type="text" name="kw" placeholder="搜索技能名称 / 标识..." value="{$kw}" autocomplete="off">
+            <input type="text" id="skillKw" name="kw" placeholder="搜索技能名称 / 标识..." aria-label="搜索技能名称 / 标识" value="{$kw}" autocomplete="off">
             <button type="submit" class="skillmarket-search-btn"><i class="ti ti-search"></i> 搜索</button>
         </form>
 

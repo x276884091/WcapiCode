@@ -16,10 +16,10 @@ namespace addons\wcjuiheapi\library;
  * 构造参数 $pid 保留（防历史调用传参报错），但不再参与任何请求；插件配置项 pid 已移除。
  *
  * 【已废弃】X-AppKey 头（2026-11-15 载体收敛），改发 Authorization: Bearer。
- * 【已修正】业务参数由 http_build_query 的 form 改为 JSON。PythonCode 全部业务路由的
+ * 【已修正】业务参数由 http_build_query 的 form 改为 JSON。上游全部业务路由的
  *   入参是 Pydantic body 模型（req: ApiRequest），只解析 JSON；发 form 会在业务层得到
  *   40002「参数 body: Input should be a valid dictionary」——鉴权通过也照样调不通。
- *   生产实测取证见 PythonCode/_linshi/out_form_body_probe.txt。空参数须发 {} 而非 []。
+ *   生产实测取证见对接验证记录。空参数须发 {} 而非 []。
  */
 class BaseClient
 {

@@ -1,0 +1,243 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<div class="layui-card">
+    <div class="layui-card-header">客户服务 - 参数设置</div>
+    <div class="layui-card-body">
+        <form class="layui-form" method="post">
+            <div class="layui-tab layui-tab-brief" lay-filter="clientserveSettingTab">
+                <ul class="layui-tab-title">
+                    <li class="layui-this">表单开关</li>
+                    <li>防刷与验证码</li>
+                    <li>邮件通知</li>
+                    <li>开票主体</li>
+                    <li>发票须知与订单范围</li>
+                    <li>自动开票（预留）</li>
+                </ul>
+                <div class="layui-tab-content">
+                    <!-- 选项卡1：表单开关 -->
+                    <div class="layui-tab-item layui-show">
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>前台表单开关</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">接口定制申请</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[form_custom_enable]" value="1" title="开启" {if 1 == $setting['form_custom_enable']}checked{/if}>
+                                <input type="radio" name="setting[form_custom_enable]" value="0" title="关闭" {if 0 == $setting['form_custom_enable']}checked{/if}>
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">关闭后前台提交页提示「暂未开放」并阻止提交</div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">问题反馈</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[form_feedback_enable]" value="1" title="开启" {if 1 == $setting['form_feedback_enable']}checked{/if}>
+                                <input type="radio" name="setting[form_feedback_enable]" value="0" title="关闭" {if 0 == $setting['form_feedback_enable']}checked{/if}>
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">关闭后前台提交页提示「暂未开放」并阻止提交</div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">发票申请</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[form_invoice_enable]" value="1" title="开启" {if 1 == $setting['form_invoice_enable']}checked{/if}>
+                                <input type="radio" name="setting[form_invoice_enable]" value="0" title="关闭" {if 0 == $setting['form_invoice_enable']}checked{/if}>
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">关闭后前台提交页提示「暂未开放」并阻止提交</div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">商务合作</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[form_cooperation_enable]" value="1" title="开启" {if 1 == $setting['form_cooperation_enable']}checked{/if}>
+                                <input type="radio" name="setting[form_cooperation_enable]" value="0" title="关闭" {if 0 == $setting['form_cooperation_enable']}checked{/if}>
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">关闭后前台提交页提示「暂未开放」并阻止提交；已提交工单不受影响</div>
+                        </div>
+                    </div>
+
+                    <!-- 选项卡2：防刷与验证码 -->
+                    <div class="layui-tab-item">
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>防刷控制</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">商务合作验证码</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[cooperation_captcha_enable]" value="1" title="开启" {if 1 == $setting['cooperation_captcha_enable']}checked{/if}>
+                                <input type="radio" name="setting[cooperation_captcha_enable]" value="0" title="关闭" {if 0 == $setting['cooperation_captcha_enable']}checked{/if}>
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">商务合作表单免登录，建议保持开启图形验证码</div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">提交频控</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[rate_limit_enable]" value="1" title="开启" {if 1 == $setting['rate_limit_enable']}checked{/if}>
+                                <input type="radio" name="setting[rate_limit_enable]" value="0" title="关闭" {if 0 == $setting['rate_limit_enable']}checked{/if}>
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">关闭后下方间隔与每日上限均不生效</div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">最小提交间隔</label>
+                            <div class="layui-input-inline">
+                                <input type="number" name="setting[rate_limit_interval]" min="0" placeholder="秒" autocomplete="off" class="layui-input" value="{$setting.rate_limit_interval}">
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">秒，同一账号（未登录按 IP）同一类表单两次提交的最短间隔，0 表示不限制</div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">每日提交上限</label>
+                            <div class="layui-input-inline">
+                                <input type="number" name="setting[rate_limit_daily]" min="0" placeholder="次/天" autocomplete="off" class="layui-input" value="{$setting.rate_limit_daily}">
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">次/天，同一账号（未登录按 IP）同一类表单每日最多提交次数，0 表示不限制</div>
+                        </div>
+                    </div>
+
+                    <!-- 选项卡3：邮件通知 -->
+                    <div class="layui-tab-item">
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>邮件通知</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">提交回执邮件</label>
+                            <div class="layui-input-block">
+                                <input type="radio" name="setting[receipt_mail_enable]" value="1" title="开启" {if 1 == $setting['receipt_mail_enable']}checked{/if}>
+                                <input type="radio" name="setting[receipt_mail_enable]" value="0" title="关闭" {if 0 == $setting['receipt_mail_enable']}checked{/if}>
+                            </div>
+                            <div class="layui-form-mid layui-word-aux">开启后用户提交成功即向所填联系邮箱发送回执（含申请编号）</div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">管理员提醒邮箱</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[admin_notify_email]" placeholder="留空则不发送管理员提醒" autocomplete="off" class="layui-input" value="{$setting.admin_notify_email}">
+                                <div class="layui-form-mid layui-word-aux">有新工单提交时向该邮箱发送提醒；受理结果通知由受理页「邮件通知」勾选项控制</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 选项卡4：开票主体 -->
+                    <div class="layui-tab-item">
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>开票主体信息</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">销售方名称</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[seller_name]" placeholder="开票主体名称" autocomplete="off" class="layui-input" value="{$setting.seller_name}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">纳税人识别号</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[seller_tax_no]" placeholder="纳税人识别号" autocomplete="off" class="layui-input" value="{$setting.seller_tax_no}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">注册地址</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[seller_addr]" placeholder="注册地址" autocomplete="off" class="layui-input" value="{$setting.seller_addr}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">注册电话</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[seller_tel]" placeholder="注册电话" autocomplete="off" class="layui-input" value="{$setting.seller_tel}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">开户银行</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[seller_bank]" placeholder="开户银行" autocomplete="off" class="layui-input" value="{$setting.seller_bank}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">银行账号</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[seller_account]" placeholder="银行账号" autocomplete="off" class="layui-input" value="{$setting.seller_account}">
+                                <div class="layui-form-mid layui-word-aux">以上信息用于前台发票申请页「开票须知」展示与邮件通知</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 选项卡5：发票须知与订单范围 -->
+                    <div class="layui-tab-item">
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>可开票订单范围与须知</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">订单事件范围</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[invoice_order_events]" placeholder="addmoney_pay,smrz_base" autocomplete="off" class="layui-input" value="{$setting.invoice_order_events}">
+                                <div class="layui-form-mid layui-word-aux">可开票的订单事件类型，英文逗号分隔；默认 addmoney_pay,smrz_base（点数充值、实名认证）；留空保存时自动回退默认值</div>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">发票须知</label>
+                            <div class="layui-input-block">
+                                <textarea name="setting[invoice_notice]" rows="4" maxlength="500" placeholder="显示在前台发票申请页顶部的须知文案" class="layui-textarea">{$setting.invoice_notice}</textarea>
+                                <div class="layui-form-mid layui-word-aux">最长 500 字</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 选项卡6：自动开票（预留） -->
+                    <div class="layui-tab-item">
+                        <fieldset class="layui-elem-field layui-field-title">
+                            <legend>自动开票（v2 预留）</legend>
+                        </fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">当前模式</label>
+                            <div class="layui-input-block">
+                                <div class="layui-form-mid layui-word-aux">v1 固定为人工登记开票（管理员在受理页录入发票号码、开票日期并上传发票文件后通知申请人）。以下配置为 v2 对接第三方开票 API 预留，v1 仅保存不生效。</div>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">接口地址</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[invoice_api_url]" placeholder="https://" autocomplete="off" class="layui-input" value="{$setting.invoice_api_url}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">接口 Key</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[invoice_api_key]" autocomplete="off" class="layui-input" value="{$setting.invoice_api_key}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">接口 Secret</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[invoice_api_secret]" autocomplete="off" class="layui-input" value="{$setting.invoice_api_secret}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">接口税号</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[invoice_api_tax_no]" autocomplete="off" class="layui-input" value="{$setting.invoice_api_tax_no}">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">回调地址</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="setting[invoice_api_callback]" placeholder="https://" autocomplete="off" class="layui-input" value="{$setting.invoice_api_callback}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-form-item layer-footer">
+                <div class="layui-input-block">
+                    <button class="layui-btn" lay-submit data-refresh="false">立即保存</button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{/block}
+{block name="script"}
+<script type="text/javascript">
+layui.use(['yznForm', 'element'], function() {
+    layui.element.render('tab', 'clientserveSettingTab');
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

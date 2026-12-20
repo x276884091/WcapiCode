@@ -18,9 +18,9 @@
 	{if count($fieldList)}
 	{if $modelInfo.setting.isverify}
 	<div class="theme-form-row verify-box">
-		<label class="form-label">验证码 <span class="req-mark">*</span></label>
+		<label class="form-label" for="fg-captcha">验证码 <span class="req-mark">*</span></label>
 		<div class="field-control">
-			<input type="text" name="captcha" placeholder="请输入验证码" value="" class="form-control">
+			<input type="text" id="fg-captcha" name="captcha" placeholder="请输入验证码" value="" class="form-control">
 			<img id="verify" src="{:captcha_src()}" title="点击刷新" alt="验证码" class="captcha">
 		</div>
 	</div>

@@ -7,19 +7,19 @@
                 <div class="card-body">
                     <form class="theme-form" method="post" data-theme-form>
                         <div class="theme-form-row">
-                            <label class="form-label">剩余余额</label>
+                            <label class="form-label" for="credit-amount">剩余余额</label>
                             <div class="field-control">
-                                <input type="text" autocomplete="off" class="form-control" value="{$userinfo.amount}" disabled>
+                                <input id="credit-amount" type="text" autocomplete="off" class="form-control" value="{$userinfo.amount}" disabled>
                             </div>
                         </div>
                         <div class="theme-form-row">
-                            <label class="form-label">剩余点数</label>
+                            <label class="form-label" for="credit-point">剩余点数</label>
                             <div class="field-control">
-                                <input type="text" autocomplete="off" class="form-control" value="{$userinfo.point}" disabled>
+                                <input id="credit-point" type="text" autocomplete="off" class="form-control" value="{$userinfo.point}" disabled>
                             </div>
                         </div>
                         <div class="theme-form-row">
-                            <label class="form-label">转换金额</label>
+                            <label class="form-label" for="money">转换金额</label>
                             <div class="field-control">
                                 <input type="text" name="money" id="money" required placeholder="请输入转换金额" autocomplete="off" class="form-control">
                             </div>

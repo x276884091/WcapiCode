@@ -42,8 +42,7 @@ return array(
     ],
     // 数据表，不要加表前缀[有数据库表时必填]
     'tables'      => [
-        'pay_account',
+        'pay_fund_log',
         'pay_payment',
-        'pay_spend',
     ],
 );

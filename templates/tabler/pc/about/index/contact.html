@@ -27,26 +27,26 @@ if (isMobile_overall()) {
         {if config('web_site_lxr')}
         <div class="contact-item">
             <i class="ic ti ti-user"></i>
-            <div class="info"><label>联系人</label><div class="val">{:config('web_site_lxr')}</div></div>
+            <div class="info"><span class="contact-label">联系人</span><div class="val">{:config('web_site_lxr')}</div></div>
         </div>
         {/if}
         {if config('web_site_lxdh')}
         <div class="contact-item">
             <i class="ic ti ti-phone"></i>
-            <div class="info"><label>联系电话</label><div class="val"><a href="tel:{:config('web_site_lxdh')}">{:config('web_site_lxdh')}</a></div></div>
+            <div class="info"><span class="contact-label">联系电话</span><div class="val"><a href="tel:{:config('web_site_lxdh')}">{:config('web_site_lxdh')}</a></div></div>
         </div>
         {/if}
         {if config('web_site_mail')}
         <div class="contact-item">
             <i class="ic ti ti-mail"></i>
-            <div class="info"><label>联系邮箱</label><div class="val"><a href="mailto:{:config('web_site_mail')}">{:config('web_site_mail')}</a></div></div>
+            <div class="info"><span class="contact-label">联系邮箱</span><div class="val"><a href="mailto:{:config('web_site_mail')}">{:config('web_site_mail')}</a></div></div>
         </div>
         {/if}
         {if config('web_site_wx') || config('web_site_qrcode')}
         <div class="contact-item">
             <i class="ic ti ti-brand-wechat"></i>
             <div class="info">
-                <label>联系微信</label>
+                <span class="contact-label">联系微信</span>
                 {if config('web_site_wx')}<div class="val">{:config('web_site_wx')}</div>{/if}
                 {if config('web_site_qrcode')}
                 <img class="qr-img" src="{:config('web_site_qrcode')}" alt="微信二维码" width="140" height="140" loading="lazy" onclick="viewQr(this.src, '微信二维码')">
@@ -57,20 +57,20 @@ if (isMobile_overall()) {
         {if config('web_site_qq')}
         <div class="contact-item">
             <i class="ic ti ti-brand-qq"></i>
-            <div class="info"><label>联系QQ</label><div class="val">{:config('web_site_qq')}</div></div>
+            <div class="info"><span class="contact-label">联系QQ</span><div class="val">{:config('web_site_qq')}</div></div>
         </div>
         {/if}
         {if config('web_site_qqqun')}
         <div class="contact-item">
             <i class="ic ti ti-users"></i>
-            <div class="info"><label>QQ群</label><div class="val">{:config('web_site_qqqun')}{if config('web_site_qunurl')}<a class="qun-btn" href="{:config('web_site_qunurl')}" target="_blank" rel="noopener">一键加群</a>{/if}</div></div>
+            <div class="info"><span class="contact-label">QQ群</span><div class="val">{:config('web_site_qqqun')}{if config('web_site_qunurl')}<a class="qun-btn" href="{:config('web_site_qunurl')}" target="_blank" rel="noopener">一键加群</a>{/if}</div></div>
         </div>
         {/if}
         {if config('web_site_kfgzh') || config('web_site_gzhqrcode')}
         <div class="contact-item">
             <i class="ic ti ti-book"></i>
             <div class="info">
-                <label>微信公众号</label>
+                <span class="contact-label">微信公众号</span>
                 {if config('web_site_kfgzh')}<div class="val">{:config('web_site_kfgzh')}</div>{/if}
                 {if config('web_site_gzhqrcode')}
                 <img class="qr-img" src="{:config('web_site_gzhqrcode')}" alt="公众号二维码" width="140" height="140" loading="lazy" onclick="viewQr(this.src, '公众号二维码')">
@@ -81,7 +81,7 @@ if (isMobile_overall()) {
         {if config('web_site_dz')}
         <div class="contact-item">
             <i class="ic ti ti-map-pin"></i>
-            <div class="info"><label>联系地址</label><div class="val">{:config('web_site_dz')}</div></div>
+            <div class="info"><span class="contact-label">联系地址</span><div class="val">{:config('web_site_dz')}</div></div>
         </div>
         {/if}
     </div>

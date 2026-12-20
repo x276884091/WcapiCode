@@ -8,20 +8,20 @@
                 <input type="hidden" name="url" value="{$forward}">
                 <input type="text" name="_fake_user" hidden autocomplete="username"><input type="password" name="_fake_pwd" hidden autocomplete="current-password">
                 {:token()}{:hook('register_input')}
-                <div class="form-row" hidden><label class="form-label" for="reg-username">登录账号</label><input id="reg-username" class="form-control" type="text" name="username" readonly></div>
+                <div class="form-row" hidden><label class="form-label" for="reg-username">登录账号</label><input id="reg-username" class="form-control" type="text" name="username" autocomplete="username" readonly></div>
                 <div class="form-row"><label class="form-label" for="reg-email">电子邮箱</label><input id="reg-email" class="form-control" type="email" name="email" required autocomplete="email" placeholder="如：phpwc@qq.com"></div>
                 {eq name="Member_config.register_email_verify" value="1"}
                 <div class="form-row"><label class="form-label" for="reg-email-code">邮箱验证码</label><div class="input-action"><input id="reg-email-code" class="form-control" type="text" name="captcha_email" required inputmode="numeric" maxlength="4" placeholder="请输入 4 位数字验证码"><button class="btn btn-outline-primary" type="button" data-email-captcha data-event="register" data-url="{:url('api/ems/send')}">获取验证码</button></div></div>
                 {/eq}
                 {eq name="Member_config.remove_nickname" value="0"}
-                <div class="form-row"><label class="form-label" for="reg-nickname">昵称</label><input id="reg-nickname" class="form-control" type="text" name="nickname" required placeholder="支持中文、字母组合"></div>
+                <div class="form-row"><label class="form-label" for="reg-nickname">昵称</label><input id="reg-nickname" class="form-control" type="text" name="nickname" autocomplete="nickname" required placeholder="支持中文、字母组合"></div>
                 {/eq}
                 <div class="form-row"><label class="form-label" for="reg-password">密码</label><div class="password-field"><input id="reg-password" class="form-control" type="password" name="password" required minlength="3" maxlength="20" autocomplete="new-password" placeholder="设置登录密码（3~20 位）"><button type="button" class="password-toggle toggle-pwd" data-target="#reg-password" aria-label="显示或隐藏密码"><i class="ti ti-eye"></i></button></div></div>
                 {eq name="Member_config.password_confirm" value="1"}
                 <div class="form-row"><label class="form-label" for="reg-password-confirm">确认密码</label><div class="password-field"><input id="reg-password-confirm" class="form-control" type="password" name="password_confirm" required minlength="3" maxlength="20" data-password-confirm="#reg-password" autocomplete="new-password" placeholder="请再次输入登录密码（3~20 位）"><button type="button" class="password-toggle toggle-pwd" data-target="#reg-password-confirm" aria-label="显示或隐藏密码"><i class="ti ti-eye"></i></button></div></div>
                 {/eq}
                 {eq name="Member_config.zcyzm" value="1"}
-                <div class="form-row"><label class="form-label">人机验证</label><input type="hidden" name="verify" value=""><div id="ajcaptcha-container-reg"></div></div>
+                <div class="form-row"><div class="form-label">人机验证</div><input type="hidden" name="verify" value=""><div id="ajcaptcha-container-reg"></div></div>
                 {/eq}
                 <button class="btn btn-primary w-100" type="submit">立即注册</button>
                 {php}ob_start(); hook('sync_login'); $__syncLogin = trim(ob_get_clean()); $__syncLogin = str_replace('<label>社交账号登入</label>', '', $__syncLogin); $__syncLogin = preg_replace('#<a\s+href="([^"]+)"([^>]*)>\s*<i class="[^"]*login-qq[^"]*"[^>]*>\s*</i>\s*</a>#i', '<a href="$1"$2 class="sync-btn sync-btn-qq"><i class="ti ti-brand-qq"></i>QQ登录</a>', $__syncLogin); $__syncLogin = preg_replace('#<a\s+href="([^"]+)"([^>]*)>\s*<i class="[^"]*login-wechat[^"]*"[^>]*>\s*</i>\s*</a>#i', '<a href="$1"$2 class="sync-btn sync-btn-wx"><i class="ti ti-brand-wechat"></i>微信登录</a>', $__syncLogin); $__hasSyncLogin = strpos($__syncLogin, 'sync-btn') !== false;{/php}

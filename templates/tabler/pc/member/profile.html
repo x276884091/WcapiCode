@@ -12,7 +12,7 @@
             <div class="form-row"><label for="profile-uid">UID</label><div class="form-control-wrap"><input id="profile-uid" class="form-control field-control" value="{$userinfo.id}" disabled></div></div>
             <div class="form-row"><label for="profile-username">用户名</label><div class="form-control-wrap"><input id="profile-username" class="form-control field-control" value="{$userinfo.username}" disabled><div class="form-help">用户名注册后不可修改。</div></div></div>
             <div class="form-row"><label for="profile-nickname">昵称</label><div class="form-control-wrap"><input id="profile-nickname" class="form-control field-control" type="text" name="nickname" value="{$userinfo.nickname}" required minlength="3" maxlength="20" autocomplete="off"></div></div>
-            <div class="form-row"><label>头像</label><div class="form-control-wrap">
+            <div class="form-row"><label for="avatar-upload-input">头像</label><div class="form-control-wrap">
                 <div class="d-flex align-items-center gap-3 mb-3">
                     <img id="avatar-preview" class="avatar avatar-lg" src="{$userinfo.avatar}" alt="当前头像">
                     <button id="avatar-upload" class="theme-upload-picker" type="button"><i class="ti ti-upload me-2"></i><span class="theme-upload-label">更换头像</span></button>
@@ -27,19 +27,19 @@
 <div class="card mt-4">
     <div class="card-header"><h5 class="mb-0"><i class="ti ti-shield-lock me-1"></i> 账号与安全</h5></div>
     <div class="card-body">
-        <div class="form-row"><label>安全邮箱</label><div class="form-control-wrap">
-            <div class="input-with-action"><input class="form-control" type="email" value="{$userinfo.email}" disabled>{if $userinfo.ischeck_email == 1}<button class="btn btn-outline-primary" type="button" data-change-email>修改</button>{else}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/actemail')}" data-title="绑定邮箱" data-width="560px">绑定</button>{/if}</div>
+        <div class="form-row"><label for="profile-email">安全邮箱</label><div class="form-control-wrap">
+            <div class="input-with-action"><input id="profile-email" class="form-control" type="email" value="{$userinfo.email}" disabled>{if $userinfo.ischeck_email == 1}<button class="btn btn-outline-primary" type="button" data-change-email>修改</button>{else}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/actemail')}" data-title="绑定邮箱" data-width="560px">绑定</button>{/if}</div>
             <div class="form-help">{if $userinfo.ischeck_email == 1}邮箱已验证，修改时需验证操作密码。{else}绑定并验证邮箱后可用于找回密码和接收通知。{/if}</div>
         </div></div>
-        <div class="form-row"><label>操作密码</label><div class="form-control-wrap">
-            <div class="input-with-action"><input class="form-control" value="{if $userinfo.op_password && $userinfo.op_encrypt}已设置{else/}未设置{/if}" disabled>{if $userinfo.op_password && $userinfo.op_encrypt}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/resetoppwd')}" data-title="重置操作密码" data-width="560px">重置</button>{else}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/setoppwd')}" data-title="设置操作密码" data-width="560px">设置</button>{/if}</div>
+        <div class="form-row"><label for="profile-op-password">操作密码</label><div class="form-control-wrap">
+            <div class="input-with-action"><input id="profile-op-password" class="form-control" value="{if $userinfo.op_password && $userinfo.op_encrypt}已设置{else/}未设置{/if}" disabled>{if $userinfo.op_password && $userinfo.op_encrypt}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/resetoppwd')}" data-title="重置操作密码" data-width="560px">重置</button>{else}<button class="btn btn-outline-primary" type="button" data-open="{:url('member/index/setoppwd')}" data-title="设置操作密码" data-width="560px">设置</button>{/if}</div>
             <div class="form-help">6 位纯数字，用于退款、重置 AppKey 等危险操作的二次校验。</div>
         </div></div>
-        <div class="form-row"><label>微信绑定</label><div class="form-control-wrap"><div class="input-with-action"><input class="form-control" value="{if $weixin_login.openid}{$weixin_login.openname}{else/}未绑定{/if}" disabled>{if $weixin_login.openid}<button class="btn btn-outline-danger" type="button" data-theme-confirm="确认解绑当前微信账号？" data-title="解绑微信" data-url="/addons/synclogin/unBind/type/weixin.html">解绑</button>{else}<a class="btn btn-outline-primary" href="/addons/synclogin/login/type/weixin.html">绑定</a>{/if}</div></div></div>
+        <div class="form-row"><label for="profile-wechat">微信绑定</label><div class="form-control-wrap"><div class="input-with-action"><input id="profile-wechat" class="form-control" value="{if $weixin_login.openid}{$weixin_login.openname}{else/}未绑定{/if}" disabled>{if $weixin_login.openid}<button class="btn btn-outline-danger" type="button" data-theme-confirm="确认解绑当前微信账号？" data-title="解绑微信" data-url="/addons/synclogin/unBind/type/weixin.html">解绑</button>{else}<a class="btn btn-outline-primary" href="/addons/synclogin/login/type/weixin.html">绑定</a>{/if}</div></div></div>
         {if $weixin_login.openid && $gzh_ready}
-        <div class="form-row"><label>公众号关注</label><div class="form-control-wrap"><div class="input-with-action"><input class="form-control" value="{if $gzh_subscribed}已关注{if $gzh_fans.nickname}（{$gzh_fans.nickname}）{/if}{else/}未关注{/if}" disabled>{if !$gzh_subscribed}<button class="btn btn-outline-primary" type="button" id="btn_wxgzh_qr">扫码关注</button>{/if}</div></div></div>
+        <div class="form-row"><label for="profile-gzh">公众号关注</label><div class="form-control-wrap"><div class="input-with-action"><input id="profile-gzh" class="form-control" value="{if $gzh_subscribed}已关注{if $gzh_fans.nickname}（{$gzh_fans.nickname}）{/if}{else/}未关注{/if}" disabled>{if !$gzh_subscribed}<button class="btn btn-outline-primary" type="button" id="btn_wxgzh_qr">扫码关注</button>{/if}</div></div></div>
         {/if}
-        <div class="form-row"><label>QQ 绑定</label><div class="form-control-wrap"><div class="input-with-action"><input class="form-control" value="{if $qq_login.openid}{$qq_login.openname}{else/}未绑定{/if}" disabled>{if $qq_login.openid}<button class="btn btn-outline-danger" type="button" data-theme-confirm="确认解绑当前 QQ 账号？" data-title="解绑 QQ" data-url="/addons/synclogin/unBind/type/qq.html">解绑</button>{else}<a class="btn btn-outline-primary" href="/addons/synclogin/login/type/qq.html">绑定</a>{/if}</div></div></div>
+        <div class="form-row"><label for="profile-qq">QQ 绑定</label><div class="form-control-wrap"><div class="input-with-action"><input id="profile-qq" class="form-control" value="{if $qq_login.openid}{$qq_login.openname}{else/}未绑定{/if}" disabled>{if $qq_login.openid}<button class="btn btn-outline-danger" type="button" data-theme-confirm="确认解绑当前 QQ 账号？" data-title="解绑 QQ" data-url="/addons/synclogin/unBind/type/qq.html">解绑</button>{else}<a class="btn btn-outline-primary" href="/addons/synclogin/login/type/qq.html">绑定</a>{/if}</div></div></div>
     </div>
 </div>
 <script>
@@ -51,6 +51,7 @@ Theme.ready(function () {
     });
     Theme.upload.render({
         elem: '#avatar-upload',
+        inputId: 'avatar-upload-input',
         url: GV.image_upload_url,
         done: function (response) {
             $('#c-avatar').val(response.url).trigger('change');

@@ -7,25 +7,25 @@
 {/case}
 {case value="text"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <label class="form-label" for="fg-{$vo.fieldArr}-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
     <div class="field-control">
-        <input type="text" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" autocomplete="off" class="form-control" value="{$vo.value}">
+        <input type="text" id="fg-{$vo.fieldArr}-{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" autocomplete="off" class="form-control" value="{$vo.value}">
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
 </div>
 {/case}
 {case value="number"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <label class="form-label" for="fg-{$vo.fieldArr}-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
     <div class="field-control">
-        <input type="number" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" autocomplete="off" class="form-control" value="{$vo.value}">
+        <input type="number" id="fg-{$vo.fieldArr}-{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" autocomplete="off" class="form-control" value="{$vo.value}">
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
 </div>
 {/case}
 {case value="switch"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</div>
     <div class="form-check-list">
         <label class="form-check"><input class="form-check-input" type="checkbox" name="{$vo.fieldArr}[{$vo.name}]" value="{$vo['value']}" {if 1==$vo[ 'value' ]}checked{/if}><span class="form-check-label">开启</span></label>
     </div>
@@ -34,16 +34,16 @@
 {/case}
 {case value="array"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <label class="form-label" for="fg-{$vo.fieldArr}-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
     <div class="field-control">
-        <textarea name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" class="form-control">{$vo.value}</textarea>
+        <textarea id="fg-{$vo.fieldArr}-{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" class="form-control">{$vo.value}</textarea>
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
 </div>
 {/case}
 {case value="checkbox"}
 <div class="theme-form-row" pane="">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</div>
     <div class="form-check-list">
         {volist name="vo.options" id="v"}
         <label class="form-check"><input class="form-check-input" type="checkbox" name="{$vo.fieldArr}[{$vo.name}][]" value="{$key}" {if in_array($key,$vo[ 'value' ])}checked{/if}><span class="form-check-label">{$v}</span></label>
@@ -54,7 +54,7 @@
 {/case}
 {case value="radio"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</div>
     <div class="form-check-list">
         {volist name="vo.options" id="v"}
         <label class="form-check"><input class="form-check-input" type="radio" name="{$vo.fieldArr}[{$vo.name}]" value="{$key}" {if $key==$vo[ 'value' ]}checked{/if}><span class="form-check-label">{$v}</span></label>
@@ -65,9 +65,9 @@
 {/case}
 {case value="select"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <label class="form-label" for="fg-{$vo.fieldArr}-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
     <div class="field-control">
-        <select name="{$vo.fieldArr}[{$vo.name}]">
+        <select id="fg-{$vo.fieldArr}-{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]">
             <option value=""></option>
             {volist name="vo.options" id="v"}
             <option value="{$key}" {if $key==$vo[ 'value' ]}selected="" {/if}>{$v}</option>
@@ -79,7 +79,7 @@
 {/case}
 {case value="color"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <label class="form-label" for="c-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
     <div class="field-control">
         <div class="field-control field-narrow">
             <input type="text" name="{$vo.fieldArr}[{$vo.name}]" value="{$vo.value}" placeholder="请选择颜色" class="form-control test-form-input" id="c-{$vo.name}">
@@ -94,9 +94,9 @@
 {case value="datetime"}
 <div class="theme-form">
     <div class="theme-form-row">
-        <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+        <label class="form-label" for="fg-{$vo.fieldArr}-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
         <div class="field-control">
-            <input type="text" class="form-control datetime" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" value="{$vo.value}">
+            <input type="text" id="fg-{$vo.fieldArr}-{$vo.name}" class="form-control datetime" name="{$vo.fieldArr}[{$vo.name}]" placeholder="请输入{$vo.title}" value="{$vo.value}">
         </div>
         {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
     </div>
@@ -104,9 +104,9 @@
 {/case}
 {case value="textarea"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <label class="form-label" for="fg-{$vo.fieldArr}-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
     <div class="field-control">
-        <textarea placeholder="请输入{$vo.title}" class="form-control" name="{$vo.fieldArr}[{$vo.name}]">{$vo.value}</textarea>
+        <textarea id="fg-{$vo.fieldArr}-{$vo.name}" placeholder="请输入{$vo.title}" class="form-control" name="{$vo.fieldArr}[{$vo.name}]">{$vo.value}</textarea>
     </div>
     {if $vo.remark}<div class="form-text">{$vo.remark|raw}</div>{/if}
 </div>
@@ -114,7 +114,7 @@
 {case value="image" break="0"}{/case}
 {case value="images"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <label class="form-label" for="c-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
     <div class="field-control">
         <div class="col-4">
             <input type="text" name="{$vo.fieldArr}[{$vo.name}]"  id="c-{$vo.name}" value="{$vo.value|default=''}" class="form-control">
@@ -128,7 +128,7 @@
 {case value="file" break="0"}{/case}
 {case value="files"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <label class="form-label" for="c-{$vo.name}">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
     <div class="field-control">
         <div class="col-4">
             <input type="text" name="{$vo.fieldArr}[{$vo.name}]"  id="c-{$vo.name}" value="{$vo.value|default=''}" class="form-control">
@@ -140,7 +140,7 @@
 {/case}
 {case value="Ueditor"}
 <div class="theme-form-row">
-    <label class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</label>
+    <div class="form-label">{$vo.title}{if condition="isset($vo.ifrequire) AND $vo.ifrequire"} <span class="req-mark">*</span>{/if}</div>
     <div class="field-control">
         <script type="text/plain" class="js-ueditor" id="{$vo.name}" name="{$vo.fieldArr}[{$vo.name}]">{$vo.value|raw}</script>
     </div>

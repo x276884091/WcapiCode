@@ -25,7 +25,7 @@
 .fg-form .form-label{width:auto;}
 .fg-form .field-control{margin-left:0;max-width:640px;}
 .fg-form .form-text{padding-left:0 !important;padding-right:0 !important;}
-.fg-form .theme-form-row > label.form-label::after{content:"";}
+.fg-form .theme-form-row > .form-label::after{content:"";}
 
 /* 提交 */
 .fg-actions{padding-top:22px;}
@@ -37,5 +37,5 @@
 @media (max-width:768px){
     .fg-page{margin-block:18px 40px;}
     .fg-form .theme-form-row{display:block;}
-    .fg-form .theme-form-row > label.form-label{margin-bottom:8px;}
+    .fg-form .theme-form-row > .form-label{margin-bottom:8px;}
 }

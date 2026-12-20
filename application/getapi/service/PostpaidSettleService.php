@@ -9,23 +9,25 @@
 // +----------------------------------------------------------------------
 // | 按量后付费 v2 强事务结算服务（通知与主动查账的唯一扣费入口）。
 // |
-// | 本地扣费主体只来自调用前 intent；通知体 uid 是上游平台 UID，
+// | 本地扣费主体只来自调用前 intent；通知体 uid 是 上游 平台 UID，
 // | 仅用于留痕。getapi_log 只保存 call_log_id，可写入失败或按留存策略清理，
 // | 不能成为结算主体的真源。
 // |
 // | 冲正语义：转发前已按 intent.prepay_point 原子预扣，账单到达后按
-// | delta = 实扣(deduct_amount) − 预扣 多退少补：>0 补扣 pay_spend，
-// | <0 返还 pay_account（零成本天然全额退），=0 不动；补扣允许透支为负。
+// | delta = 实扣(deduct_amount) − 预扣 多退少补：>0 补扣资金日志(reduce)，
+// | <0 返还资金日志(add)（零成本天然全额退），=0 不动；补扣允许透支为负。
 // | 历史无预扣行 prepay_point=0 → delta=实扣全额扣，与旧行为一致。
 // |
-// | nonce、intent、账单、会员、pay_spend/pay_account、调用日志与 intent 终态同事务。
+// | nonce、intent、账单、会员、pay_fund_log、调用日志与 intent 终态同事务。
 // | 任一步失败整体回滚，绝不留下已扣点/已结算/已消耗 nonce 的假成功。
 // +----------------------------------------------------------------------
 namespace app\getapi\service;
 
 use app\getapi\library\PostpaidMoney;
+use app\pay\library\FundLog;
 use think\Db;
 use think\facade\Log;
+require_once __DIR__ . '/../../pay/library/FundLog.php';
 
 class PostpaidSettleService
 {
@@ -291,7 +293,7 @@ class PostpaidSettleService
                             . '，实际消费 ' . $deductAmount . ' 元，已预扣 ' . $prepayStr . ' 元，多退 ' . $refundAmount . ' 元'
                         : '返还：调用 ' . $productName . '，接口标识：' . $jkMark
                             . '，上游零成本，全额退还预扣 ' . $prepayStr . ' 元';
-                    BillingService::writeIncomeRecord($uid, $refundAmount, $orderNo, $reason);
+                    BillingService::writeIncomeRecord($uid, $refundAmount, $orderNo, $reason, '后付费返还');
                 }
             }
 
@@ -341,21 +343,11 @@ class PostpaidSettleService
     protected static function writeSpendLog($uid, $money, $productName, $jkMark, $orderNo, $settleWay, $remark = '', $msgOverride = null)
     {
         $wayText = $settleWay === 'pull' ? '主动查询补扣' : '异步回调';
-        $ip = '';
-        try {
-            $ip = request()->ip();
-        } catch (\Throwable $e) {
-            $ip = '';
-        }
         $msg = $msgOverride !== null
             ? $msgOverride . '（' . $wayText . '）' . $remark
             : '调用：' . $productName . '，接口标识：' . $jkMark
                 . ' 产生的扣费（' . $wayText . '）' . $remark;
-        Db::name('pay_spend')->strict(false)->insert([
-            'creat_at' => $orderNo, 'orderid_id' => $orderNo, 'uid' => $uid,
-            'money' => $money, 'type' => 2, 'msg' => mb_substr($msg, 0, 255),
-            'event' => 'getapi/PostpaidSettle/settle', 'addtime' => time(), 'ip' => $ip,
-        ]);
+        FundLog::write($uid, FundLog::TYPE_POINT, $money, FundLog::CATEGORY_REDUCE, '后付费补扣', '订单号：' . $orderNo . '，' . $msg);
     }
 
     private static function assertBillIdentity(array $bill, array $ctx)

@@ -33,6 +33,39 @@ class Index extends Cmsbase {
         $page = $this->request->param('page/d', 1);
         $seo  = seo();
 
+        // 首页动态 API 数据（启用接口总数 / 最新 API / 热门 API）整包缓存 5 分钟，
+        // 与其它前台缓存共用 Redis db2（front: 前缀），靠 TTL 自然过期
+        $apiData = cache('front:home:apis');
+        if (!is_array($apiData)) {
+            $apiData = $this->buildHomeApis();
+            cache('front:home:apis', $apiData, 300);
+        }
+
+        $this->assign([
+            'SEO'       => $seo,
+            'page'      => $page,
+            'id'        => 0,
+            'parentid'  => 0,
+            'child'     => 0,
+            'where'     => '1=1',
+            'modelid'   => 0,
+            'dhbjs'     => '',
+            'apiCount'   => $apiData['apiCount'],
+            'latestApis' => $apiData['latestApis'],
+            'hotApis'   => $apiData['hotApis'],
+        ]);
+        return $this->fetch('/index');
+    }
+
+    /**
+     * 首页动态 API 数据：启用接口总数 + 最新上架 6 个 + 近 180 天热门 6 个
+     * 由 index() 缓存 300s（front:home:apis），PC/手机端模板共用
+     */
+    private function buildHomeApis()
+    {
+        // 启用接口总数（首页 hero 展示，口径同 /docs 市场列表：status=1）
+        $apiCount = (int) GetapiProduct::where('status', 1)->count();
+
         // 动态获取最新 API（按 id 倒序，最近上架的 6 个）
         $latestApis = GetapiProduct::where('status', 1)
             ->order('id desc')
@@ -96,19 +129,11 @@ class Index extends Cmsbase {
         }
         unset($api);
 
-        $this->assign([
-            'SEO'       => $seo,
-            'page'      => $page,
-            'id'        => 0,
-            'parentid'  => 0,
-            'child'     => 0,
-            'where'     => '1=1',
-            'modelid'   => 0,
-            'dhbjs'     => '',
+        return [
+            'apiCount'   => $apiCount,
             'latestApis' => $latestApis,
-            'hotApis'   => $hotApis,
-        ]);
-        return $this->fetch('/index');
+            'hotApis'    => $hotApis,
+        ];
     }
 
     // 列表页
@@ -628,6 +653,21 @@ class Index extends Cmsbase {
         }
 
         $like = $this->likeParam($keyword);
+
+        // 结果缓存 60s：仅第一页到第 20 页（很深的翻页不缓存，避免缓存碎片）；空结果不缓存
+        $page      = max(1, (int) $this->request->param('page/d', 1));
+        $cacheable = $page <= 20;
+        $cacheKey  = 'front:search:' . $type . ':' . $page . ':' . md5($keyword);
+        $cached    = $cacheable ? cache($cacheKey) : false;
+        if (is_array($cached) && isset($cached['assign'], $cached['total'])) {
+            // 命中缓存时搜索统计仍照常记一次（只有「全部」首屏才计）
+            if ($type === 'whole' && $page <= 1) {
+                SearchStat::record($keyword, $cached['total']);
+            }
+            $this->assign($cached['assign']);
+            return $this->fetch('/search_result');
+        }
+
         //三类命中量：左栏类型导航与「全部」合计同口径（只算已发布/启用的内容）
         $counts = [
             'article' => Db::name('article')->where('status', 1)->where('title|tags', 'like', $like)->count(),
@@ -638,7 +678,7 @@ class Index extends Cmsbase {
 
         //热门搜索统计：只记「全部」分类首屏且确有命中的搜索——
         //切类型（type=api/skill/article）与翻页都不重复计数；零结果词由 record() 直接丢弃，不落表
-        if ($type === 'whole' && (int) $this->request->param('page/d', 1) <= 1) {
+        if ($type === 'whole' && $page <= 1) {
             SearchStat::record($keyword, $counts['whole']);
         }
 
@@ -662,13 +702,13 @@ class Index extends Cmsbase {
             $apiSet   = $this->searchSectionMore($keyword, 'api', $this->searchApis($like, 1, 6));
             $skillSet = $this->searchSectionMore($keyword, 'skill', $this->searchSkills($like, 1, 6));
         } elseif ($type === 'api') {
-            $apiSet         = $this->searchApis($like, $this->request->param('page/d', 1), 12);
+            $apiSet         = $this->searchApis($like, $page, 12);
             $apiSet['urls'] = $this->searchSectionUrls($keyword, 'api', 'page', $apiSet);
         } elseif ($type === 'skill') {
-            $skillSet         = $this->searchSkills($like, $this->request->param('page/d', 1), 12);
+            $skillSet         = $this->searchSkills($like, $page, 12);
             $skillSet['urls'] = $this->searchSectionUrls($keyword, 'skill', 'page', $skillSet);
         } else {
-            $artSet         = $this->searchArticles($like, $this->request->param('page/d', 1), 12);
+            $artSet         = $this->searchArticles($like, $page, 12);
             $artSet['urls'] = $this->searchSectionUrls($keyword, 'article', 'page', $artSet);
         }
 
@@ -680,7 +720,7 @@ class Index extends Cmsbase {
         $seo = seo('', '搜索：' . $keyword, sprintf('与「%s」相关的 API 接口（%d 个）、Skill 技能（%d 个）与文章教程（%d 篇）。', $keyword, $counts['api'], $counts['skill'], $counts['article']), $keyword);
         // 搜索结果页属参数页：内容随关键词变化、无独立收录价值，一律 noindex（保留链接权重传递）
         $seo['noindex'] = true;
-        $this->assign([
+        $assign = [
             'SEO'      => $seo,
             'keyword'  => $keyword,
             'type'     => $type,
@@ -699,7 +739,11 @@ class Index extends Cmsbase {
             'hotWindowDays' => SearchStat::WINDOW_DAYS,
             //结果页没有栏目上下文，公共头部模板会引用 $catid，统一给空值
             'catid'    => 0,
-        ]);
+        ];
+        if ($cacheable && $counts['whole'] > 0) {
+            cache($cacheKey, ['total' => $counts['whole'], 'assign' => $assign], 60);
+        }
+        $this->assign($assign);
         return $this->fetch('/search_result');
     }
 
@@ -936,7 +980,7 @@ class Index extends Cmsbase {
             try {
                 $Spend_Model->_spend($paytype, floatval($readpoint), $this->auth->id, $this->auth->username, '阅读付费', $flag);
             } catch (\Exception $ex) {
-                $this->error($ex->getMessage(), url('pay/index/pay'));
+                $this->error($ex->getMessage(), url('/paypoint'));
             }
             $this->success("恭喜你！支付成功!");
         } else {

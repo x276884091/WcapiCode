@@ -597,7 +597,7 @@ class CountReportService
      */
     private static function clearHotCache()
     {
-        foreach ([60, 365] as $days) {
+        foreach ([60, 180, 365] as $days) {
             cache('getapi:hot_counts:' . $days, null);
         }
     }

@@ -1,0 +1,157 @@
+{include file="../../overall/header_menu" /}
+<div class="main page-shell">
+{if $done}
+	<div class="card">
+		<div class="card-header"><h5 class="mb-0"><i class="ti ti-circle-check me-1"></i> 提交成功</h5></div>
+		<div class="card-body">
+			<p class="mb-3">感谢提交商务合作申请，我们的商务人员将在 1~3 个工作日内与您联系。</p>
+			<div class="form-actions">
+				<a href="/" class="btn btn-primary">返回首页</a>
+			</div>
+		</div>
+	</div>
+{else}
+	<div class="card">
+		<div class="card-header"><h5 class="mb-0"><i class="ti ti-briefcase me-1"></i> 合作申请</h5></div>
+		<div class="card-body">
+			<form class="theme-form" method="post" data-theme-form>
+				<div class="theme-form-row">
+					<div class="form-label"><span class="req-mark">*</span>合作类别</div>
+					<div class="field-control">
+						<div class="form-check-list">
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="category" value="agent" checked>
+								<span class="form-check-label">代理业务合作</span>
+							</label>
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="category" value="upstream">
+								<span class="form-check-label">上游业务合作</span>
+							</label>
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="category" value="other">
+								<span class="form-check-label">其他业务合作</span>
+							</label>
+						</div>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="coop-email"><span class="req-mark">*</span>联系邮箱</label>
+					<div class="field-control">
+						<input id="coop-email" type="email" name="email" required maxlength="100" placeholder="用于接收受理结果通知" autocomplete="off" class="form-control">
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="coop-phone">手机号（选填）</label>
+					<div class="field-control">
+						<input id="coop-phone" type="tel" name="phone" pattern="^1[3-9]\d{9}$" maxlength="11" placeholder="请输入 11 位手机号，可不填" autocomplete="off" class="form-control">
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="coop-wechat">微信号（选填）</label>
+					<div class="field-control">
+						<input id="coop-wechat" type="text" name="wechat" minlength="2" maxlength="50" placeholder="请输入微信号（2~50 字），可不填" autocomplete="off" class="form-control">
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="coop-content"><span class="req-mark">*</span>合作留言</label>
+					<div class="field-control">
+						<textarea id="coop-content" name="content" required minlength="10" maxlength="2000" rows="6" placeholder="请简述合作意向、业务场景与联系方式（10~2000 字）" class="form-control"></textarea>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="coopDocInput">上传文档</label>
+					<div class="field-control">
+						<div class="ticket-upload">
+							<div class="ticket-upload-actions">
+								<button type="button" class="btn btn-outline-primary btn-sm" id="coopDocPick"><i class="ti ti-file-upload me-1"></i>选择 PDF 文档</button>
+								<input type="file" class="ticket-upload-input" id="coopDocInput" accept="application/pdf,.pdf">
+								<span class="form-text">支持 PDF 格式，不超过 10MB，可不传</span>
+							</div>
+							<ul class="ticket-upload-list" id="coopDocList"></ul>
+						</div>
+					</div>
+				</div>
+				{if !empty($settings['cooperation_captcha_enable'])}
+				<div class="theme-form-row">
+					<label class="form-label" for="coop-verify"><span class="req-mark">*</span>验证码</label>
+					<div class="field-control">
+						<input id="coop-verify" type="text" name="verify" required maxlength="10" placeholder="请输入验证码" autocomplete="off" class="form-control">
+					</div>
+					<div class="field-control">
+						<img id="verify" src="{:captcha_src()}" alt="验证码" title="点击刷新" class="captcha">
+					</div>
+				</div>
+				{/if}
+				<div class="form-actions">
+					<button class="btn btn-primary" type="submit">提交申请</button>
+				</div>
+			</form>
+		</div>
+	</div>
+	<script>
+	$('#verify').on('click', function () {
+		var src = $(this).attr('src');
+		$(this).attr('src', src.replace(/\?.*$/, '') + '?' + Math.random());
+	});
+
+	// 合作文档：单份 PDF，上传成功后把相对 public 的路径写进隐藏域随表单提交
+	(function () {
+		var $list = $('#coopDocList');
+		$('#coopDocPick').on('click', function () {
+			$('#coopDocInput').trigger('click');
+		});
+		$('#coopDocInput').on('change', function () {
+			var file = (this.files || [])[0];
+			this.value = '';
+			if (!file) return;
+			if (!/\.pdf$/i.test(file.name)) {
+				Theme.dialog.msg('合作文档仅支持 PDF 格式', 'error');
+				return;
+			}
+			if (file.size > 10 * 1024 * 1024) {
+				Theme.dialog.msg('合作文档不能超过 10MB', 'error');
+				return;
+			}
+			var form = new FormData();
+			form.append('file', file);
+			$('#coopDocPick').prop('disabled', true);
+			$.ajax({
+				url: '/clientserve/upload?kind=cooperation',
+				type: 'POST',
+				data: form,
+				processData: false,
+				contentType: false,
+				dataType: 'json'
+			}).done(function (res) {
+				if (!res || (res.code !== 1 && res.code !== '1') || !res.data || !res.data.path) {
+					Theme.dialog.msg((res && res.msg) ? res.msg : '上传失败，请稍后重试', 'error');
+					return;
+				}
+				$list.empty().append(
+					$('<li class="ticket-upload-item"></li>')
+						.append($('<span class="ticket-upload-name"></span>').text(file.name))
+						.append($('<input type="hidden" name="document">').val(res.data.path))
+						.append($('<button type="button" class="ticket-upload-remove" title="移除">&times;</button>').on('click', function () {
+							$list.empty();
+						}))
+				);
+			}).fail(function () {
+				Theme.dialog.msg('上传失败，请稍后重试', 'error');
+			}).always(function () {
+				$('#coopDocPick').prop('disabled', false);
+			});
+		});
+	})();
+
+	Theme.form.listen('', function (res) {
+		Theme.dialog.msg(res.msg, {
+			icon: 1
+		}, function () {
+			window.location.href = res.url || '/clientserve/submit/cooperation?done=1';
+		});
+		return false;
+	});
+	</script>
+{/if}
+</div>
+{include file="../../overall/footer" /}

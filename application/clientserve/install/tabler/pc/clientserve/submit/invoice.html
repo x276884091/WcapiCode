@@ -1,0 +1,125 @@
+{include file="../../overall/header_menu" /}
+<div class="main page-shell">
+	<div class="card">
+		<div class="card-header"><h5 class="mb-0"><i class="ti ti-receipt me-1"></i> 发票申请</h5></div>
+		<div class="card-body">
+			{if !empty($settings['invoice_notice'])}
+			<div class="alert alert-info mb-3">{$settings['invoice_notice']}</div>
+			{/if}
+			<form class="theme-form" method="post" data-theme-form>
+				<div class="theme-form-row">
+					<div class="form-label"><span class="req-mark">*</span>发票类型</div>
+					<div class="field-control">
+						<div class="form-check-list">
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="invoice_type" value="normal" checked>
+								<span class="form-check-label">普通发票</span>
+							</label>
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="invoice_type" value="special">
+								<span class="form-check-label">专用发票</span>
+							</label>
+						</div>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="profileId"><span class="req-mark">*</span>选择开票信息</label>
+					<div class="field-control">
+						<select name="profile_id" id="profileId" required class="form-select">
+							<option value="">请选择开票信息</option>
+							{foreach $profiles as $p}
+							<option value="{$p.id}">{$p.title_type_text} · {$p.title_name}</option>
+							{/foreach}
+						</select>
+						<div class="form-text">下拉选择已设置的开票信息（主体类型 + 主体全称）；企业主体已包含纳税人识别号、注册地址、注册电话、开户银行与银行账号。专用发票需选择企业主体的开票信息。</div>
+						<div class="field-action">
+							<a href="/clientserve/profile" target="_blank" rel="noopener">管理开票信息</a>
+						</div>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<div class="form-label"><span class="req-mark">*</span>关联订单</div>
+					<div class="field-control">
+						{if $orders}
+						<div class="form-check-list">
+							{foreach $orders as $o}
+							<label class="form-check">
+								<input type="checkbox" class="form-check-input order-check" name="order_ids[]" value="{$o.id}" data-amount="{$o.amount}">
+								<span class="form-check-label">{$o.out_trade_no} · {$o.event_text} · {$o.amount} 元{if $o.description}（{$o.description}）{/if}</span>
+							</label>
+							{/foreach}
+						</div>
+						{else}
+						<div class="form-control-plaintext">暂无可开票订单</div>
+						{/if}
+						<div class="form-text">请勾选需要开票的订单，开票金额将按所选订单自动合计；已提交开票申请的订单不可重复选择。</div>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="amountTotal">开票金额</label>
+					<div class="field-control">
+						<input type="text" id="amountTotal" value="0.00" readonly class="form-control">
+						<div class="form-text">金额由所选订单自动合计，无需手动填写。</div>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="invoice-email"><span class="req-mark">*</span>联系邮箱</label>
+					<div class="field-control">
+						<input id="invoice-email" type="email" name="email" required maxlength="100" value="{$defaultEmail}" placeholder="用于接收开票进度通知" autocomplete="off" class="form-control">
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="invoice-remark">备注</label>
+					<div class="field-control">
+						<textarea id="invoice-remark" name="remark" maxlength="255" rows="3" placeholder="选填，补充说明（不超过 255 字）" class="form-control"></textarea>
+					</div>
+				</div>
+				{if !empty($settings['seller_name']) || !empty($settings['seller_tax_no'])}
+				<div class="theme-form-row">
+					<div class="form-label">开票主体</div>
+					<div class="field-control">
+						<div class="form-control-plaintext">
+							{if !empty($settings['seller_name'])}<div>名称：{$settings['seller_name']}</div>{/if}
+							{if !empty($settings['seller_tax_no'])}<div>税号：{$settings['seller_tax_no']}</div>{/if}
+							{if !empty($settings['seller_addr'])}<div>地址：{$settings['seller_addr']}</div>{/if}
+							{if !empty($settings['seller_tel'])}<div>电话：{$settings['seller_tel']}</div>{/if}
+							{if !empty($settings['seller_bank'])}<div>开户行：{$settings['seller_bank']}</div>{/if}
+							{if !empty($settings['seller_account'])}<div>账号：{$settings['seller_account']}</div>{/if}
+						</div>
+						<div class="form-text">以上为开票主体信息，供核对使用。</div>
+					</div>
+				</div>
+				{/if}
+				<div class="form-actions">
+					<button class="btn btn-primary" type="submit">提交申请</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+<script>
+(function () {
+	function calcAmount() {
+		var total = 0;
+		$('.order-check:checked').each(function () {
+			var amount = parseFloat($(this).data('amount'));
+			if (!isNaN(amount)) {
+				total += amount;
+			}
+		});
+		$('#amountTotal').val(total.toFixed(2));
+	}
+	$(document).on('change', '.order-check', calcAmount);
+	calcAmount();
+})();
+
+Theme.form.listen('', function (res) {
+	Theme.dialog.msg(res.msg, {
+		icon: 1
+	}, function () {
+		window.location.href = res.url || '/clientserve/invoice';
+	});
+	return false;
+});
+</script>
+{include file="../../overall/footer" /}

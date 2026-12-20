@@ -13,6 +13,7 @@ namespace app\common\command;
 use think\console\Command; // 引入ThinkPHP Console Command 类
 use think\console\Input;
 use think\console\Output;
+use app\pay\library\FundLog;
 use think\Db;
 use think\facade\Log;
 
@@ -148,18 +149,8 @@ class Balancea extends Command
                         throw new \Exception("扣减佣金失败（可能并发已变更）");
                     }
 
-                    // 审计日志（与 Tixian::amount_add 模式一致）
-                    Db::name('pay_spend')->strict(false)->insertGetId([
-                        'creat_at'   => $out_trade_no,
-                        'orderid_id' => $out_trade_no,
-                        'uid'        => $uid,
-                        'username'   => $data['username'],
-                        'money'      => $pointcard,
-                        'type'       => 3, // 1=余额 2=点数 3=佣金
-                        'msg'        => '佣金自动提现',
-                        'remarks'    => 'Balancea',
-                        'addtime'    => $now,
-                    ]);
+                    // 资金日志（佣金扣减）
+                    FundLog::write($uid, FundLog::TYPE_POINTCARD, $pointcard, FundLog::CATEGORY_REDUCE, '佣金提现', '订单号：' . $out_trade_no . '，自动提现', $now);
 
                     Db::commit();
                     $countercg++;

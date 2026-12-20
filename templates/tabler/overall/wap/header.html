@@ -1,5 +1,5 @@
 {include file="../../overall/wap/header_common" /}
-<!-- WAP 顶部小导航：结构与上游  app/templates/cms/wap/base.html 一致 -->
+<!-- WAP 顶部小导航：结构与 上游 app/templates/cms/wap/base.html 一致 -->
 <div class="wap-topbar">
     <span>{if config('web_site_topzcnr')}{:config('web_site_topzcnr')}{else}欢迎您！{/if}</span>
     <span>
@@ -7,10 +7,12 @@
         <span class="sep">|</span>
         <a href="/doc">开发者文档</a>
         <span class="sep">|</span>
+        <a href="/clientserve/submit/cooperation">商务合作</a>
+        <span class="sep">|</span>
         <a href="/about/contact">联系我们</a>
     </span>
 </div>
-<!-- WAP Header：深色渐变 + 金色站名 + 汉堡，与 Py 手机端同一套 -->
+<!-- WAP Header：深色渐变 + 金色站名 + 汉堡，与 上游手机端同一套 -->
 <div class="wap-header">
     <div class="brand">
         {if $htm_qset['web_site_logo']}

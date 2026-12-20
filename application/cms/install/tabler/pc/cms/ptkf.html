@@ -6,42 +6,42 @@
 <form class="theme-form" action="">
 	{if config('web_site_lxr')}
 	<div class="theme-form-row">
-		<label class="form-label">联系人</label>
+		<label class="form-label" for="ptkf-lxr">联系人</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{:config('web_site_lxr')}" disabled="true">
+			<input type="text" id="ptkf-lxr" class="form-control" value="{:config('web_site_lxr')}" disabled="true">
 		</div>
 	</div>
 	{/if}
 	{if config('web_site_qrcode')}
 	<div class="theme-form-row">
-		<label class="form-label">微信客服</label>
+		<label class="form-label" for="ptkf-wx">微信客服</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{:config('web_site_wx')}" disabled="true">
+			<input type="text" id="ptkf-wx" class="form-control" value="{:config('web_site_wx')}" disabled="true">
 			<img class="theme-qr" alt="二维码" src="{:config('web_site_qrcode')}">
 		</div>
 	</div>
 	{/if}
 	{if config('web_site_qq')}
 	<div class="theme-form-row">
-		<label class="form-label">客服QQ号</label>
+		<label class="form-label" for="ptkf-qq">客服QQ号</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{:config('web_site_qq')}" disabled="true">
+			<input type="text" id="ptkf-qq" class="form-control" value="{:config('web_site_qq')}" disabled="true">
 		</div>
 	</div>
 	{/if}
 	{if config('web_site_qq')}
 	<div class="theme-form-row">
-		<label class="form-label">技术QQ号</label>
+		<label class="form-label" for="ptkf-bqq">技术QQ号</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{:config('web_site_bqq')}" disabled="true">
+			<input type="text" id="ptkf-bqq" class="form-control" value="{:config('web_site_bqq')}" disabled="true">
 		</div>
 	</div>
 	{/if}
 	{if config('web_site_qqqun')}
 	<div class="theme-form-row">
-		<label class="form-label">客户QQ群</label>
+		<label class="form-label" for="ptkf-qqqun">客户QQ群</label>
 		<div class="field-control">
-		  <input class="form-control" value="{:config('web_site_qqqun')}" disabled="true">
+		  <input class="form-control" id="ptkf-qqqun" value="{:config('web_site_qqqun')}" disabled="true">
 		  {if config('web_site_qunurl')}
 		  <div class="field-action"><a class="btn btn-primary btn-sm" href="{:config('web_site_qunurl')}" target="_blank">一键加群</a></div>
 		  {/if}
@@ -50,9 +50,9 @@
 	{/if}
 	{if config('web_site_kfgzh')}
 	<div class="theme-form-row">
-		<label class="form-label">公众号</label>
+		<label class="form-label" for="ptkf-gzh">公众号</label>
 		<div class="field-control">
-			<input type="text" class="form-control" value="{:config('web_site_kfgzh')}" disabled="true">
+			<input type="text" id="ptkf-gzh" class="form-control" value="{:config('web_site_kfgzh')}" disabled="true">
 			{if config('web_site_gzhqrcode')}
 			<img class="theme-qr" alt="二维码" src="{:config('web_site_gzhqrcode')}">
 			{/if}
@@ -61,9 +61,9 @@
 	{/if}
 	{if config('web_site_mail')}
 	<div class="theme-form-row">
-		<label class="form-label">电子邮箱</label>
+		<label class="form-label" for="ptkf-mail">电子邮箱</label>
 		<div class="field-control">
-		  <input class="form-control" disabled=true value="{:config('web_site_mail')}">
+		  <input class="form-control" id="ptkf-mail" disabled=true value="{:config('web_site_mail')}">
 		</div>
 	</div>
 	{/if}

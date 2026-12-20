@@ -7,27 +7,27 @@
                 <div class="card-body">
                     <form class="theme-form" data-theme-form>
                         <div class="theme-form-row">
-                            <label class="form-label">收信人</label>
+                            <label class="form-label" for="msg-send-to">收信人</label>
                             <div class="field-control">
-                                <input type="text" name="info[send_to]" required placeholder="请输入收信人" autocomplete="off" class="form-control">
+                                <input id="msg-send-to" type="text" name="info[send_to]" required placeholder="请输入收信人" autocomplete="off" class="form-control">
                             </div>
                         </div>
                         <div class="theme-form-row">
-                            <label class="form-label">标 题</label>
+                            <label class="form-label" for="msg-subject">标 题</label>
                             <div class="field-control">
-                                <input type="text" name="info[subject]" required placeholder="请输入标题" autocomplete="off" class="form-control">
+                                <input id="msg-subject" type="text" name="info[subject]" required placeholder="请输入标题" autocomplete="off" class="form-control">
                             </div>
                         </div>
                         <div class="theme-form-row">
-                            <label class="form-label">内 容</label>
+                            <label class="form-label" for="msg-content">内 容</label>
                             <div class="field-control">
-                                <textarea name="info[content]" required placeholder="请输入内容" class="form-control"></textarea>
+                                <textarea id="msg-content" name="info[content]" required placeholder="请输入内容" class="form-control"></textarea>
                             </div>
                         </div>
                         <div class="theme-form-row">
-                            <label class="form-label">验证码</label>
+                            <label class="form-label" for="msg-verify">验证码</label>
                             <div class="field-control">
-                                <input type="text" name="verify" required placeholder="验证码" autocomplete="off" class="form-control">
+                                <input id="msg-verify" type="text" name="verify" required placeholder="验证码" autocomplete="off" class="form-control">
                             </div>
                             <div class="field-control">
                                 <img id="verify" src="{:captcha_src()}" alt="验证码" class="captcha">

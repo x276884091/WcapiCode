@@ -11,23 +11,23 @@
 		<div class="card-body">
 			<form class="theme-form" method="post" action="/member/index/tongzhi">
 				<div class="theme-form-row">
-					<label class="form-label">通知手机号</label>
+					<label class="form-label" for="tz-mobile">通知手机号</label>
 					<div class="field-control">
-						<input type="text" name="tz_mobile" placeholder="支持修改，填写您任意可接受到短信的手机号码" class="form-control" value="{$userinfo.tz_mobile ?: $userinfo.mobile}" inputmode="tel" autocomplete="off">
+						<input id="tz-mobile" type="text" name="tz_mobile" placeholder="支持修改，填写您任意可接受到短信的手机号码" class="form-control" value="{$userinfo.tz_mobile ?: $userinfo.mobile}" inputmode="tel" autocomplete="off">
 					</div>
 					<div class="field-action"><button type="button" class="btn btn-primary" id="btn_tz_save">确定</button></div>
 				</div>
 				<div class="theme-form-row">
-					<label class="form-label">通知邮箱</label>
+					<label class="form-label" for="tz-email">通知邮箱</label>
 					<div class="field-control">
-						<input type="text" name="tz_email" placeholder="支持修改，填写您任意可接受邮件的电子邮箱" class="form-control" value="{$userinfo.tz_email ?: $userinfo.email}">
+						<input id="tz-email" type="text" name="tz_email" placeholder="支持修改，填写您任意可接受邮件的电子邮箱" class="form-control" value="{$userinfo.tz_email ?: $userinfo.email}">
 					</div>
 					<div class="field-action"><button type="button" class="btn btn-primary" id="btn_tz_save_email">确定</button></div>
 				</div>
 				<div class="theme-form-row">
-					<label class="form-label">点数预警阈值</label>
+					<label class="form-label" for="point-yjz">点数预警阈值</label>
 					<div class="field-control">
-						<input type="number" step="0.0001" min="0" name="point_yjz" placeholder="默认 10；当剩余点数 ≤ 此值时触发预警，填 0 关闭预警" class="form-control" value="{if condition="isset($userinfo['point_yjz'])"}{$userinfo.point_yjz}{/if}">
+						<input id="point-yjz" type="number" step="0.0001" min="0" name="point_yjz" placeholder="默认 10；当剩余点数 ≤ 此值时触发预警，填 0 关闭预警" class="form-control" value="{if condition="isset($userinfo['point_yjz'])"}{$userinfo.point_yjz}{/if}">
 					</div>
 					<div class="field-action"><button type="button" class="btn btn-primary" id="btn_tz_save_point_yjz">确定</button></div>
 				</div>
@@ -37,7 +37,7 @@
 					</div>
 				</div>
 				<div class="theme-form-row">
-					<label class="form-label">公众号通知</label>
+					<div class="form-label">公众号通知</div>
 					<div class="field-control field-wide">
 						{if $userinfo.tz_openid}
 							<div class="wxbind-status wxbind-status-bound">
@@ -123,9 +123,10 @@
 	var wxbindLayer = null;
 	var wxbindScene = '';
 	var wxbindPrevOpenid = '';
-	// 检测是否嵌在 iframe 中，如果是则将弹层升级到父窗口
-	var inIframe = (window.parent && window.parent !== window && window.parent.layer);
-	var L = inIframe ? window.parent.layer : layer;
+	// 检测是否嵌在 iframe 中，如果是则将弹层升级到父窗口（统一走主题 Theme.dialog，不再依赖未加载的 layui layer）
+	var inIframe = false;
+	try { inIframe = !!(window.parent && window.parent !== window && window.parent.Theme && window.parent.Theme.dialog); } catch (e) { inIframe = false; }
+	var L = inIframe ? window.parent.Theme.dialog : Theme.dialog;
 	var $P = inIframe ? (window.parent.jQuery || window.parent.$ || $) : $;
 
 	function stopPoll(){
@@ -133,14 +134,14 @@
 	}
 
 	function openQrDialog(){
-		Theme.dialog.load(2);
+		var loadingId = L.load();
 		// 先拿一次当前 openid 作为 baseline（兜底用）
 		$.get('/member/wxoauth/check_bind', {}, function(base){
 			wxbindPrevOpenid = (base && base.openid) ? base.openid : '';
 			$.post('/member/wxoauth/create_bind_qr', {}, function(resp){
-				Theme.dialog.closeAll('loading');
+				L.close(loadingId);
 				if (!resp || resp.code !== 0) {
-					Theme.dialog.msg((resp && resp.msg) || '生成二维码失败');
+					L.msg((resp && resp.msg) || '生成二维码失败');
 					return;
 				}
 				wxbindScene = resp.scene || '';
@@ -161,8 +162,8 @@
 				});
 				startPoll();
 			}, 'json').fail(function(){
-				Theme.dialog.closeAll('loading');
-				Theme.dialog.msg('请求异常，请重试');
+				L.close(loadingId);
+				L.msg('请求异常，请重试');
 			});
 		}, 'json');
 	}

@@ -99,6 +99,7 @@
         else if (id && id.element) index = dialogs.indexOf(id);
         if (index < 0) return false;
         var entry = dialogs.splice(index, 1)[0];
+        if (typeof entry.cleanup === 'function') entry.cleanup();
         if (entry.element.parentNode) entry.element.remove();
         if (entry.options && typeof entry.options.end === 'function') entry.options.end();
         if (entry.returnFocus && document.contains(entry.returnFocus)) entry.returnFocus.focus();
@@ -112,6 +113,8 @@
     function openDialog(options) {
         options = options || {};
         var id = ++dialogSequence;
+        var frameResizeObserver = null;
+        var frameResizeHandler = null;
         var width = Array.isArray(options.area) ? options.area[0] : options.area;
         var height = Array.isArray(options.area) ? options.area[1] : 'auto';
         var element = document.createElement('div');
@@ -138,15 +141,33 @@
             body.appendChild(frame);
             // 高度自适应：弹层没钉死高度时，等内页加载完按内容实际高度撑 iframe，
             // 避免「弹层下半截空白 + 内容区自己再出一条滚动条」。
+            // 同时监听内容高度变化（切换字段显隐、校验报错等），否则只在首次 load
+            // 定高，后续新增的字段会被裁掉。
             if (height === 'auto') {
                 frame.addEventListener('load', function () {
                     try {
                         var doc = frame.contentDocument;
                         if (!doc || !doc.body) return;
-                        var contentHeight = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
-                        var cap = window.innerHeight - 120;
-                        frame.style.height = Math.max(120, Math.min(contentHeight, cap)) + 'px';
-                        body.style.overflow = contentHeight > cap ? 'auto' : 'hidden';
+                        // 表单内页的 body 带 min-height:100vh，按 scrollHeight 量会锁死成上一个高度，
+                        // 改用内容主容器 .theme-dialog-form 的实际高度。
+                        var contentRoot = doc.querySelector('.theme-dialog-form') || doc.body;
+                        var syncFrameHeight = function () {
+                            var contentHeight = contentRoot === doc.body
+                                ? Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight)
+                                : Math.ceil(contentRoot.getBoundingClientRect().height);
+                            var cap = window.innerHeight - 120;
+                            frame.style.height = Math.max(120, Math.min(contentHeight, cap)) + 'px';
+                            body.style.overflow = contentHeight > cap ? 'auto' : 'hidden';
+                        };
+                        syncFrameHeight();
+                        if (window.ResizeObserver) {
+                            if (frameResizeObserver) frameResizeObserver.disconnect();
+                            frameResizeObserver = new ResizeObserver(syncFrameHeight);
+                            frameResizeObserver.observe(contentRoot);
+                        }
+                        if (frameResizeHandler) window.removeEventListener('resize', frameResizeHandler);
+                        frameResizeHandler = syncFrameHeight;
+                        window.addEventListener('resize', frameResizeHandler);
                     } catch (ignore) { /* 跨域内页读不到高度，保持 min-height 兜底 */ }
                 });
             }
@@ -154,7 +175,10 @@
             body.innerHTML = options.content || '';
         }
         document.body.appendChild(element);
-        dialogs.push({id: id, element: element, options: options, returnFocus: document.activeElement});
+        dialogs.push({id: id, element: element, options: options, returnFocus: document.activeElement, cleanup: function () {
+            if (frameResizeObserver) frameResizeObserver.disconnect();
+            if (frameResizeHandler) window.removeEventListener('resize', frameResizeHandler);
+        }});
         element.querySelector('.theme-dialog-close').addEventListener('click', function () { closeDialog(id); });
         element.addEventListener('click', function (event) {
             if (event.target === element && options.shadeClose !== false) closeDialog(id);
@@ -413,7 +437,7 @@
                 previous.find('.table-filter > form').insertBefore(previous);
                 previous.remove();
             }
-            /* 卡片化表格（结构对齐上游  会员中心 /member/developer/call-log）：
+            /* 卡片化表格（结构对齐 上游 会员中心 /member/developer/call-log）：
                .card > .card-header(标题 + 共 N 条) > 可选筛选 .card-body >
                .card-body.p-0 > .table-responsive > table.table.card-table > .card-footer 分页。
                数据契约不变：仍然是 AJAX 取 data/count，page/limit/sort/order/where 原样带过去。 */
@@ -451,7 +475,7 @@
                 + '</div></div>'
                 + '<div class="card-footer"><ul class="pagination m-0 ms-auto table-pagination"></ul></div>'
             );
-            // 筛选表单（可选，options.filter 选择器）：搬进卡片 header 下方，复刻 py 侧 call-log
+            // 筛选表单（可选，options.filter 选择器）：搬进卡片 header 下方，复刻 上游 call-log
             // 的「筛选条在卡片内」。表单节点仍留在文档里，requestData() 用同一选择器取值不受影响。
             var filterNode = options.filter ? $(options.filter).first() : null;
             if (filterNode && filterNode.length) {
@@ -511,7 +535,7 @@
                         if (pages <= 1) { footer.hide(); }
                         else {
                             footer.show();
-                            // 分页用 Tabler/Bootstrap 原生的 page-item + page-link（与 py 侧 call-log 一致），
+                            // 分页用 Tabler/Bootstrap 原生的 page-item + page-link（与 上游 call-log 一致），
                             // 只是把 <a href="?..."> 换成 button + data-page，交互仍走 AJAX。
                             function pageItem(number, label, active, disabled) {
                                 $('<li class="page-item' + (active ? ' active' : '') + (disabled ? ' disabled' : '') + '">'
@@ -628,7 +652,8 @@
         },
         render: function (options) {
             var picker = $(options.elem).addClass('theme-upload-picker');
-            var input = $('<input type="file" class="theme-upload-input" accept="' + (options.type === 'file' ? '' : 'image/*') + '"' + (options.multiple ? ' multiple' : '') + '>').appendTo(picker);
+            var inputId = options.inputId || ('theme-upload-input-' + (Theme.upload._seq = (Theme.upload._seq || 0) + 1));
+            var input = $('<input type="file" class="theme-upload-input" id="' + inputId + '" accept="' + (options.type === 'file' ? '' : 'image/*') + '"' + (options.multiple ? ' multiple' : '') + '>').appendTo(picker);
             var label = picker.find('.theme-upload-label').length ? picker.find('.theme-upload-label') : $('<span class="theme-upload-label">选择文件</span>').appendTo(picker);
             input.on('change', function () {
                 if (!this.files || !this.files.length) return;
@@ -726,7 +751,7 @@
             var shell = document.querySelector('.app-shell');
             if (shell) shell.classList.toggle('sidebar-open');
         });
-        /* 移动端站点导航抽屉（Py 外壳：#siteNavDrawer = .topright 面板） */
+        /* 移动端站点导航抽屉（上游外壳：#siteNavDrawer = .topright 面板） */
         function closeNavDrawer() {
             var drawer = document.getElementById('siteNavDrawer');
             if (!drawer || !drawer.classList.contains('open')) return;
@@ -751,7 +776,7 @@
         $(document).on('keyup', function (event) {
             if (event.key === 'Escape') closeNavDrawer();
         });
-        /* WAP 手机端导航（结构与上游  cms/wap/base.html 一致：#wapMenuBtn + #wapNav 下拉） */
+        /* WAP 手机端导航（结构与 上游 cms/wap/base.html 一致：#wapMenuBtn + #wapNav 下拉） */
         function closeWapNav() {
             var nav = document.getElementById('wapNav');
             if (!nav || !nav.classList.contains('open')) return;

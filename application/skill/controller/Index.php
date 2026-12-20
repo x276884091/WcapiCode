@@ -35,6 +35,20 @@ class Index extends Homebase
             $key = '';
         }
 
+        // 分类列表与技能总数（筛选栏 / 横幅文案），缓存 300s
+        $meta = cache('front:skill:meta');
+        if (!is_array($meta)) {
+            $classifyList = [];
+            foreach (ClassifyModel::where('status', 1)->order('listorder asc, id asc')->select() as $c) {
+                $classifyList[] = $c->getData();
+            }
+            $meta = [
+                'classifyList' => $classifyList,
+                'total'        => (int) Skill::where('status', 1)->count(),
+            ];
+            cache('front:skill:meta', $meta, 300);
+        }
+
         // 纯索引数组条件（勿与 ['status'=>1] 关联式混用：TP5.1 混合数组会丢字段名致 SQL 1064）
         $where = [['status', '=', 1]];
         if ($kw !== '') {
@@ -54,9 +68,45 @@ class Index extends Homebase
         } elseif ($sort === 'new') {
             $order = 'id desc';
         }
-        $list = Skill::where($where)
-            ->order($order)
-            ->paginate(12, false, ['query' => $this->request->get()]);
+
+        // 列表页缓存 300s：按 页码/分类/KEY/排序 分键，带关键词不缓存
+        $page        = max(1, (int) $this->request->get('page/d', 1));
+        $queryParams = $this->request->get();
+        $cacheable   = ($kw === '');
+        $cacheKey    = 'front:skill:list:' . $page . ':' . $classify . ':' . $key . ':' . $sort;
+        $cached      = $cacheable ? cache($cacheKey) : false;
+        if (!is_array($cached)) {
+            $list = Skill::where($where)
+                ->order($order)
+                ->paginate(12, false, ['query' => $queryParams]);
+            $rows = [];
+            foreach ($list->items() as $item) {
+                // 只存模板展示字段（skill_md/script_content/content 等 mediumtext 不进缓存）
+                $row  = $item->getData();
+                $tags = isset($row['tags']) ? (string) $row['tags'] : '';
+                $rows[] = [
+                    'id'             => $row['id'],
+                    'name'           => $row['name'],
+                    'mark'           => $row['mark'],
+                    'description'    => $row['description'],
+                    'icon'           => $row['icon'],
+                    'need_key'       => $row['need_key'],
+                    'tags_arr'       => array_values(array_filter(array_map('trim', explode(',', $tags)), 'strlen')),
+                    'classify_name'  => $item->classify_name,
+                    'download_count' => $row['download_count'],
+                    'view_count'     => $row['view_count'],
+                ];
+            }
+            $cached = ['rows' => $rows, 'total' => (int) $list->total()];
+            if ($cacheable) {
+                cache($cacheKey, $cached, 300);
+            }
+        }
+        // 命中缓存用 Bootstrap::make 重建同型 Paginator，模板 {$list|raw} 分页链接保持原样
+        $list = \think\paginator\driver\Bootstrap::make($cached['rows'], 12, $page, $cached['total'], false, [
+            'path'  => $this->request->baseUrl(),
+            'query' => $queryParams,
+        ]);
 
         $this->assign('list', $list);
         $this->assign('kw', $kw);
@@ -65,8 +115,8 @@ class Index extends Homebase
         // 模板变量名用 keyFilter：共享 header 的 {foreach $navChild as $key=>$child}
         // 会把 $key 残留成导航下标（曾导致搜索表单固定带 hidden key=1，按名称/标识搜索失准）
         $this->assign('keyFilter', $key);
-        $this->assign('classifyList', ClassifyModel::where('status', 1)->order('listorder asc, id asc')->select());
-        $this->assign('total', Skill::where('status', 1)->count());
+        $this->assign('classifyList', $meta['classifyList']);
+        $this->assign('total', $meta['total']);
         // 筛选链接查询串（互不重复携带对方参数）
         $this->assign('qBase', http_build_query(array_filter(['kw' => $kw, 'classify' => $classify, 'key' => $key], 'strlen')));
         $this->assign('qNoClassify', http_build_query(array_filter(['kw' => $kw, 'sort' => $sort, 'key' => $key], 'strlen')));

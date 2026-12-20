@@ -1,24 +1,18 @@
-DROP TABLE IF EXISTS `yzn_pay_account`;
-CREATE TABLE `yzn_pay_account` (
-  `id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT COMMENT '交易ID',
-  `trade_sn` char(50) NOT NULL COMMENT '订单ID',
-  `uid` int(11) unsigned NOT NULL COMMENT '用户ID',
-  `username` char(16) NOT NULL COMMENT '用户名',
-  `money` char(8) NOT NULL COMMENT '价格',
-  `addtime` int(10) NOT NULL DEFAULT '0' COMMENT '添加时间',
-  `paytime` int(10) NOT NULL DEFAULT '0' COMMENT '支付时间',
-  `usernote` char(255) NOT NULL DEFAULT '' COMMENT '备注',
-  `pay_type` enum('offline','recharge','selfincome','online') NOT NULL DEFAULT 'recharge' COMMENT '支付类型',
-  `payment` char(90) NOT NULL COMMENT '支付方式名称',
-  `type` tinyint(1) unsigned NOT NULL DEFAULT '1' COMMENT '1金钱or2点数',
-  `ip` char(15) NOT NULL DEFAULT '' COMMENT '操作IP',
-  `status` enum('succ','failed','error','progress','timeout','cancel','waitting','unpay') NOT NULL DEFAULT 'unpay' COMMENT '状态',
-  `adminnote` char(20) NOT NULL DEFAULT '' COMMENT '管理员记录',
+DROP TABLE IF EXISTS `yzn_pay_fund_log`;
+CREATE TABLE `yzn_pay_fund_log` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT '主表ID',
+  `uid` int(11) unsigned NOT NULL DEFAULT '0' COMMENT '用户UID',
+  `money_type` varchar(20) NOT NULL DEFAULT '' COMMENT '货币类型：point点数/amount余额/pointcard积分',
+  `money_number` decimal(16,4) NOT NULL DEFAULT '0.0000' COMMENT '货币数量',
+  `category` varchar(10) NOT NULL DEFAULT 'add' COMMENT 'add=增加，reduce=减少',
+  `notes` varchar(500) NOT NULL DEFAULT '' COMMENT '备注/说明',
+  `inputtime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `updatetime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  KEY `status` (`status`),
-  KEY `uid` (`uid`),
-  KEY `trade_sn` (`trade_sn`,`money`,`status`,`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT='交易数据表';
+  KEY `idx_uid_category_inputtime` (`uid`,`category`,`inputtime`),
+  KEY `idx_uid_money_type` (`uid`,`money_type`),
+  KEY `idx_inputtime` (`inputtime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='资金收入/支出日志表';
 
 DROP TABLE IF EXISTS `yzn_pay_payment`;
 CREATE TABLE `yzn_pay_payment` (
@@ -36,20 +30,3 @@ INSERT INTO `yzn_pay_payment` VALUES ('1', 'alipay', '支付宝','icon-zhifubao'
 INSERT INTO `yzn_pay_payment` VALUES ('2', 'wechat', '微信','icon-weixin', '腾讯集团旗下中国领先的第三方支付平台，致力于为用户和企业提供安全、便捷、专业的在线支付服务', '', '1');
 
 
-DROP TABLE IF EXISTS `yzn_pay_spend`;
-CREATE TABLE `yzn_pay_spend` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT '消费ID',
-  `creat_at` char(20) NOT NULL COMMENT '消费流水号',
-  `uid` int(11) unsigned NOT NULL COMMENT '用户ID',
-  `username` char(16) NOT NULL COMMENT '用户名',
-  `type` tinyint(1) unsigned NOT NULL DEFAULT '1' COMMENT '1金钱or2点数',
-  `money` char(8) NOT NULL COMMENT '价格',
-  `msg` varchar(30) NOT NULL COMMENT '类型说明',
-  `addtime` int(10) NOT NULL DEFAULT '0' COMMENT '添加时间',
-  `ip` char(15) NOT NULL DEFAULT '' COMMENT '操作IP',
-  `remarks` char(255) NOT NULL COMMENT '备注说明',
-  PRIMARY KEY (`id`),
-  KEY `type` (`type`),
-  KEY `creat_at` (`creat_at`),
-  KEY `uid` (`uid`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT='消费记录表';

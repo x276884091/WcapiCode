@@ -1,0 +1,33 @@
+{include file="../../overall/header_common" /}
+{/* 只读详情（iframe 弹层）：键值详情表体裁，字段名进 th、值进 td，不套 .card.table-card、不套 form */}
+<div class="card-body">
+	<div class="table-responsive">
+		<table class="table table-vcenter theme-detail-table">
+			<tbody>
+				<tr><th>申请编号</th><td>{$code}</td></tr>
+				<tr><th>提交时间</th><td>{:date('Y-m-d H:i:s', $row['inputtime'])}</td></tr>
+				<tr><th>联系邮箱</th><td>{$row.email}</td></tr>
+				<tr><th>发票类型</th><td>{$invoiceTypeText}</td></tr>
+				<tr><th>抬头类型</th><td>{$titleTypeText}</td></tr>
+				<tr><th>发票抬头</th><td>{$row.invoice_title}</td></tr>
+				<tr><th>纳税人识别号</th><td>{if $row['tax_no']}{$row.tax_no}{else}-{/if}</td></tr>
+				<tr><th>注册地址</th><td>{if $row['reg_addr']}{$row.reg_addr}{else}-{/if}</td></tr>
+				<tr><th>注册电话</th><td>{if $row['reg_tel']}{$row.reg_tel}{else}-{/if}</td></tr>
+				<tr><th>开户银行</th><td>{if $row['bank_name']}{$row.bank_name}{else}-{/if}</td></tr>
+				<tr><th>银行账号</th><td>{if $row['bank_account']}{$row.bank_account}{else}-{/if}</td></tr>
+				<tr><th>关联订单</th><td>{if $orders}<ul class="mb-0 ps-3">{foreach $orders as $o}<li>{$o.out_trade_no} · {$o.event_text} · {$o.amount} 元{if $o.description}（{$o.description}）{/if}</li>{/foreach}</ul>{else}-{/if}</td></tr>
+				<tr><th>开票金额</th><td>{$row.amount} 元</td></tr>
+				<tr><th>备注</th><td>{if $row['remark']}{$row.remark|nl2br}{else}-{/if}</td></tr>
+				<tr><th>发票号码</th><td>{if $row['invoice_no']}{$row.invoice_no}{else}-{/if}</td></tr>
+				<tr><th>开票日期</th><td>{if $row['invoice_date']}{$row.invoice_date}{else}-{/if}</td></tr>
+				<tr><th>发票文件</th><td>{if $row['attachment']}<a href="/clientserve/invoice-file/{$row.id}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary"><i class="ti ti-download"></i> 下载发票文件</a>{else}-{/if}</td></tr>
+				<tr><th>受理状态</th><td>{$statusText}</td></tr>
+				<tr><th>处理结果</th><td>{if $row['result']}{$row.result|nl2br}{else}-{/if}</td></tr>
+				<tr><th>受理人</th><td>{if $row['admin_name']}{$row.admin_name}{else}-{/if}</td></tr>
+				<tr><th>受理时间</th><td>{if $row['handle_time']}{:date('Y-m-d H:i:s', $row['handle_time'])}{else}-{/if}</td></tr>
+				<tr><th>通知状态</th><td>{$notifyStatusText}</td></tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+{include file="../../overall/footer_common" /}

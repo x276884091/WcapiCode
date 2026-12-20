@@ -14,7 +14,7 @@
 			</blockquote>
 			<form class="theme-form" method="post" data-theme-form>
 				<div class="theme-form-row">
-					<label class="form-label">账号类型</label>
+					<div class="form-label">账号类型</div>
 					<div class="form-check-list">
 						<label class="form-check">
 							<input class="form-check-input" type="radio" name="type" value="0" {if !$dt['type']}checked{/if}>
@@ -24,15 +24,15 @@
 					<div class="form-text">目前仅支持设置支付宝账号</div>
 				</div>
 				<div class="theme-form-row">
-					<label class="form-label"><span class="req-mark">*</span>真实姓名</label>
+					<label class="form-label" for="tixian-name"><span class="req-mark">*</span>真实姓名</label>
 					<div class="field-control">
-						<input type="text" name="name" autocomplete="off" placeholder="如：张三" class="form-control" required value="{if $dt['name']}{$dt['name']}{else}{$mcsm['name']}{/if}" {if $dt['status']==9}disabled="true"{/if}>
+						<input id="tixian-name" type="text" name="name" autocomplete="off" placeholder="如：张三" class="form-control" required value="{if $dt['name']}{$dt['name']}{else}{$mcsm['name']}{/if}" {if $dt['status']==9}disabled="true"{/if}>
 					</div>
 				</div>
 				<div class="theme-form-row">
-					<label class="form-label"><span class="req-mark">*</span>收款账号</label>
+					<label class="form-label" for="tixian-account"><span class="req-mark">*</span>收款账号</label>
 					<div class="field-control">
-						<input type="text" name="account" autocomplete="off" placeholder="如：18888888888" class="form-control" required value="{$dt['account']}" {if $dt['status']==9}disabled="true"{/if}>
+						<input id="tixian-account" type="text" name="account" autocomplete="off" placeholder="如：18888888888" class="form-control" required value="{$dt['account']}" {if $dt['status']==9}disabled="true"{/if}>
 						<div class="form-text">您账号实名信息必须同上面设置的一致，否则会打款失败。</div>
 					</div>
 				</div>

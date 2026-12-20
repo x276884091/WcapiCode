@@ -63,9 +63,9 @@
             <li class="{if $Request.module=='pay'}active{/if}">
                 <a href="javascript:;" data-menu-toggle><i class="ti ti-wallet"></i><span>财务中心</span><i class="ti ti-chevron-right menu-arrow"></i></a>
                 <div class="dropdown-menu">
-                    <a class="{if $Request.module=='pay' && $Request.action=='xtorder'}active{/if}" href="{:url('pay/index/xtorder')}">系统订单</a>
+                    <a class="{if $Request.module=='pay' && $Request.action=='xtorder'}active{/if}" href="{:url('pay/index/xtorder')}">我的订单</a>
                     <a class="{if $Request.module=='pay' && $Request.controller.true=='tixian'}active{/if}" href="{:url('pay/Tixian/index')}">提现管理</a>
-                    <a class="{if $Request.module=='pay' && in_array($Request.action,['expenditure','income'])}active{/if}" href="{:url('pay/index/expenditure')}">收支记录</a>
+                    <a class="{if $Request.module=='pay' && $Request.action=='fundlog'}active{/if}" href="{:url('pay/index/fundlog')}">收支记录</a>
                     <a class="{if $Request.module=='pay' && $Request.action=='rebate'}active{/if}" href="{:url('pay/index/rebate')}">返佣订单</a>
                     <a class="{if $Request.module=='pay' && $Request.action=='change_credit'}active{/if}" href="{:url('pay/index/change_credit')}">余额转换</a>
                 </div>
@@ -79,6 +79,17 @@
                     <a class="{if $Request.module=='message' && $Request.action=='outbox'}active{/if}" href="{:url('message/index/outbox')}">发件箱</a>
                     <a class="{if $Request.module=='message' && $Request.action=='inbox'}active{/if}" href="{:url('message/index/inbox')}">收件箱</a>
                     <a class="{if $Request.module=='message' && $Request.action=='group'}active{/if}" href="{:url('message/index/group')}">系统消息</a>
+                </div>
+            </li>
+            {/if}
+            {if isModuleInstall('clientserve')}
+            <li class="{if $Request.module=='clientserve'}active{/if}">
+                <a href="javascript:;" data-menu-toggle><i class="ti ti-headset"></i><span>我的工单</span><i class="ti ti-chevron-right menu-arrow"></i></a>
+                <div class="dropdown-menu">
+                    <a class="{if $Request.module=='clientserve' && $Request.action=='custom'}active{/if}" href="/clientserve/custom">接口定制</a>
+                    <a class="{if $Request.module=='clientserve' && $Request.action=='feedback'}active{/if}" href="/clientserve/feedback">问题反馈</a>
+                    <a class="{if $Request.module=='clientserve' && $Request.action=='invoice'}active{/if}" href="/clientserve/invoice">发票申请</a>
+                    <a class="{if $Request.module=='clientserve' && in_array($Request.action,['profile','profileform'])}active{/if}" href="/clientserve/profile">开票信息</a>
                 </div>
             </li>
             {/if}

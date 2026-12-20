@@ -1,0 +1,58 @@
+{include file="../member/header" /}
+<div class="theme-tabs theme-tabs-brief">
+	<div class="tab-content"></div>
+	<form class="theme-form" id="tableFilter" method="get">
+		<div class="theme-form-toolbar">
+			<div class="filter-item">
+				<label class="form-label" for="cs-status">状态</label>
+				<select id="cs-status" name="status" class="form-select">
+					<option value="">全部</option>
+					<option value="0" {if $statusFilter == '0'}selected{/if}>待受理</option>
+					<option value="1" {if $statusFilter == '1'}selected{/if}>处理中</option>
+					<option value="2" {if $statusFilter == '2'}selected{/if}>已完成</option>
+					<option value="3" {if $statusFilter == '3'}selected{/if}>已驳回</option>
+				</select>
+			</div>
+			<button type="submit" class="btn btn-primary"><i class="ti ti-search"></i> 筛选</button>
+		</div>
+	</form>
+	<div class="tab-content">
+		<div class="tab-pane show active">
+			<table class="d-none" id="currentTable" data-tabs="currentTable"></table>
+		</div>
+	</div>
+</div>
+
+<script type="text/html" id="tableToolbar">
+	<a href="/clientserve/submit/feedback" class="btn btn-primary btn-sm"><i class="ti ti-plus"></i> 提交问题反馈</a>
+	<button type="button" class="btn btn-outline-secondary btn-sm" data-table-refresh><i class="ti ti-refresh"></i> 刷新</button>
+</script>
+
+<script type="text/html" id="statusTpl">
+{literal}{{if d.status == 0}}{/literal}<span class="badge bg-warning-lt">待受理</span>{literal}{{else if d.status == 1}}{/literal}<span class="badge bg-info-lt">处理中</span>{literal}{{else if d.status == 2}}{/literal}<span class="badge bg-success-lt">已完成</span>{literal}{{else}}{/literal}<span class="badge bg-danger-lt">已驳回</span>{literal}{{/if}}{/literal}
+</script>
+
+<script type="text/html" id="barTool">
+	<a data-open="/clientserve/detail/feedback?id={{d.id}}" class="btn btn-sm btn-outline-primary" data-title="问题反馈详情" data-width="900">详情</a>
+</script>
+
+<script>
+Theme.table.render({
+	id: 'currentTable',
+	elem: '#currentTable',
+	filter: '#tableFilter',
+	title: '问题反馈',
+	toolbar: '#tableToolbar',
+	url: '/clientserve/feedback',
+	cols: [[
+		{ field: 'inputtime_text', width: 170, title: '提交时间' },
+		{ field: 'category', width: 110, title: '类别' },
+		{ field: 'summary', title: '摘要' },
+		{ field: 'status', width: 100, title: '状态', templet: '#statusTpl' },
+		{ field: 'handle_time_text', width: 170, title: '受理时间' },
+		{ fixed: 'right', width: 80, title: '操作', toolbar: '#barTool' }
+	]],
+	page: {}
+});
+</script>
+{include file="../member/footer" /}

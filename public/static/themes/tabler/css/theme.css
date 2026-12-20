@@ -206,7 +206,7 @@ body {
   background: var(--surface);
   color: var(--ink);
   font-family: Inter, "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  /* 与 上游 py/common.css 保持同一正文口径 */
+  /* 与 上游 公共样式 保持同一正文口径 */
   font-size: 14px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -619,9 +619,9 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   border-radius: var(--radius-card);
   background: var(--card);
   box-shadow: var(--shadow-sm);
-  /* 这两条以前只写在 py/common.css 里（本文件排在它之后却没声明），
+  /* 这两条以前只写在 公共样式 里（本文件排在它之后却没声明），
      结果是「卡片圆角内溢出的表格」能不能被裁掉、悬浮变色有没有过渡，全看 py 那条规则是否还在。
-     现在由本文件接管，py 侧的 .card 已删除。 */
+     现在由本文件接管，上游的 .card 已删除。 */
   overflow: hidden;
   transition: box-shadow var(--transition), border-color var(--transition);
 }
@@ -636,7 +636,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   font-size: 16px;
   font-weight: 600;
 }
-/* 卡片标题（py 侧写法是 <h5 class="mb-0"><i class="ti ti-xxx me-1"></i> 标题</h5>）：
+/* 卡片标题（上游写法是 <h5 class="mb-0"><i class="ti ti-xxx me-1"></i> 标题</h5>）：
    py 的 .card-title = 1rem / --tblr-font-weight-bold(600)，不是浏览器默认的 20px/700。 */
 .card-header > h1, .card-header > h2, .card-header > h3,
 .card-header > h4, .card-header > h5, .card-header > h6,
@@ -708,8 +708,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   pointer-events: none;
 }
 /* 抬升效果只给显式加了 .card-hover 的卡片（营销卡片、统计卡片）。
-   py/common.css 里那条裸 .card:hover{transform:translateY(-4px)} 已随 .card 一起删除，
-   这里保留一条兜底，防止以后有人从 py 侧同步时把「鼠标一过就弹一下」带回来。 */
+   公共样式 里那条裸 .card:hover{transform:translateY(-4px)} 已随 .card 一起删除，
+   这里保留一条兜底，防止以后有人从 上游同步时把「鼠标一过就弹一下」带回来。 */
 .card:hover { transform: none; }
 .card-hover { transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition); }
 .card-hover:hover {
@@ -818,7 +818,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   border-radius: var(--radius-md);
   background: #fff;
 }
-/* 必填标记：py 侧写法是 <span class="text-danger">*</span>，
+/* 必填标记：上游写法是 <span class="text-danger">*</span>，
    取色 --danger，字重继承 label（不加粗）。
    .form-label-required 是 cms 内容表单的历史类名，样式原本只写在 pages/cms.css，
    跨模块复用 inputItem 的页面不会加载它——两个类名语义相同，必须都在这里可用。 */
@@ -2224,7 +2224,7 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
 .table-card .table-toolbar { margin: 0; }
 .table-card .table-toolbar-status { white-space: nowrap; }
 
-/* 筛选条：py 侧是 .card-body.border-bottom.py-2 > form.row.g-2.align-items-end > .col-auto，
+/* 筛选条：上游是 .card-body.border-bottom.py-2 > form.row.g-2.align-items-end > .col-auto，
    每个字段是 label.form-label.mb-1 + input.form-control-sm / select.form-select-sm。 */
 .table-card > .table-filter {
   padding: 8px 20px;
@@ -2382,7 +2382,7 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
    10. 语义布局 / 表单行（历史模板共用）
    ========================================================================== */
 
-/* —— 选项卡：规格对齐 py 侧 attach_config.html 的 .nav.nav-tabs.mb-3 ——
+/* —— 选项卡：规格对齐 上游 attach_config.html 的 .nav.nav-tabs.mb-3 ——
    py: --tblr-nav-link-padding-x/y = .75rem/.5rem → nav-link padding 8px 12px；
        --tblr-nav-link-color = gray-500；.nav-tabs border-bottom 1px；
        .nav-tabs .nav-link margin-bottom -1px、border 1px transparent、顶圆角 6px；
@@ -2419,7 +2419,7 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
 .theme-tabs .nav-tabs ~ .tab-content > .tab-pane { padding-top: 16px; }
 
 /* —— 下划线式页签：theme-tabs-underline ——
-   视觉真值对齐 py 侧 /doc?page=api_bearer 的语言切换：无边框、无底色、无圆角，
+   视觉真值对齐 上游 /doc?page=api_bearer 的语言切换：无边框、无底色、无圆角，
    选中项只靠 2px 品牌色下划线（页签条底部一条 1px 分隔线）。启用五处：
    - 会员中心设置四页（nav 自身就是页签条，服务端跳转）；
    - 收支记录两页；
@@ -2522,7 +2522,7 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
 }
 
 /* —— 表单行：纵向堆叠（label 在上、控件在下）——
-   规格逐项对齐 py 侧 /member/developer/attach-config：
+   规格逐项对齐 上游 /member/developer/attach-config：
    .card > .card-body > div.mb-3 > label.form-label > 控件 > small.form-hint。
    py: .mb-3 = margin-bottom 1rem(16px)；.form-label = 8px/14px/500；
        控件是 .form-control（display:block; width:100%）→ 卡片内满宽，不限 420px。 */
@@ -2842,7 +2842,7 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
    openDialog 会把焦点落到 section.theme-dialog[tabindex="-1"]；焦点进入内页后 Chromium 又让
    iframe 元素自己匹配 :focus-visible。文件顶部那条全局 :focus-visible 的 2px 品牌蓝描边
    （再外扩 2px）于是沿弹层四周画出一整圈，看上去就是弹层自带一个蓝色边框。
-   py 侧 Bootstrap 的 .modal-content 没有这圈描边，焦点提示只留给弹层内部真正的控件。 */
+   上游 Bootstrap 的 .modal-content 没有这圈描边，焦点提示只留给弹层内部真正的控件。 */
 .theme-dialog:focus,
 .theme-dialog:focus-visible,
 .theme-dialog-frame:focus,
@@ -3340,13 +3340,13 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
 }
 
 /* ==========================================================================
-   15. Py 外壳桥接（复用 py/common.css 后的必要补充）
+   15. 上游外壳桥接（复用 公共样式 后的必要补充）
    --------------------------------------------------------------------------
    上游 的 common.css 已直接复用，负责 .top-bar / .header / .navlist / .copy；
    这里只补 本站 模板特有的差异（移动端搜索、品牌名截断、子菜单宽度等）。
    ========================================================================== */
 
-/* .copy 的底色 / 行高 / 字号 / 链接色由 py/common.css 统一提供（含 ≤576px 的居中）；
+/* .copy 的底色 / 行高 / 字号 / 链接色由 公共样式 统一提供（含 ≤576px 的居中）；
    这里只保留 本站 模板特有的排版，不再重复声明同一批属性——重复声明等于把 py 的取值
    锁死在本文件里，改 py 一边不生效。 */
 .copy .w1200 { text-align: center; }
@@ -3383,7 +3383,7 @@ blockquote { --tblr-blockquote-padding: 0.6rem; }
 .header .nav { min-width: 0; }
 .header .nav li a .ti-chevron-down { margin-left: 4px; font-size: 12px; }
 
-/* py/common.css 把 ul/ol 的 list-style 全局归零，正文内容区需要把项目符号补回来。
+/* 公共样式 把 ul/ol 的 list-style 全局归零，正文内容区需要把项目符号补回来。
    容器必须用 :where() 包一层（零特异性）：本项目 tabler.min.css 并没有全局归零 ul/ol，
    这条规则对正文而言只是重复 UA 默认值；写成 .doc-content ul 反而拿到 (0,1,1)，压过
    组件自带的复位（tabler .nav{list-style:none}、doc.css .doc-steps{list-style:none} 都是

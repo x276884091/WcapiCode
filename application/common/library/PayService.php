@@ -24,7 +24,6 @@ class PayService
      *   - return_url  string 支付完成后同步跳转地址
      * @param array $extra 可选扩展字段（存入 extra JSON 列）：
      *   - pid         int    收款商户UID（走服务商通道时）
-     *   - orderno     string 关联外部订单号
      * @return void 直接输出跳转表单并终止
      */
     public static function create(array $params, array $extra = [])
@@ -62,10 +61,6 @@ class PayService
         // 可选：收款商户PID
         if (!empty($extra['pid'])) {
             $orderData['pid'] = $extra['pid'];
-        }
-        // 可选：关联外部订单号
-        if (!empty($extra['orderno'])) {
-            $orderData['orderno'] = $extra['orderno'];
         }
         // 扩展字段存入 extra 列
         if (!empty($extra)) {

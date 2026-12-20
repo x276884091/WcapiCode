@@ -1,0 +1,71 @@
+{extend name="admin@index_layout"/}
+{block name="main"}
+<form class="layui-form" method="post">
+	<div class="layui-form-item">
+		<label class="layui-form-label">UID</label>
+		<div class="layui-input-inline">
+			<input type="text" name="uid" lay-verify="required|number" placeholder="请输入用户UID" autocomplete="off" class="layui-input">
+		</div>
+		<div class="layui-form-mid layui-word-aux">用户不存在时无法录入</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">金额</label>
+		<div class="layui-input-inline">
+			<input type="text" name="amount" lay-verify="required|number" placeholder="请输入金额" autocomplete="off" class="layui-input">
+		</div>
+		<div class="layui-form-mid layui-word-aux">单位：元</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">是否充值点数</label>
+		<div class="layui-input-block">
+			<input type="radio" name="recharge_point" value="1" title="是">
+			<input type="radio" name="recharge_point" value="0" title="否" checked>
+			<div class="layui-form-mid layui-word-aux">选择「是」将按 1 元 = 1 点同步给用户充值点数，并写入资金流水日志</div>
+		</div>
+	</div>
+	<div class="layui-form-item layui-form-text">
+		<label class="layui-form-label">描述</label>
+		<div class="layui-input-block">
+			<textarea name="description" lay-verify="required" placeholder="如：用户通过对账转入资金，用于点数充值。" class="layui-textarea"></textarea>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">交易流水号</label>
+		<div class="layui-input-block">
+			<input type="text" name="orderid_wx_al" placeholder="可选，交易流水号" autocomplete="off" class="layui-input">
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">易支付单号</label>
+		<div class="layui-input-block">
+			<input type="text" name="trade_no" placeholder="可选，易支付单号" autocomplete="off" class="layui-input">
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">本站单号</label>
+		<div class="layui-input-block">
+			<div class="layui-form-mid layui-word-aux">提交后自动生成</div>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<label class="layui-form-label">支付类型</label>
+		<div class="layui-input-block">
+			<div class="layui-form-mid layui-word-aux">后台创建（backend）</div>
+		</div>
+	</div>
+	<div class="layui-form-item layer-footer">
+		<div class="layui-input-block">
+			<button class="layui-btn" lay-submit>提交录入</button>
+		</div>
+	</div>
+</form>
+{/block}
+
+{block name="script"}
+<script type="text/javascript">
+layui.use('yznForm', function() {
+    var yznForm = layui.yznForm;
+    yznForm.listen();
+});
+</script>
+{/block}

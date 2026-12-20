@@ -17,30 +17,30 @@
 	</blockquote>
 	<form class="theme-form" method="post" data-theme-form>
 		<div class="theme-form-row">
-			<label class="form-label">收款人姓名</label>
+			<label class="form-label" for="tx-amount-name">收款人姓名</label>
 			<div class="field-control">
-				<input type="text" class="form-control" value="{if $tixian_set['name']}{$tixian_set['name']}{else}未设置{/if}" readonly>
+				<input id="tx-amount-name" type="text" class="form-control" value="{if $tixian_set['name']}{$tixian_set['name']}{else}未设置{/if}" readonly>
 				<div class="form-text">以实名认证姓名为准，如需更改请联系平台管理员。</div>
 			</div>
 		</div>
 		<div class="theme-form-row">
-			<label class="form-label">收款人账号</label>
+			<label class="form-label" for="tx-amount-account">收款人账号</label>
 			<div class="field-control">
-				<input type="text" class="form-control" value="{if $tixian_set['account']}{$tixian_set['account']}{else}未设置{/if}" readonly>
+				<input id="tx-amount-account" type="text" class="form-control" value="{if $tixian_set['account']}{$tixian_set['account']}{else}未设置{/if}" readonly>
 				<div class="form-text">请确认收款人账号，如需更改请联系平台管理员。</div>
 			</div>
 		</div>
 		<div class="theme-form-row">
-			<label class="form-label">提现金额</label>
+			<label class="form-label" for="tx-amount">提现金额</label>
 			<div class="field-control">
-				<input type="text" name="amount" required placeholder="最大可提现 {$balance} 元" autocomplete="off" class="form-control">
+				<input id="tx-amount" type="text" name="amount" required placeholder="最大可提现 {$balance} 元" autocomplete="off" class="form-control">
 				<div class="form-text">单位：元，不得超过当前余额 {$balance} 元</div>
 			</div>
 		</div>
 		<div class="theme-form-row">
-			<label class="form-label">备注说明</label>
+			<label class="form-label" for="tx-remarks">备注说明</label>
 			<div class="field-control">
-				<textarea name="mc_remarks" placeholder="可免填" class="form-control"></textarea>
+				<textarea id="tx-remarks" name="mc_remarks" placeholder="可免填" class="form-control"></textarea>
 			</div>
 		</div>
 		<div class="form-actions">

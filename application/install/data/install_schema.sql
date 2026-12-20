@@ -370,6 +370,152 @@ CREATE TABLE `yzn_category_priv` (
   KEY `catid` (`catid`,`roleid`,`is_admin`,`action`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT='栏目权限表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_clientserve_cooperation`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_clientserve_cooperation` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '会员ID(访客固定0)',
+  `username` varchar(100) NOT NULL DEFAULT '' COMMENT '会员名',
+  `email` varchar(100) NOT NULL DEFAULT '' COMMENT '联系邮箱',
+  `status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '状态:0待受理 1处理中 2已完成 3已驳回',
+  `result` text COMMENT '最近一次受理结果',
+  `admin_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '受理管理员ID',
+  `admin_name` varchar(100) NOT NULL DEFAULT '' COMMENT '受理管理员',
+  `handle_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '最近受理时间',
+  `notify_status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '通知状态:0未发 1已发 2失败',
+  `notify_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '通知时间',
+  `ip` varchar(45) NOT NULL DEFAULT '' COMMENT '提交IP',
+  `user_agent` varchar(255) NOT NULL DEFAULT '' COMMENT '提交UA',
+  `category` varchar(16) NOT NULL DEFAULT '' COMMENT '类别:agent/upstream/other',
+  `phone` varchar(20) NOT NULL DEFAULT '' COMMENT '手机号',
+  `wechat` varchar(50) NOT NULL DEFAULT '' COMMENT '微信号',
+  `content` text COMMENT '合作留言',
+  `document` varchar(255) NOT NULL DEFAULT '' COMMENT '合作文档(选填，PDF 相对 public 路径)',
+  `inputtime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '提交时间',
+  `updatetime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_status_inputtime` (`status`,`inputtime`),
+  KEY `idx_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户服务-商务合作申请';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_clientserve_custom`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_clientserve_custom` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '会员ID',
+  `username` varchar(100) NOT NULL DEFAULT '' COMMENT '会员名',
+  `email` varchar(100) NOT NULL DEFAULT '' COMMENT '联系邮箱',
+  `status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '状态:0待受理 1处理中 2已完成 3已驳回',
+  `result` text COMMENT '最近一次受理结果',
+  `admin_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '受理管理员ID',
+  `admin_name` varchar(100) NOT NULL DEFAULT '' COMMENT '受理管理员',
+  `handle_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '最近受理时间',
+  `notify_status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '通知状态:0未发 1已发 2失败',
+  `notify_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '通知时间',
+  `ip` varchar(45) NOT NULL DEFAULT '' COMMENT '提交IP',
+  `user_agent` varchar(255) NOT NULL DEFAULT '' COMMENT '提交UA',
+  `category` varchar(16) NOT NULL DEFAULT '' COMMENT '类别:api/skill',
+  `ref_url` varchar(255) NOT NULL DEFAULT '' COMMENT '参考站外网址',
+  `content` text COMMENT '详情描述',
+  `document` varchar(255) NOT NULL DEFAULT '' COMMENT '需求文档(选填，PDF 相对 public 路径)',
+  `inputtime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '提交时间',
+  `updatetime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_uid_inputtime` (`uid`,`inputtime`),
+  KEY `idx_status_inputtime` (`status`,`inputtime`),
+  KEY `idx_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户服务-接口定制申请';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_clientserve_feedback`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_clientserve_feedback` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '会员ID',
+  `username` varchar(100) NOT NULL DEFAULT '' COMMENT '会员名',
+  `email` varchar(100) NOT NULL DEFAULT '' COMMENT '联系邮箱',
+  `status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '状态:0待受理 1处理中 2已完成 3已驳回',
+  `result` text COMMENT '最近一次受理结果',
+  `admin_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '受理管理员ID',
+  `admin_name` varchar(100) NOT NULL DEFAULT '' COMMENT '受理管理员',
+  `handle_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '最近受理时间',
+  `notify_status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '通知状态:0未发 1已发 2失败',
+  `notify_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '通知时间',
+  `ip` varchar(45) NOT NULL DEFAULT '' COMMENT '提交IP',
+  `user_agent` varchar(255) NOT NULL DEFAULT '' COMMENT '提交UA',
+  `category` varchar(16) NOT NULL DEFAULT '' COMMENT '类别:api/skill/platform',
+  `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT '接口标识/skill标识',
+  `page_url` varchar(255) NOT NULL DEFAULT '' COMMENT '平台功能页面URL',
+  `content` text COMMENT '问题描述',
+  `screenshots` text COMMENT '问题截图（JSON 数组，相对 public 路径，最多 6 张）',
+  `inputtime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '提交时间',
+  `updatetime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_uid_inputtime` (`uid`,`inputtime`),
+  KEY `idx_status_inputtime` (`status`,`inputtime`),
+  KEY `idx_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户服务-问题反馈';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_clientserve_invoice`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_clientserve_invoice` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '会员ID',
+  `username` varchar(100) NOT NULL DEFAULT '' COMMENT '会员名',
+  `email` varchar(100) NOT NULL DEFAULT '' COMMENT '联系邮箱',
+  `status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '状态:0待受理 1处理中 2已完成 3已驳回',
+  `result` text COMMENT '最近一次受理结果',
+  `admin_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '受理管理员ID',
+  `admin_name` varchar(100) NOT NULL DEFAULT '' COMMENT '受理管理员',
+  `handle_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '最近受理时间',
+  `notify_status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '通知状态:0未发 1已发 2失败',
+  `notify_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '通知时间',
+  `ip` varchar(45) NOT NULL DEFAULT '' COMMENT '提交IP',
+  `user_agent` varchar(255) NOT NULL DEFAULT '' COMMENT '提交UA',
+  `invoice_type` varchar(16) NOT NULL DEFAULT '' COMMENT '发票类型:normal普通/special专用',
+  `title_type` varchar(16) NOT NULL DEFAULT '' COMMENT '抬头类型:personal个人/company企业',
+  `invoice_title` varchar(150) NOT NULL DEFAULT '' COMMENT '发票抬头',
+  `tax_no` varchar(50) NOT NULL DEFAULT '' COMMENT '纳税人识别号',
+  `reg_addr` varchar(255) NOT NULL DEFAULT '' COMMENT '注册地址',
+  `reg_tel` varchar(50) NOT NULL DEFAULT '' COMMENT '注册电话',
+  `bank_name` varchar(100) NOT NULL DEFAULT '' COMMENT '开户银行',
+  `bank_account` varchar(50) NOT NULL DEFAULT '' COMMENT '银行账号',
+  `order_ids` varchar(255) NOT NULL DEFAULT '' COMMENT '关联订单ID(xt_order.id逗号分隔)',
+  `amount` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '开票金额',
+  `remark` varchar(255) NOT NULL DEFAULT '' COMMENT '备注',
+  `invoice_no` varchar(50) NOT NULL DEFAULT '' COMMENT '发票号码(后台录入)',
+  `invoice_date` date DEFAULT NULL COMMENT '开票日期(后台录入)',
+  `attachment` varchar(255) NOT NULL DEFAULT '' COMMENT '发票文件相对public路径',
+  `inputtime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '提交时间',
+  `updatetime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_uid_inputtime` (`uid`,`inputtime`),
+  KEY `idx_status_inputtime` (`status`,`inputtime`),
+  KEY `idx_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户服务-订单发票申请';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_clientserve_invoice_profile`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_clientserve_invoice_profile` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '会员ID',
+  `title_type` varchar(16) NOT NULL DEFAULT '' COMMENT '主体类型:personal个人/company企业',
+  `title_name` varchar(150) NOT NULL DEFAULT '' COMMENT '主体全称',
+  `tax_no` varchar(50) NOT NULL DEFAULT '' COMMENT '纳税人识别号(企业必填)',
+  `reg_addr` varchar(255) NOT NULL DEFAULT '' COMMENT '注册地址(企业必填)',
+  `reg_tel` varchar(50) NOT NULL DEFAULT '' COMMENT '注册电话(企业必填)',
+  `bank_name` varchar(100) NOT NULL DEFAULT '' COMMENT '开户银行(企业必填)',
+  `bank_account` varchar(50) NOT NULL DEFAULT '' COMMENT '银行账号(企业必填)',
+  `inputtime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `updatetime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_uid_inputtime` (`uid`,`inputtime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户服务-用户开票信息';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_comments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -543,7 +689,7 @@ DROP TABLE IF EXISTS `yzn_getapi_postpaid_bill`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `yzn_getapi_postpaid_bill` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `bill_no` varchar(32) NOT NULL COMMENT '账单号，与 上游 postpaid_bill.bill_no 一致',
+  `bill_no` varchar(32) NOT NULL COMMENT '账单号，与上游 postpaid_bill.bill_no 一致',
   `jk_mark` varchar(64) NOT NULL COMMENT '接口标识',
   `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '扣费会员 uid',
   `cx_code` varchar(64) NOT NULL DEFAULT '' COMMENT '应用标识',
@@ -559,7 +705,7 @@ CREATE TABLE `yzn_getapi_postpaid_bill` (
   `spend_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT 'pay_spend 流水号',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `settled_at` datetime DEFAULT NULL,
-  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '上游 平台 UID',
+  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '上游平台 UID',
   `intent_no` varchar(32) NOT NULL DEFAULT '' COMMENT '调用前 intent 编号',
   `deduct_amount` decimal(14,4) DEFAULT NULL COMMENT '4位实扣点数',
   `payload_hash` char(64) NOT NULL DEFAULT '' COMMENT 'v2报文哈希',
@@ -571,7 +717,7 @@ CREATE TABLE `yzn_getapi_postpaid_bill` (
   KEY `idx_cx` (`cx_code`),
   KEY `idx_platform_bill` (`platform_uid`,`bill_no`),
   KEY `idx_intent` (`intent_no`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（本站 侧）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（本站）';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_getapi_postpaid_intent`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -674,7 +820,7 @@ CREATE TABLE `yzn_getapi_product` (
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数(per_upstream_cost专用,实际扣费=上游成本×倍数)',
   `prepay_point` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '按量付费预扣点数金额(元)，0=未配置禁调',
   `price_des` varchar(255) NOT NULL DEFAULT '' COMMENT '后付费价格描述(per_upstream_cost专用,前台展示,如1.00元/每秒)',
-  `price_rules` text COMMENT '后付费档位展示 JSON，源自 上游 billing.py 派生',
+  `price_rules` text COMMENT '后付费档位展示 JSON，源自上游 billing.py 派生',
   `api_doc_url` varchar(500) NOT NULL DEFAULT '' COMMENT 'API??URL',
   `is_hot` tinyint(1) NOT NULL DEFAULT '0' COMMENT '热门推荐:1是0否',
   `log_disabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '日志开关 0=开启 1=关闭',
@@ -1163,33 +1309,6 @@ CREATE TABLE `yzn_page` (
   PRIMARY KEY (`catid`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT='单页内容表';
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `yzn_pay_account`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `yzn_pay_account` (
-  `id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT COMMENT '交易ID',
-  `trade_sn` varchar(255) NOT NULL COMMENT '订单ID',
-  `uid` int(11) unsigned NOT NULL COMMENT '用户ID',
-  `username` char(16) DEFAULT NULL COMMENT '用户名',
-  `money` decimal(11,4) NOT NULL COMMENT '金额(元/点数，支持小数)',
-  `addtime` int(10) DEFAULT '0' COMMENT '添加时间',
-  `paytime` int(10) DEFAULT '0' COMMENT '支付时间',
-  `usernote` char(255) DEFAULT '' COMMENT '备注',
-  `pay_type` enum('offline','recharge','selfincome','online') DEFAULT 'recharge' COMMENT '支付类型',
-  `payment` char(90) DEFAULT NULL COMMENT '支付方式名称',
-  `type` tinyint(1) unsigned NOT NULL DEFAULT '1' COMMENT '1金钱or2点数',
-  `ip` char(15) DEFAULT '' COMMENT '操作IP',
-  `status` enum('succ','failed','error','progress','timeout','cancel','waitting','unpay') NOT NULL DEFAULT 'unpay' COMMENT '状态',
-  `adminnote` char(20) DEFAULT '' COMMENT '管理员记录',
-  `orderid_id` varchar(255) DEFAULT NULL COMMENT '关联订单号',
-  `leixing` varchar(255) DEFAULT NULL COMMENT '类型',
-  PRIMARY KEY (`id`,`trade_sn`) USING BTREE,
-  UNIQUE KEY `trade_sn` (`trade_sn`) USING BTREE,
-  KEY `status` (`status`),
-  KEY `uid` (`uid`),
-  KEY `qita` (`trade_sn`,`money`,`status`,`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='交易数据表';
-/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_pay_card`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -1234,6 +1353,24 @@ CREATE TABLE `yzn_pay_depositrefund` (
   KEY `inputtime` (`inputtime`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='保证金退款申请记录';
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_pay_fund_log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_pay_fund_log` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT '主表ID',
+  `uid` int(11) unsigned NOT NULL DEFAULT '0' COMMENT '用户UID',
+  `money_type` varchar(20) NOT NULL DEFAULT '' COMMENT '货币类型：point点数/amount余额/pointcard积分',
+  `money_number` decimal(16,4) NOT NULL DEFAULT '0.0000' COMMENT '货币数量',
+  `category` varchar(10) NOT NULL DEFAULT 'add' COMMENT 'add=增加，reduce=减少',
+  `notes` varchar(500) NOT NULL DEFAULT '' COMMENT '备注/说明',
+  `inputtime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `updatetime` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_uid_category_inputtime` (`uid`,`category`,`inputtime`),
+  KEY `idx_uid_money_type` (`uid`,`money_type`),
+  KEY `idx_inputtime` (`inputtime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='资金收入/支出日志表';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_pay_payment`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -1266,28 +1403,6 @@ CREATE TABLE `yzn_pay_rebate` (
   KEY `idx_sj_uid` (`sj_uid`),
   KEY `idx_uid` (`uid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='返佣订单';
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `yzn_pay_spend`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `yzn_pay_spend` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT '消费ID',
-  `creat_at` varchar(255) NOT NULL COMMENT '消费流水号',
-  `uid` int(11) unsigned NOT NULL COMMENT '用户ID',
-  `username` char(16) DEFAULT NULL COMMENT '用户名',
-  `type` tinyint(1) unsigned NOT NULL DEFAULT '1' COMMENT '1金钱or2点数',
-  `money` decimal(11,4) NOT NULL,
-  `msg` varchar(255) DEFAULT NULL COMMENT '类型说明',
-  `addtime` int(10) NOT NULL DEFAULT '0' COMMENT '添加时间',
-  `ip` char(15) DEFAULT '' COMMENT '操作IP',
-  `remarks` char(255) DEFAULT NULL COMMENT '备注说明',
-  `orderid_id` varchar(255) DEFAULT NULL COMMENT '关联订单号',
-  `event` varchar(255) DEFAULT NULL COMMENT '事件',
-  PRIMARY KEY (`id`,`creat_at`) USING BTREE,
-  KEY `type` (`type`),
-  KEY `creat_at` (`creat_at`),
-  KEY `uid` (`uid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='消费记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_pay_transfer`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1636,10 +1751,9 @@ CREATE TABLE `yzn_xt_order` (
   `refund` tinyint(1) DEFAULT NULL COMMENT '是否有退款（1=是）',
   `out_trade_no` varchar(255) COLLATE utf8_unicode_ci NOT NULL COMMENT '请求流水号',
   `return_url` text COLLATE utf8_unicode_ci COMMENT '同步跳转URL',
-  `notify_url` text COLLATE utf8_unicode_ci COMMENT '异步回调地址',
   `pid` int(11) DEFAULT '1' COMMENT '支付PID',
-  `orderno` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL COMMENT '系统订单号',
   `refund_amount` decimal(10,2) DEFAULT NULL COMMENT '退款金额',
+  `invoice` tinyint(1) NOT NULL DEFAULT '0' COMMENT '发票申请状态：0=未开发票，1=已开发票',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `out_trade_no` (`out_trade_no`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci COMMENT='系统订单表模型表';

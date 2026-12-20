@@ -249,7 +249,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_bill` (
   `protocol_version` tinyint(3) unsigned NOT NULL DEFAULT '2' COMMENT '1=历史v1,2=v2',
   `settle_status` varchar(16) NOT NULL DEFAULT 'unsettled' COMMENT 'unsettled/settled/failed/duplicated',
   `settle_way` varchar(16) NOT NULL DEFAULT 'notice' COMMENT 'notice=被动通知 / pull=主动查询',
-  `spend_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT 'pay_spend 流水号',
+  `spend_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT '资金日志订单号（pay_fund_log.notes 订单号）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `settled_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),

@@ -25,7 +25,7 @@
 				<div class="card-body">
 					{if $dt['appkey']}
 					<div class="theme-form-row">
-						<label class="form-label">主key（appkey）</label>
+						<label class="form-label" for="main-key-input">主key（appkey）</label>
 						<div class="field-control field-wide input-with-action">
 							<input id="main-key-input" type="text" class="form-control key-input" value="{$dt['appkey_mask']}" autocomplete="off" disabled>
 							<a class="btn btn-outline-warning" id="btn-main-key" data-field="main_key">查看全部</a>
@@ -57,14 +57,14 @@
 					<form class="theme-form" method="post" data-theme-form>
 						<input type="hidden" name="action" value="save_main" />
 						<div class="theme-form-row">
-							<label class="form-label">主key 调用开关</label>
+							<div class="form-label">主key 调用开关</div>
 							<div class="field-control form-check-list">
 								<label class="form-check"><input class="form-check-input" type="radio" name="appkey_enabled" value="1" {if $dt['appkey_enabled'] == 1}checked{/if}><span class="form-check-label">开启</span></label>
 								<label class="form-check"><input class="form-check-input" type="radio" name="appkey_enabled" value="0" {if $dt['appkey_enabled'] == 0}checked{/if}><span class="form-check-label">关闭</span></label>
 							</div>
 						</div>
 						<div class="theme-form-row">
-							<label class="form-label">主key IP白名单开关</label>
+							<div class="form-label">主key IP白名单开关</div>
 							<div class="field-control form-check-list">
 								<label class="form-check"><input class="form-check-input" type="radio" name="ip_whitelist_enabled" value="1" {if $dt['ip_whitelist_enabled'] == 1}checked{/if} data-form-filter="mainIpSwitch"><span class="form-check-label">开启</span></label>
 								<label class="form-check"><input class="form-check-input" type="radio" name="ip_whitelist_enabled" value="0" {if $dt['ip_whitelist_enabled'] == 0}checked{/if} data-form-filter="mainIpSwitch"><span class="form-check-label">关闭</span></label>
@@ -72,9 +72,9 @@
 							<div class="form-text">启用后仅白名单内的 IP/IP段 可调用接口。<b>开关开启而列表为空 = 全部拒绝</b></div>
 						</div>
 						<div class="theme-form-row theme-ip-block{if $dt['ip_whitelist_enabled'] == 1} is-open{/if}" id="mainIpBlock">
-							<label class="form-label">主key IP白名单列表</label>
+							<label class="form-label" for="main-ip-whitelist">主key IP白名单列表</label>
 							<div class="field-control">
-								<textarea name="ip_whitelist" placeholder="每行一个 IP 或 CIDR 网段，如：&#10;192.168.1.1&#10;10.0.0.0/8&#10;2408:8207::/32" class="form-control theme-textarea">{$dt['ip_whitelist']}</textarea>
+								<textarea id="main-ip-whitelist" name="ip_whitelist" placeholder="每行一个 IP 或 CIDR 网段，如：&#10;192.168.1.1&#10;10.0.0.0/8&#10;2408:8207::/32" class="form-control theme-textarea">{$dt['ip_whitelist']}</textarea>
 								<div class="form-text">支持 IPv4 / IPv6 精确地址与 CIDR 网段，可用换行或逗号分隔</div>
 							</div>
 						</div>
@@ -102,7 +102,7 @@
 				<div class="card-body">
 					{if $dt['dep_key']}
 					<div class="theme-form-row">
-						<label class="form-label">副key（dep_key）</label>
+						<label class="form-label" for="dep-key-input">副key（dep_key）</label>
 						<div class="field-control field-wide input-with-action">
 							<input id="dep-key-input" type="text" class="form-control key-input" value="{$dt['dep_key_mask']}" autocomplete="off" disabled>
 							<a class="btn btn-outline-warning" id="btn-dep-key" data-field="dep_key">查看全部</a>
@@ -132,14 +132,14 @@
 					<form class="theme-form" method="post" data-theme-form>
 						<input type="hidden" name="action" value="save_dep" />
 						<div class="theme-form-row">
-							<label class="form-label">副key 调用开关</label>
+							<div class="form-label">副key 调用开关</div>
 							<div class="field-control form-check-list">
 								<label class="form-check"><input class="form-check-input" type="radio" name="dep_enabled" value="1" {if $dt['dep_enabled'] == 1}checked{/if}><span class="form-check-label">开启</span></label>
 								<label class="form-check"><input class="form-check-input" type="radio" name="dep_enabled" value="0" {if $dt['dep_enabled'] == 0}checked{/if}><span class="form-check-label">关闭</span></label>
 							</div>
 						</div>
 						<div class="theme-form-row">
-							<label class="form-label">副key IP白名单开关</label>
+							<div class="form-label">副key IP白名单开关</div>
 							<div class="field-control form-check-list">
 								<label class="form-check"><input class="form-check-input" type="radio" name="dep_ip_whitelist_enabled" value="1" {if $dt['dep_ip_whitelist_enabled'] == 1}checked{/if} data-form-filter="depIpSwitch"><span class="form-check-label">开启</span></label>
 								<label class="form-check"><input class="form-check-input" type="radio" name="dep_ip_whitelist_enabled" value="0" {if $dt['dep_ip_whitelist_enabled'] == 0}checked{/if} data-form-filter="depIpSwitch"><span class="form-check-label">关闭</span></label>
@@ -147,9 +147,9 @@
 							<div class="form-text">启用后仅白名单内的 IP/IP段 可调用接口。<b>开关开启而列表为空 = 全部拒绝</b></div>
 						</div>
 						<div class="theme-form-row theme-ip-block{if $dt['dep_ip_whitelist_enabled'] == 1} is-open{/if}" id="depIpBlock">
-							<label class="form-label">副key IP白名单列表</label>
+							<label class="form-label" for="dep-ip-whitelist">副key IP白名单列表</label>
 							<div class="field-control">
-								<textarea name="dep_ip_whitelist" placeholder="每行一个 IP 或 CIDR 网段，如：&#10;192.168.1.1&#10;10.0.0.0/8&#10;2408:8207::/32" class="form-control theme-textarea">{$dt['dep_ip_whitelist']}</textarea>
+								<textarea id="dep-ip-whitelist" name="dep_ip_whitelist" placeholder="每行一个 IP 或 CIDR 网段，如：&#10;192.168.1.1&#10;10.0.0.0/8&#10;2408:8207::/32" class="form-control theme-textarea">{$dt['dep_ip_whitelist']}</textarea>
 								<div class="form-text">支持 IPv4 / IPv6 精确地址与 CIDR 网段，可用换行或逗号分隔</div>
 							</div>
 						</div>
@@ -170,7 +170,7 @@
 					<form class="theme-form" method="post" data-theme-form>
 						<input type="hidden" name="action" value="save_common" />
 						<div class="theme-form-row">
-							<label class="form-label">API 调用总开关</label>
+							<div class="form-label">API 调用总开关</div>
 							<div class="field-control form-check-list">
 								<label class="form-check"><input class="form-check-input" type="radio" name="api_enabled" value="1" {if $dt['api_enabled'] == 1}checked{/if}><span class="form-check-label">开启</span></label>
 								<label class="form-check"><input class="form-check-input" type="radio" name="api_enabled" value="0" {if $dt['api_enabled'] == 0}checked{/if}><span class="form-check-label">关闭</span></label>
@@ -178,7 +178,7 @@
 							<div class="form-text">账号级总闸：关闭后<b>两把 key 在 API 与 MCP 两个通道全部被拒</b>。只想停一把 key 请到对应的「主key」/「副key」Tab 关它自己的开关</div>
 						</div>
 						<div class="theme-form-row">
-							<label class="form-label">自动添加接口开关</label>
+							<div class="form-label">自动添加接口开关</div>
 							<div class="field-control form-check-list">
 								<label class="form-check"><input class="form-check-input" type="radio" name="adj_api_open" value="1" {if $dt['adj_api_open'] == 1}checked{/if}><span class="form-check-label">开启</span></label>
 								<label class="form-check"><input class="form-check-input" type="radio" name="adj_api_open" value="0" {if $dt['adj_api_open'] == 0}checked{/if}><span class="form-check-label">关闭</span></label>

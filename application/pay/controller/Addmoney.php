@@ -6,6 +6,7 @@
 
 namespace app\pay\controller;
 use app\common\library\PayService;
+use app\pay\library\FundLog;
 use app\pay\library\PayConfig;
 use think\Db;
 
@@ -173,21 +174,10 @@ class Addmoney extends Cmsbase {
 					throw new \Exception('该充值卡已被使用');
 				}
 				$r = Db::name('member')->where('id', $uid)->setInc('point', $points);
-				if ($r === false) {
+				if ($r === false || (int) $r === 0) {
 					throw new \Exception('增加点数失败');
 				}
-				Db::name('pay_account')->strict(false)->insertGetId([
-					'trade_sn' => 'PC' . $cardNo,
-					'orderid_id' => (string)$card['id'],
-					'uid' => $uid,
-					'username' => $member['username'],
-					'money' => $points,
-					'type' => '2',
-					'usernote' => "卡密充值(卡号:{$cardNo})",
-					'addtime' => $now,
-					'paytime' => $now,
-					'status' => 'succ',
-				]);
+				FundLog::write($uid, FundLog::TYPE_POINT, $points, FundLog::CATEGORY_ADD, '卡密充值', '卡号：' . $cardNo . '，卡密ID：' . $card['id'], $now);
 				Db::commit();
 			} catch (\Exception $e) {
 				Db::rollback();

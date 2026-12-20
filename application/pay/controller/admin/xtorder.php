@@ -70,6 +70,110 @@ if ($_G['ymid']=='add') {
 	$htmlmbmc = "{$_W['controller']}/{$_W['action']}/add"; //模版目录
 }
 
+// 手动录入订单（对公转账等线下收款场景，便于用户申请发票与对账）
+if ($_G['ymid']=='create') {
+	if ($this->request->isPost()) {
+		$uid = $this->request->post('uid/d', 0);
+		$amountInput = trim((string)$this->request->post('amount/s', ''));
+		$rechargePoint = ($this->request->post('recharge_point/d', 0) === 1) ? 1 : 0;
+		$description = trim((string)$this->request->post('description/s', ''));
+		$orderidWxAl = trim((string)$this->request->post('orderid_wx_al/s', ''));
+		$tradeNo = trim((string)$this->request->post('trade_no/s', ''));
+
+		if ($uid <= 0) {
+			$this->error('请输入正确的用户UID');
+		}
+		if (!is_numeric($amountInput) || (float)$amountInput < 0.01) {
+			$this->error('请输入正确的金额（至少 0.01 元）');
+		}
+		$amount = number_format((float)$amountInput, 2, '.', '');
+		if ((float)$amount > 99999999.99) {
+			$this->error('金额超出上限（最大 99999999.99 元）');
+		}
+		if ($description === '') {
+			$this->error('请输入订单描述');
+		}
+		if (mb_strlen($description, 'UTF-8') > 255) {
+			$this->error('描述不能超过 255 字');
+		}
+		if (mb_strlen($orderidWxAl, 'UTF-8') > 255) {
+			$this->error('交易流水号不能超过 255 字');
+		}
+		if (mb_strlen($tradeNo, 'UTF-8') > 255) {
+			$this->error('易支付单号不能超过 255 字');
+		}
+		$member = Db::name('member')->where('id', $uid)->field('id,username')->find();
+		if (!$member) {
+			$this->error('UID 对应的用户不存在');
+		}
+		// 本站单号自动生成（与在线订单同一规则，唯一索引兜底）
+		$outTradeNo = '';
+		for ($i = 0; $i < 5; $i++) {
+			$candidate = \util\OrderNo::generate('PT', $uid);
+			if (!Db::name('xt_order')->where('out_trade_no', $candidate)->count()) {
+				$outTradeNo = $candidate;
+				break;
+			}
+		}
+		if ($outTradeNo === '') {
+			$this->error('本站单号生成失败，请重试');
+		}
+		$now = time();
+		$orderData = [
+			'uid'           => (int)$member['id'],
+			'username'      => mb_substr((string)$member['username'], 0, 20, 'UTF-8'),
+			'inputtime'     => $now,
+			'updatetime'    => $now,
+			'status'        => 1, //订单状态：已完成
+			'trade_no'      => $tradeNo,
+			'amount'        => $amount,
+			'event'         => 'addmoney_pay', //订单类型：点数充值（纳入可开票订单范围）
+			'description'   => $description,
+			'orderid_wx_al' => $orderidWxAl,
+			'pay_type'      => 'backend', //支付类型：后台创建
+			'pay_status'    => 1, //支付状态：已支付
+			'out_trade_no'  => $outTradeNo,
+			'pid'           => 1,
+			'invoice'       => 0,
+		];
+		Db::startTrans();
+		try {
+			$orderId = Db::name('xt_order')->insertGetId($orderData);
+			if (!$orderId) {
+				throw new \Exception('订单写入失败');
+			}
+			if ($rechargePoint === 1) {
+				// 1 元 = 1 点，与在线充值同一口径；资金流水写入 yzn_pay_fund_log
+				$points = number_format((float)$amount, 3, '.', '');
+				$r = Db::name('member')->where('id', (int)$member['id'])->setInc('point', $points);
+				if ($r === false || (int)$r === 0) {
+					throw new \Exception('增加点数失败');
+				}
+				\app\pay\library\FundLog::write(
+					$member['id'],
+					\app\pay\library\FundLog::TYPE_POINT,
+					$points,
+					\app\pay\library\FundLog::CATEGORY_ADD,
+					'后台充值',
+					'订单号：' . $outTradeNo . '，说明：' . $description,
+					$now
+				);
+			}
+			Db::commit();
+		} catch (\Throwable $e) {
+			Db::rollback();
+			$this->error('录入失败：' . $e->getMessage());
+		}
+		$this->success('订单录入成功');
+	}
+	// 模版赋值
+	$this->assign([
+		'_W' => $_W, //全局变量
+		'_G' => $_G, //URL地址中的参数
+	]);
+	$htmlmbmc = "{$_W['controller']}/{$_W['action']}/create"; //模版目录
+}
+
 // 退款
 if ($_G['ymid']=='refund') {
 	$id = $this->request->param('id/d', 0);

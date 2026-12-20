@@ -210,7 +210,7 @@ class PostpaidIntentService
                 . '，上游账单超 72 小时未到达，全额退还预扣 ' . $amount . ' 元（若账单后续到达将按实际消费全额结算）';
             try {
                 BillingService::refund((int) $row['uid'], $amount, BillingService::makeOrderNo('PR'),
-                    $reason, $intentNo, ['created', 'upstream_started', 'upstream_finished', 'unknown', 'failed']);
+                    $reason, $intentNo, ['created', 'upstream_started', 'upstream_finished', 'unknown', 'failed'], '后付费返还');
                 $refunded++;
             } catch (\Throwable $e) {
                 // 单行失败不阻断其余；CAS 未命中（期间已结算/已退）属正常竞争，下轮重扫

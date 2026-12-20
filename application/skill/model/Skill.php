@@ -64,7 +64,12 @@ class Skill extends Model
     {
         static $map = null;
         if ($map === null) {
-            $map = Classify::column('name', 'mark');
+            // 分类映射缓存 300s（与前台 /skill 列表共用 front:skill:* 前缀）
+            $map = cache('front:skill:classify_map');
+            if (!is_array($map)) {
+                $map = Classify::column('name', 'mark');
+                cache('front:skill:classify_map', $map, 300);
+            }
         }
         $mark = isset($data['classify']) ? (string) $data['classify'] : '';
         return isset($map[$mark]) ? $map[$mark] : '';

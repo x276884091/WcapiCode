@@ -28,8 +28,7 @@ class General extends Command {
 	
 	// 执行命令逻辑
 	protected function execute(Input $input, Output $output) {
-		$this->account(); 
-		$this->spend();
+		$this->fund_log(); 
 		$this->msg_notification();
 		$this->member_loginlog();
 		$this->admin_loginlog();
@@ -49,22 +48,12 @@ class General extends Command {
 		$this->search_daily();
     }
 	
-	// 清理超过1年的积分增加流水日志（入账记录属财务凭证，留存1年）
-	// 只删 status=succ 终态行：旧回调路径靠 Account::settle() 查行落账，
-	// 未终态行保留防迟到支付无法入账（与后台一键清理的分级保护同口径）
-	protected function account() {
+	// 清理超过1年的资金日志（收入/支出财务凭证，留存1年；未结算后付费相关流水由 Retention 守卫保留）
+	protected function fund_log() {
 		$inputtime = strtotime('-365 day', time());
-		$result = Db::name('pay_account')->where('status', 'succ')->where('addtime', '<', $inputtime)->delete();
-		echo "清理超过1年的积分增加流水日志 - 成功删除 {$result} 条记录。";
-		echo PHP_EOL;
-	}
-	
-	// 清理超过1年的积分减少流水日志（消费记录属财务凭证，留存1年；未结算后付费流水由 Retention 守卫保留）
-	protected function spend() {
-		$inputtime = strtotime('-365 day', time());
-		$query = Db::name('pay_spend')->where('addtime', '<', $inputtime);
+		$query = Db::name('pay_fund_log')->where('inputtime', '<', $inputtime);
 		$result = \app\getapi\service\PostpaidRetention::protectSpendQuery($query)->delete();
-		echo "清理过期的积分减少流水日志 - 成功删除 {$result} 条记录。";
+		echo "清理超过1年的资金日志 - 成功删除 {$result} 条记录。";
 		echo PHP_EOL;
 	}
 	
@@ -117,8 +106,7 @@ class General extends Command {
 		echo PHP_EOL;
 	}
 
-	// 清理超过1年的充值订单：只删已支付终态(status=1)；
-	// 未支付行保留，与 pay_account「非终态保留防迟到回调」的保护语义一致
+	// 清理超过1年的充值订单：只删已支付终态(status=1) 的订单
 	protected function xt_order() {
 		$inputtime = strtotime('-365 day', time());
 		$result = Db::name('xt_order')->where('status', 1)->where('inputtime', '<', $inputtime)->delete();
@@ -152,7 +140,7 @@ class General extends Command {
 	}
 
 	// 清理已结算的上游通知账单（400天，判据在 PostpaidRetention）。
-	// 必须晚于 spend() 执行且留存长于 pay_spend 的365天：
+	// 必须晚于 fund_log() 执行且留存长于 pay_fund_log 的365天：
 	// protectSpendQuery 靠「存在已结算账单」放行 settle 消费流水，账单先删会让流水被永久保护。
 	protected function postpaid_bill() {
 		$query = Db::name('getapi_postpaid_bill');
@@ -190,31 +178,21 @@ class General extends Command {
 		}
 	}
 
-	// [已废弃] 消费网关扣费流水队列 gw:spend_queue → 批量写入 yzn_pay_spend
-	// 日志已改为同步写 DB，此方法仅清理历史残留队列数据
+	// [已废弃] 消费网关扣费流水队列 gw:spend_queue（yzn_pay_spend 已废弃，历史残留队列直接丢弃）
 	protected function spend_queue() {
 		$r = $this->getRedis();
 		if (!$r) {
-			echo "消费扣费流水队列 - Redis 不可用，跳过。";
+			echo "清理历史扣费流水队列 - Redis 不可用，跳过。";
 			echo PHP_EOL;
 			return;
 		}
-		$ok = 0; $fail = 0; $limit = 5000; // 单次上限，防止队列堆积导致执行超时
+		$discarded = 0; $limit = 5000; // 单次上限，防止队列堆积导致执行超时
 		for ($i = 0; $i < $limit; $i++) {
 			$raw = $r->rPop('gw:spend_queue');
 			if ($raw === false || $raw === null) break; // 队列已空
-			$entry = json_decode($raw, true);
-			if (!is_array($entry) || empty($entry)) { $fail++; continue; }
-			try {
-				Db::name('pay_spend')->strict(false)->insert($entry);
-				$ok++;
-			} catch (\Exception $e) {
-				$fail++;
-				$r->lPush('gw:spend_queue', $raw); // 落库失败塞回队列左端，下次重试（不丢数据）
-				\think\facade\Log::error('spend_queue 落库失败：' . $e->getMessage());
-			}
+			$discarded++;
 		}
-		echo "消费扣费流水队列 - 成功 {$ok} 条，失败 {$fail} 条。";
+		echo "清理历史扣费流水队列 - 丢弃 {$discarded} 条。";
 		echo PHP_EOL;
 	}
 

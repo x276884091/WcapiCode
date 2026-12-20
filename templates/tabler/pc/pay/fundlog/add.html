@@ -1,0 +1,27 @@
+{include file="../../overall/header_common" /}
+{/* 收支明细弹层（iframe 型，theme-dialog-body-frame 的 padding 为 0）：
+   改用「键值详情表」体裁 —— table.table.table-vcenter.theme-detail-table，
+   字段名进 th（120px、浅灰底），值进 td，没有列头 / 分页 / 行操作，
+   因此不套 .card.table-card 卡片壳；内边距由首层 .card-body 提供（16px 20px），
+   不套无提交动作的 <form>，长单号靠 .table-responsive 横向兜底。 */}
+<div class="card-body">
+	{if !empty($dt)}
+	<div class="table-responsive">
+		<table class="table table-vcenter theme-detail-table">
+			<tbody>
+				<tr><th>ID</th><td>{$dt['id']}</td></tr>
+				<tr><th>货币类型</th><td>{if $dt['money_type'] == 'point'}点数{elseif $dt['money_type'] == 'amount'}余额{elseif $dt['money_type'] == 'pointcard'}积分{else}未知{/if}</td></tr>
+				<tr><th>收支方向</th><td>{if $dt['category'] == 'add'}增加{elseif $dt['category'] == 'reduce'}减少{else}未知{/if}</td></tr>
+				<tr><th>货币数量</th><td>{:number_format($dt['money_number'], 4, '.', '')}</td></tr>
+				<tr><th>备注/说明</th><td>{if $dt['notes']}{$dt['notes']|nl2br}{else}-{/if}</td></tr>
+				<tr><th>创建时间</th><td>{:date('Y-m-d H:i:s', $dt['inputtime'])}</td></tr>
+				<tr><th>更新时间</th><td>{:date('Y-m-d H:i:s', $dt['updatetime'])}</td></tr>
+			</tbody>
+		</table>
+	</div>
+	{else}
+	<div class="text-muted">记录不存在或已删除</div>
+	{/if}
+</div>
+
+{include file="../../overall/footer_common" /}

@@ -455,7 +455,7 @@
    长页签（Objective-C）在窄屏横向滚动、且不得换行。
    页签条 → 内容的间距由 theme.css 的
    .theme-tabs .nav-tabs ~ .tab-content > .tab-pane{padding-top:16px} 提供，
-   此处不再给 .tab-content 叠内边距（历史上再加 14px，结果 30px 偏松，与 py 侧不一致）。
+   此处不再给 .tab-content 叠内边距（历史上再加 14px，结果 30px 偏松，与 上游不一致）。
    正文列表规则的项目符号/缩进泄漏见 theme.css 的 :where(.doc-content) 说明。 */
 .doc-content .theme-tabs-underline > .nav .theme-legacy { display: none; }
 .doc-content .theme-tabs-underline > .nav,

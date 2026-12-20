@@ -1,0 +1,70 @@
+/* 客户服务模块（/clientserve/**）页面级样式。
+   宽度与水平居中由 theme.css 的 .page-shell 统一提供，这里只补页面专属的纵向留白与上传控件。 */
+
+/* 四张前台提交表单（接口定制 / 问题反馈 / 发票申请 / 合作申请）的容器都是
+   <div class="main page-shell">，统一在这里给 PC 端内容卡与导航、页脚之间各留 20px 呼吸；
+   手机端 .page-shell 的 768 断点已自带 15px 上下 padding，无需叠加，所以本规则只在
+   769px 以上生效。只写 margin-block —— margin 简写会把 .page-shell 的 margin-inline:auto
+   清掉，容器会贴左。本文件仅 clientserve 模块加载，不会波及其它模块的 .page-shell。 */
+@media (min-width: 769px) {
+  .page-shell.main { margin-block: 20px; }
+}
+
+/* —— 工单附件上传（问题反馈截图 / 合作申请 PDF 文档）——
+   控件结构：选择按钮 + 隐藏的 <input type="file"> + 已选清单（缩略图或文件名 + 移除）；
+   清单项里带一个隐藏域 screenshots[] / document 随表单一起提交，值只在服务端按前缀与
+   扩展名白名单复核，前端展示只做体验优化。 */
+.ticket-upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ticket-upload-input { display: none; }
+.ticket-upload-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ticket-upload-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 6px 32px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.ticket-upload-item img {
+  width: 72px;
+  height: 56px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+}
+.ticket-upload-name {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ticket-upload-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ticket-upload-remove:hover { background: var(--danger-line); }
+/* 详情页只读缩略图：复用清单结构，不带移除按钮 */
+.ticket-upload-item.ticket-upload-static { padding-right: 6px; }

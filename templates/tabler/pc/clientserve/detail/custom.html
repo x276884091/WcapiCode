@@ -1,0 +1,23 @@
+{include file="../../overall/header_common" /}
+{/* 只读详情（iframe 弹层）：键值详情表体裁，字段名进 th、值进 td，不套 .card.table-card、不套 form */}
+<div class="card-body">
+	<div class="table-responsive">
+		<table class="table table-vcenter theme-detail-table">
+			<tbody>
+				<tr><th>申请编号</th><td>{$code}</td></tr>
+				<tr><th>申请类别</th><td>{$categoryText}</td></tr>
+				<tr><th>提交时间</th><td>{:date('Y-m-d H:i:s', $row['inputtime'])}</td></tr>
+				<tr><th>联系邮箱</th><td>{$row.email}</td></tr>
+				<tr><th>参考站外网址</th><td>{if $row['ref_url']}<a href="{$row.ref_url}" target="_blank" rel="noopener">{$row.ref_url}</a>{else}-{/if}</td></tr>
+				<tr><th>详情描述</th><td>{$row.content|nl2br}</td></tr>
+				<tr><th>需求文档</th><td>{if $documentUrl}<a href="{$documentUrl}" target="_blank" rel="noopener">查看需求文档</a>{else}-{/if}</td></tr>
+				<tr><th>受理状态</th><td>{$statusText}</td></tr>
+				<tr><th>处理结果</th><td>{if $row['result']}{$row.result|nl2br}{else}-{/if}</td></tr>
+				<tr><th>受理人</th><td>{if $row['admin_name']}{$row.admin_name}{else}-{/if}</td></tr>
+				<tr><th>受理时间</th><td>{if $row['handle_time']}{:date('Y-m-d H:i:s', $row['handle_time'])}{else}-{/if}</td></tr>
+				<tr><th>通知状态</th><td>{$notifyStatusText}</td></tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+{include file="../../overall/footer_common" /}

@@ -318,7 +318,7 @@ p { margin: 0; }
 
 /* ===== 通用按钮 =====
    此处原有的 `.btn { background-color: var(--hp-primary); color: #fff; border: none }`
-   与 `.btn:hover { opacity: .85; color: #fff }` 已删除，勿再从 py 侧同步带回。
+   与 `.btn:hover { opacity: .85; color: #fff }` 已删除，勿再从 上游同步带回。
    原因：本文件在 header_common.html 里排在 tabler.min.css 之后，而 Tabler 的按钮是
    由 `.btn { color: var(--tblr-btn-color); background-color: var(--tblr-btn-bg);
    border: var(--tblr-btn-border-width) solid var(--tblr-btn-border-color) }` 这套变量驱动的。
@@ -346,7 +346,7 @@ p { margin: 0; }
 
 /* ===== 通用卡片 =====
    此处原有的 `.card { background / border-radius / box-shadow / transition }` 与
-   `.card:hover { box-shadow; transform: translateY(-4px) }` 已删除，勿再从 py 侧同步带回。
+   `.card:hover { box-shadow; transform: translateY(-4px) }` 已删除，勿再从 上游同步带回。
    原因与本文件上方的 `.btn` 完全相同：本文件排在 theme.css 之前，而 theme.css 第 3 节
    用同一特异性 (0,1,0) 重新声明了 `.card`，只因为源序更晚才生效——两套声明长期并存，
    改 theme.css 时经常出现「改了没反应」，实际是被这里悄悄顶掉；`.card:hover` 更麻烦：

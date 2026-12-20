@@ -31,8 +31,12 @@
 <script type="text/html" id="pay_type">
 {literal}{{if d.pay_type =='alipay'}}{/literal}
 	支付宝
-{literal}{{else}}{/literal}
+{literal}{{else if d.pay_type =='wxpay'}}{/literal}
 	微信
+{literal}{{else if d.pay_type =='backend'}}{/literal}
+	后台创建
+{literal}{{else}}{/literal}
+	{{d.pay_type}}
 {literal}{{/if}}{/literal}
 </script>
 <!-- 表格内容充填 -->
@@ -57,8 +61,7 @@ var util = Theme.util;
 		url: "{:url('point')}?ymid=list&event=addmoney_pay",
         cols: [[
 			//{ type: 'checkbox'}, // 全选操作
-			{ field: 'out_trade_no', width: 200, title: '请求单号' },
-			{ field: 'orderno', width: 220, title: '系统单号' },
+			{ field: 'out_trade_no', width: 200, title: '本站单号' },
 			{ field: 'description', title: '描述' },
 			{ field: 'amount', width: 100, title: '金额' },
 			{ field: 'pay_type', width: 100, title: '支付方式',templet: '#pay_type'},

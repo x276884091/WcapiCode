@@ -10,9 +10,9 @@
 		</blockquote>
 		<form class="theme-form" method="post" data-theme-form>
 			<div class="theme-form-row">
-				<label class="form-label"><span class="req-mark">*</span>选择接口</label>
+				<label class="form-label" for="subscribe-product"><span class="req-mark">*</span>选择接口</label>
 				<div class="field-control">
-					<select name="product_id" class="form-select" required>
+					<select id="subscribe-product" name="product_id" class="form-select" required>
 						<option value="">请选择API接口</option>
 						{volist name="products" id="prod"}
 						{if !in_array($prod['id'], $subIds)}

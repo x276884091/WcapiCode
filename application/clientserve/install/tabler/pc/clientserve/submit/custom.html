@@ -1,0 +1,120 @@
+{include file="../../overall/header_menu" /}
+<div class="main page-shell">
+	<div class="card">
+		<div class="card-header"><h5 class="mb-0"><i class="ti ti-headset me-1"></i> 接口定制申请</h5></div>
+		<div class="card-body">
+			<form class="theme-form" method="post" data-theme-form>
+				<div class="theme-form-row">
+					<div class="form-label"><span class="req-mark">*</span>申请类别</div>
+					<div class="field-control">
+						<div class="form-check-list">
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="category" value="api" checked>
+								<span class="form-check-label">API接口</span>
+							</label>
+							<label class="form-check">
+								<input type="radio" class="form-check-input" name="category" value="skill">
+								<span class="form-check-label">skill</span>
+							</label>
+						</div>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="custom-ref-url">参考站外网址</label>
+					<div class="field-control">
+						<input id="custom-ref-url" type="url" name="ref_url" maxlength="255" placeholder="https://www.phpwc.cn/docs/api/ipquery#intro" autocomplete="off" class="form-control">
+						<div class="form-text">选填。如有同类接口可提供参考链接（仅支持 http/https）。</div>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="custom-email"><span class="req-mark">*</span>联系邮箱</label>
+					<div class="field-control">
+						<input id="custom-email" type="email" name="email" required maxlength="100" value="{$defaultEmail}" placeholder="用于接收受理结果通知" autocomplete="off" class="form-control">
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="custom-content"><span class="req-mark">*</span>详情描述</label>
+					<div class="field-control">
+						<textarea id="custom-content" name="content" required minlength="10" maxlength="2000" rows="6" placeholder="请描述你的接口定制需求：功能说明、输入输出参数、预期调用量等（10~2000 字）" class="form-control"></textarea>
+					</div>
+				</div>
+				<div class="theme-form-row">
+					<label class="form-label" for="customDocInput">需求文档</label>
+					<div class="field-control">
+						<div class="ticket-upload">
+							<div class="ticket-upload-actions">
+								<button type="button" class="btn btn-outline-primary btn-sm" id="customDocPick"><i class="ti ti-file-upload me-1"></i>选择 PDF 文档</button>
+								<input type="file" class="ticket-upload-input" id="customDocInput" accept="application/pdf,.pdf">
+								<span class="form-text">支持 PDF 格式，不超过 10MB，可不传</span>
+							</div>
+							<ul class="ticket-upload-list" id="customDocList"></ul>
+						</div>
+					</div>
+				</div>
+				<div class="form-actions">
+					<button class="btn btn-primary" type="submit">提交申请</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+<script>
+// 需求文档：单份 PDF，上传成功后把相对 public 的路径写进隐藏域随表单提交
+(function () {
+	var $list = $('#customDocList');
+	$('#customDocPick').on('click', function () {
+		$('#customDocInput').trigger('click');
+	});
+	$('#customDocInput').on('change', function () {
+		var file = (this.files || [])[0];
+		this.value = '';
+		if (!file) return;
+		if (!/\.pdf$/i.test(file.name)) {
+			Theme.dialog.msg('需求文档仅支持 PDF 格式', 'error');
+			return;
+		}
+		if (file.size > 10 * 1024 * 1024) {
+			Theme.dialog.msg('需求文档不能超过 10MB', 'error');
+			return;
+		}
+		var form = new FormData();
+		form.append('file', file);
+		$('#customDocPick').prop('disabled', true);
+		$.ajax({
+			url: '/clientserve/upload?kind=custom',
+			type: 'POST',
+			data: form,
+			processData: false,
+			contentType: false,
+			dataType: 'json'
+		}).done(function (res) {
+			if (!res || (res.code !== 1 && res.code !== '1') || !res.data || !res.data.path) {
+				Theme.dialog.msg((res && res.msg) ? res.msg : '上传失败，请稍后重试', 'error');
+				return;
+			}
+			$list.empty().append(
+				$('<li class="ticket-upload-item"></li>')
+					.append($('<span class="ticket-upload-name"></span>').text(file.name))
+					.append($('<input type="hidden" name="document">').val(res.data.path))
+					.append($('<button type="button" class="ticket-upload-remove" title="移除">&times;</button>').on('click', function () {
+						$list.empty();
+					}))
+			);
+		}).fail(function () {
+			Theme.dialog.msg('上传失败，请稍后重试', 'error');
+		}).always(function () {
+			$('#customDocPick').prop('disabled', false);
+		});
+	});
+})();
+
+Theme.form.listen('', function (res) {
+	Theme.dialog.msg(res.msg, {
+		icon: 1
+	}, function () {
+		window.location.href = res.url || '/clientserve/custom';
+	});
+	return false;
+});
+</script>
+{include file="../../overall/footer" /}

@@ -49,6 +49,8 @@
 	<span class="layui-btn layui-btn-xs">网银支付</span>
 {{# } else if(d.pay_type =='yunshanfu'){ }}
 	<span class="layui-btn layui-btn-xs">云闪付</span>
+{{# } else if(d.pay_type =='backend'){ }}
+	<span class="layui-btn layui-btn-normal layui-btn-xs">后台创建</span>
 {{# } else { }}
 	<span class="layui-btn layui-btn-primary layui-btn-xs">{{d.pay_type || '-'}}</span>
 {{# } }}
@@ -123,10 +125,20 @@ layui.use('yznTable', function() {
         init: init,
         id: 'currentTable',
         elem: '#currentTable',
-        toolbar: ['refresh'],
+        toolbar: ['refresh',
+			[{
+				text: '手动录入订单',
+				title: '手动录入订单',
+				url: "{:url('xtorder')}?ymid=create",
+				method: 'open',
+				icon: 'iconfont icon-add',
+				class: 'layui-btn layui-btn-normal layui-btn-sm',
+				extend: 'data-width="600" data-height="640"'
+			}]
+		],
 		url: "{:url('xtorder')}?ymid=list",
         cols: [[
-			{ field: 'out_trade_no', width: 200, title: '请求单号',
+			{ field: 'out_trade_no', width: 200, title: '本站单号',
 				templet: function(data){
 					return '<span style="color:#1e9fff;font-weight:bold;">' + (data.out_trade_no || '-') + '</span>';
 				}
