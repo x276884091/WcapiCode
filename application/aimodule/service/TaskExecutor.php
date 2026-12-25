@@ -506,6 +506,10 @@ class TaskExecutor
         $map = [
             'per_call'          => '按次计费',
             'per_input_chars'   => '按输入字符计费',
+            'per_image'         => '按张数计费',
+            'per_page'          => '按页数计费',
+            'per_second'        => '按时长计费',
+            'per_size'          => '按文件大小计费',
             'per_upstream_cost' => '按用量后付费',
         ];
         return isset($map[$mode]) ? $map[$mode] : '详见接口详情页';
@@ -520,7 +524,15 @@ class TaskExecutor
             case 'per_call':
                 return '¥' . $product['price'] . '/次';
             case 'per_input_chars':
-                return '¥' . $product['price'] . '/字符';
+                return '¥' . $product['price'] . '/百字符';
+            case 'per_image':
+                return '¥' . $product['price'] . '/张';
+            case 'per_page':
+                return '¥' . $product['price'] . '/页';
+            case 'per_second':
+                return '¥' . $product['price'] . '/秒';
+            case 'per_size':
+                return '¥' . $product['price'] . '/100kb';
             case 'per_upstream_cost':
                 $priceDes = trim((string) ($product['price_des'] ?? ''));
                 return $priceDes !== '' ? $priceDes : '按用量后付费';

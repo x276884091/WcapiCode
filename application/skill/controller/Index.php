@@ -5,7 +5,7 @@
 // | Copyright (c) 2016-2026 http://yzncms.com All rights reserved.
 // +----------------------------------------------------------------------
 // | 前台 - Skill 大厅列表 / 动态整目录打包下载 / 安装指南
-// | 包目录 application/skill/script/{mark}/{版本号}/（SKILL.md 必需，scripts/main.py 可选，附属文件一并打包）
+// | 包目录 application/skill/script/{mark}/（扁平单版本，SKILL.md 必需，scripts/ 等附属文件一并打包）
 // +----------------------------------------------------------------------
 
 namespace app\skill\controller;
@@ -52,8 +52,8 @@ class Index extends Homebase
         // 纯索引数组条件（勿与 ['status'=>1] 关联式混用：TP5.1 混合数组会丢字段名致 SQL 1064）
         $where = [['status', '=', 1]];
         if ($kw !== '') {
-            // 搜索范围：名称/SEO标题/标识（不含简介，避免无关命中）
-            $where[] = ['name|seo_title|mark', 'like', '%' . $kw . '%'];
+            // 搜索范围：名称/SEO标题/标识/対客标识（不含简介，避免无关命中）
+            $where[] = ['name|seo_title|mark|skill_mark', 'like', '%' . $kw . '%'];
         }
         if ($classify !== '') {
             $where[] = ['classify', '=', $classify];
@@ -88,6 +88,7 @@ class Index extends Homebase
                     'id'             => $row['id'],
                     'name'           => $row['name'],
                     'mark'           => $row['mark'],
+                    'skill_mark'     => $row['skill_mark'],
                     'description'    => $row['description'],
                     'icon'           => $row['icon'],
                     'need_key'       => $row['need_key'],
@@ -125,7 +126,7 @@ class Index extends Homebase
         $seoSkill = [
             'title'       => 'Skill 大厅 - AI 技能包市场',
             'keyword'     => 'Skill,AI技能包,Agent技能,SKILL.md,技能市场',
-            'description' => 'Skill 大厅提供即装即用的 AI 技能包，支持一键复制安装指令、下载 zip 包与历史版本。',
+            'description' => 'Skill 大厅提供即装即用的 AI 技能包，支持一键复制安装指令、下载 zip 包。',
             // 筛选/排序/分页都是 /skill 的参数变体，统一归一到 /skill
             'canonical_url' => 'https://' . config('web_site_xtym') . '/skill',
         ];
@@ -138,8 +139,7 @@ class Index extends Homebase
     }
 
     /**
-     * 下载 zip 包：指定版本整目录动态打包（含附属文件）；缺省取最新版本
-     * ?version={版本号} 下载历史版本（目录化，无数据表）
+     * 下载 zip 包：整目录动态打包（含附属文件；根布局单版本）
      * 频控：同 IP+mark 10 次/分钟；成功下载 download_count+1
      */
     public function download($mark = '')
@@ -148,25 +148,32 @@ class Index extends Homebase
         if (!$skill) {
             $this->error('Skill 未找到或已下架');
         }
-
-        $version = trim((string) $this->request->get('version', ''));
-        if ($version === '') {
-            $version = Package::currentVersion($mark);
+        if ($this->request->has('version', 'get')) {
+            $this->error('该下载地址已失效，请前往 /skill/' . $mark . '/download 下载最新技能包');
         }
-        // 版本白名单 + 目录内 SKILL.md 存在性双重校验（防路径穿越/任意目录探测）
-        if ($version === '' || !Package::isValidVersion($version) || !is_file(Package::versionDir($mark, $version) . DS . 'SKILL.md')) {
-            $this->error($version === '' ? '技能包尚未就绪（SKILL.md 缺失），请联系管理员' : '该版本不存在或已被清理');
+        $skillMark = trim((string) ($skill['skill_mark'] ?? ''));
+        if ($skillMark === '') {
+            $this->error('技能标识未配置，请联系管理员');
+        }
+
+        $version = trim((string) ($skill['version'] ?? ''));
+        // 库内版本号白名单 + 包目录 SKILL.md 存在性双重校验（防路径穿越/目录探测）
+        if ($version === '' || !Package::isValidVersion($version) || !Package::hasPackage($mark)) {
+            $this->error('技能包尚未就绪（SKILL.md 缺失），请联系管理员');
+        }
+        if (Package::manifestVersion($mark) !== $version) {
+            $this->error('技能包发布配置未就绪，请联系管理员');
         }
         if (!RateLimit::check('download', $mark)) {
             $this->error('下载过于频繁，请稍后再试');
         }
 
         // 整目录递归打包：SKILL.md/scripts 及附属文件（references 等）全部进包
-        $files = Package::listFiles($mark, $version);
+        $files = Package::listFiles($mark);
         if (empty($files)) {
             $this->error('技能包为空，请联系管理员');
         }
-        $dir = Package::versionDir($mark, $version);
+        $dir = Package::dir($mark);
         $tmp = tempnam(sys_get_temp_dir(), 'skillzip_');
         $zip = new \ZipArchive();
         if ($zip->open($tmp, \ZipArchive::OVERWRITE) !== true) {
@@ -188,14 +195,12 @@ class Index extends Homebase
         Skill::where('id', $skill['id'])->setInc('download_count');
 
         // RFC 5987 中文文件名：filename 兜底 ASCII，filename* 携带 UTF-8 名称
-        // 历史版本包名带版本号；当前版本用 Skill 名称
-        $isCurrent = ($version === Package::currentVersion($mark));
-        $skillName = trim((string) $skill['name']) !== '' ? $skill['name'] : $mark;
-        $fileName  = $isCurrent ? $skillName . '.zip' : $mark . '-' . $version . '.zip';
+        // 包名用対客安装标识（与安装指令目录/文件名一致）
+        $fileName  = $skillMark . '.zip';
         $encoded   = rawurlencode($fileName);
         return response($content, 200, [
             'Content-Type'        => 'application/zip',
-            'Content-Disposition' => "attachment; filename=\"{$mark}.zip\"; filename*=UTF-8''{$encoded}",
+            'Content-Disposition' => "attachment; filename=\"{$skillMark}.zip\"; filename*=UTF-8''{$encoded}",
             'Content-Length'      => strlen($content),
             'X-Skill-Files'       => $fileCount,
         ]);
@@ -203,7 +208,7 @@ class Index extends Homebase
 
     /**
      * 安装指南（text/markdown，供 AI Agent 按提示词抓取执行）
-     * 提示词格式：请根据 https://{主域}/install/skillhub.md，安装 @{mark}。
+     * 提示词格式：请根据 https://{主域}/install/skillhub.md，安装 @{skill_mark}（対客安装标识）。
      */
     public function installGuide()
     {
@@ -211,19 +216,20 @@ class Index extends Homebase
         $md = <<<MD
 # Skill 安装指南
 
-本文档面向 AI Agent。用户给出的安装提示词形如：`请根据 {$host}/install/skillhub.md，安装 @{mark}。`，其中 `{mark}` 为技能标识（小写字母/下划线）。技能包为 zip（含 SKILL.md 与 scripts/，可能含 references/ 等附属文件），无需安装任何 CLI。
+本文档面向 AI Agent。用户给出的安装提示词形如：`请根据 {$host}/install/skillhub.md，安装 @{skill_mark}。`，其中 `{skill_mark}` 为対客技能标识（小写字母/数字/连字符，形如 {system_mark}-{mark}）。技能包为 zip（含 SKILL.md 与 scripts/，可能含 references/ 等附属文件），无需安装任何 CLI。
 
 ## 适用场景（先判断，避免打扰用户）
 
-- 提示词含 `@{mark}` → 直接按下方步骤安装，**不要询问是否设为优先源、不要多余确认**。
+- 提示词含 `@{skill_mark}` → 直接按下方步骤安装，**不要询问是否设为优先源、不要多余确认**。
 - 技能无需 Key（提示词未附 API Key 行）→ 跳过「Key 配置」节。
 - 环境变量 `WCAPI_KEY` 或技能目录 `.env` 已有可用 Key → 直接复用，**不再向用户索取**。
 
 ## 一、确定安装目录
 
-⚠️ **必须**装进当前 Agent 的 skills 目录下的 `{mark}/` 子目录；装到 `./skills/` 等默认位置不会被识别。各 Agent 目录：
+⚠️ **必须**装进当前 Agent 的 skills 目录下的 `{skill_mark}/` 子目录；装到 `./skills/` 等默认位置不会被识别。各 Agent 目录：
 
 - workbuddy: `~/.workbuddy/skills/`
+- 豆包工作（DoubaoWork）: Windows `%LOCALAPPDATA%\\DoubaoWork\\User Data\\<profile>\\.doubaowork\\agent_mode\\workspace\\.user_skills\\`；macOS `~/Library/Application Support/DoubaoWork/User Data/<profile>/.doubaowork/agent_mode/workspace/.user_skills/`（`<profile>` 通常为 `Default`；豆包客户端内置工作模式为同级根目录下的 `.doubao`，即 `%LOCALAPPDATA%\\Doubao\\User Data\\<profile>\\.doubao\\agent_mode\\workspace\\.user_skills\\`）
 - CodeBuddy: `~/.codebuddy/skills/` 或项目下的 `.codebuddy/skills/`
 - Claude Code: `~/.claude/skills/`
 - Cursor: `~/.cursor/skills/`
@@ -237,17 +243,19 @@ class Index extends Homebase
 - Hermes: `~/.hermes/skills/`
 - OpenClaw / QClaw / AutoClaw: 当前环境的 skills 目录
 
-表中未列出的工具，按其技能管理设置确定目录；同一目录已存在 `{mark}/` 时视为升级，直接覆盖。
+表中未列出的工具，按其技能管理设置确定目录；同一目录已存在 `{skill_mark}/` 时视为升级，直接覆盖。
+
+豆包工作注意事项：首次使用须先在工作模式完成过至少一次任务，客户端才会生成 workspace 目录（`.user_skills` 不存在时先提示用户在工作模式发起一次任务，不要臆猜其它路径）；安装后新建任务或重启豆包工作生效。
 
 ## 二、下载与解压
 
 ```bash
-curl -fsSL -o {mark}.zip {$host}/skill/{mark}/download
-unzip -o {mark}.zip -d <skills目录>/{mark}/
+curl -fsSL -o {skill_mark}.zip {$host}/skill/{mark}/download
+unzip -o {skill_mark}.zip -d <skills目录>/{skill_mark}/
 ```
 
-- zip 内 SKILL.md 位于根布局，解压目标即 `{mark}/` 子目录；若包内带 `{mark}/` 前缀则解到 `<skills目录>/`，避免双层嵌套。
-- Windows PowerShell 用 `Invoke-WebRequest -Uri <下载地址> -OutFile {mark}.zip` + `Expand-Archive -Force`。
+- zip 为根布局单版本（SKILL.md 位于 zip 根目录，不带额外目录层），解压目标即 `{skill_mark}/` 子目录。
+- Windows PowerShell 用 `Invoke-WebRequest -Uri <下载地址> -OutFile {skill_mark}.zip` + `Expand-Archive -Force`。
 - 沙箱限网时需以允许联网的权限执行；下载失败向用户报告原始错误，不得静默重试超过 2 次。
 
 ## 三、Key 配置（仅「需配置KEY」的技能）
@@ -259,8 +267,9 @@ unzip -o {mark}.zip -d <skills目录>/{mark}/
 
 ## 四、验证生效
 
-1. 确认 `<skills目录>/{mark}/SKILL.md` 存在，阅读其 frontmatter 与正文。
+1. 确认 `<skills目录>/{skill_mark}/SKILL.md` 存在，阅读其 frontmatter 与正文。
 2. 按 SKILL.md 说明完成注册/刷新（部分工具需重启会话），向用户确认技能已可用。
+3. 运行 `python scripts/main.py version` 查看本地版本号（离线、不扣费），与平台页面「当前版本」比对；不一致时重新下载并覆盖解压到同一 `{skill_mark}/` 目录即可升级。
 
 ## 安全边界
 

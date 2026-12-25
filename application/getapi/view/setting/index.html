@@ -153,7 +153,7 @@
 						<input type="radio" name="setting[sync_skill]" value="1" title="开启" {eq name="setting.sync_skill" value="1"}checked{/eq}>
 						<input type="radio" name="setting[sync_skill]" value="0" title="关闭" {neq name="setting.sync_skill" value="1"}checked{/neq}>
 					</div>
-					<div class="layui-form-mid layui-word-aux">开启后计划任务每轮跑一次 Skill 增量同步（只处理有变更的 Skill 与本地缺失的版本包）；只同步上游开启代理同步（below_sync=0）的 Skill，按 mark 更新/新增，增量不删除本地 Skill，下载/浏览/复制计数不同步。后台另有「Skill 全量同步」卡片可删除上游停用项、重下全部包并刷正历史数据</div>
+					<div class="layui-form-mid layui-word-aux">开启后计划任务每轮跑一次 Skill 增量同步（只处理有变更的 Skill 与本地缺失或版本不一致的技能包）；只同步上游开启代理同步（below_sync=0）的 Skill，按 mark 更新/新增，增量不删除本地 Skill，下载/浏览/复制计数不同步。后台另有「Skill 全量同步」卡片可删除上游停用项、重下全部包并刷正历史数据</div>
 				</div>
 				<div class="layui-form-item">
 					<label class="layui-form-label">接口其他信息</label>
@@ -217,7 +217,7 @@
 					<label class="layui-form-label">上游网站名称</label>
 					<div class="layui-input-inline">
 						<input type="text" name="setting[rewrite_up_site_name]" autocomplete="off" value="{$setting.rewrite_up_site_name|default='网程聚合数据'}" class="layui-input" placeholder="示例：网程聚合数据">
-						<div class="layui-form-mid layui-word-aux">被替换的站名，即上游（网程聚合数据）返回正文中出现的原站名。上游日后改站名，这里要同步改</div>
+						<div class="layui-form-mid layui-word-aux">被替换的上游名，即 网程聚合数据 侧正文里出现的对方站名。上游日后改过站名，这里要同步改</div>
 					</div>
 				</div>
 				<div class="layui-form-item">

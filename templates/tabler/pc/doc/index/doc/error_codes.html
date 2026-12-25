@@ -22,7 +22,8 @@
                 ③ 账号级「API 调用」总开关已关闭（两把 key 共用）
             </td>
             <td>① 核对 key 是否复制完整，推荐用 <code class="inline">Authorization: Bearer</code> 头传递；
-                ②③ 前往 <a href="/member/settings/appkey#common" target="_blank">用户中心 → 通用配置</a> 检查开关与账号状态</td>
+                ②③ 前往 <a href="/member/settings/appkey#common" target="_blank">用户中心 → 通用配置</a> 检查开关与账号状态。
+                注：<code class="inline">GET /authtool/account</code> 例外——账号被禁用时仍可查回自身账户状态（<code class="inline">account_status=1</code>）</td>
         </tr>
         <tr>
             <td><code class="inline">40104</code></td><td>403</td>
@@ -58,7 +59,8 @@
     <tbody>
         <tr><td><code class="inline">40001</code></td><td>400</td><td>缺少接口标识</td><td>核对 URL 里的 <code class="inline">/api/{literal}{接口标识}{/literal}</code> 是否完整</td></tr>
         <tr><td><code class="inline">40002</code></td><td>400</td><td>参数错误（含图片 URL 无法下载、指向内网地址等）</td><td>对照接口详情页的参数说明检查类型与取值；图片建议直接传 base64</td></tr>
-        <tr><td><code class="inline">40201</code></td><td>402</td><td>点数余额不足</td><td>充值点数后重试；可先调 <code class="inline">GET /authtool/account</code>（<code class="inline">Authorization: Bearer &lt;key&gt;</code>）取剩余点数与本站免登录充值链接 <code class="inline">recharge_url</code>（按 key 限流 60 分钟 2 次）。后付费接口另有最低余额门槛</td></tr>
+        <tr><td><code class="inline">40201</code></td><td>402</td><td>点数余额不足</td><td>充值点数后重试；可先调 <code class="inline">GET /authtool/account</code>（<code class="inline">Authorization: Bearer &lt;key&gt;</code>）取剩余点数与本站免登录充值链接 <code class="inline">recharge_url</code>（按 key 限流每分钟 60 次）。后付费接口另有最低余额门槛</td></tr>
+        <tr><td><code class="inline">42901</code></td><td>429</td><td><code class="inline">/authtool/account</code>、<code class="inline">/authtool/apiquery</code> 调用过于频繁（按凭证限每分钟 60 次，两接口各自计数）</td><td>稍后重试；这两个接口只用于查询账户与接口信息，不要放进业务轮询</td></tr>
     </tbody>
 </table>
 

@@ -71,7 +71,7 @@ class Mailer
      */
     public function subject($subject)
     {
-        $this->options['subject'] = $subject;
+        $this->options['subject'] = $this->sanitizeHeaderValue($subject);
         return $this;
     }
 
@@ -82,8 +82,8 @@ class Mailer
      * @return $this
      */
     public function from($email, $name = ''){
-        $this->options['from']      = $email;
-        $this->options['from_name'] = $name;
+        $this->options['from']      = $this->sanitizeHeaderValue($email);
+        $this->options['from_name'] = $this->sanitizeHeaderValue($name);
         return $this;
     }
 
@@ -108,9 +108,19 @@ class Mailer
      */
     public function to($email, $name = '')
     {
-        $this->options['to']      = $email;
-        $this->options['to_name'] = $name;
+        $this->options['to']      = $this->sanitizeHeaderValue($email);
+        $this->options['to_name'] = $this->sanitizeHeaderValue($name);
         return $this;
+    }
+
+    /**
+     * 清理邮件头字段，防止 CR/LF 头注入
+     * @param string $value
+     * @return string
+     */
+    protected function sanitizeHeaderValue($value)
+    {
+        return trim(str_replace(["\r", "\n", "\0"], '', (string) $value));
     }
 
     //发送邮件
@@ -123,9 +133,10 @@ class Mailer
                 try
                 {
                     //使用phpmailer发送
-                    $this->mail->setFrom($this->options['from'], $q_set['web_site_xtname']);
-                    $this->mail->addAddress($this->options['to'], $this->options['to_name']);
-                    $this->mail->Subject = $this->options['subject'];
+                    $siteName = $this->sanitizeHeaderValue(isset($q_set['web_site_xtname']) ? $q_set['web_site_xtname'] : '');
+                    $this->mail->setFrom($this->sanitizeHeaderValue($this->options['from']), $siteName);
+                    $this->mail->addAddress($this->sanitizeHeaderValue($this->options['to']), $this->sanitizeHeaderValue($this->options['to_name']));
+                    $this->mail->Subject = $this->sanitizeHeaderValue($this->options['subject']);
                     if ($this->options['ishtml']) {
                         $this->mail->isHTML(true);
                         $this->mail->Body = $this->options['body'];
@@ -141,11 +152,17 @@ class Mailer
                 break;
             case 2:
                 //使用mail方法发送邮件
+                $charset = $this->sanitizeHeaderValue(isset($this->options['charset']) ? $this->options['charset'] : 'UTF-8');
+                $to      = $this->sanitizeHeaderValue($this->options['to']);
+                $toName  = $this->sanitizeHeaderValue($this->options['to_name']);
+                $from    = $this->sanitizeHeaderValue($this->options['from']);
+                $siteName = $this->sanitizeHeaderValue(isset($q_set['web_site_xtname']) ? $q_set['web_site_xtname'] : '');
+                $subject = $this->sanitizeHeaderValue($this->options['subject']);
                 $headers = 'MIME-Version: 1.0' . "\r\n";
-                $headers .= "Content-type: text/html; charset=" . $this->options['charset'] . "\r\n";
-                $headers .= "To: {$this->options['to_name']} <{$this->options['to']}>\r\n"; //收件人
-                $headers .= "From: {$q_set['web_site_xtname']} <{$this->options['from']}>\r\n"; //发件人
-                $result = mail($this->options['to'], $this->options['subject'], $this->options['body'], $headers);
+                $headers .= "Content-type: text/html; charset=" . $charset . "\r\n";
+                $headers .= "To: {$toName} <{$to}>\r\n"; //收件人
+                $headers .= "From: {$siteName} <{$from}>\r\n"; //发件人
+                $result = mail($to, $subject, $this->options['body'], $headers);
                 $this->setError($result ? '' : error_get_last()['message']);
                 break;
             default:

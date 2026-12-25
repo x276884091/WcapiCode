@@ -37,12 +37,14 @@ Route::post('docs/api/favorite', 'getapi/Api/favorite');
 Route::get('search/:kw', 'cms/Index/searchLegacy');
 
 // 免鉴权公共 GET 元查询（/tool 命名空间，不进 api/:api 网关分发、不扣点不转发）
-// 接口元信息查询，与上游  /tool/apiquery 同构（原 tool/api_field 已废弃 2026-11-19）
+// 接口元信息查询，与上游 /tool/apiquery 同构（原 tool/api_field 已废弃 2026-11-19）
 Route::get('tool/apiquery', 'getapi/Tool/apiQuery');
 
 // 需鉴权的非接口类 GET（/authtool 命名空间，携带主/副key，不扣点不转发）
-// 账户基本信息查询，与上游  /authtool/account 同构（供技能包点数不足时引导充值）
+// 账户基本信息查询，与上游 /authtool/account 同构（供技能包点数不足时引导充值）
 Route::get('authtool/account', 'getapi/Authtool/account');
+// 接口详情查询（元信息+计费明细+字段文档，含已下架接口），与上游 /authtool/apiquery 同构
+Route::get('authtool/apiquery', 'getapi/Authtool/apiQuery');
 
 // 对外API调用入口（GET/POST；凭证只有两种：Authorization: Bearer 头 或 query ?appkey=）
 Route::post('api/:api', 'getapi/Gateway/call');

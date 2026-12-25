@@ -25,6 +25,10 @@
                     <option value="per_call">按次数</option>
                     <option value="per_upstream_cost">按用量</option>
                     <option value="per_input_chars">按输入</option>
+                    <option value="per_image">按张</option>
+                    <option value="per_page">按页</option>
+                    <option value="per_second">按时长</option>
+                    <option value="per_size">按文件大小</option>
                 </select>
             </div>
             <div class="layui-inline">
@@ -67,6 +71,14 @@
     <span class="layui-badge layui-bg-orange">按用量</span>
 {{# } else if(d.price_mode == 'per_input_chars'){ }}
     <span class="layui-badge layui-bg-cyan">按输入</span>
+{{# } else if(d.price_mode == 'per_image'){ }}
+    <span class="layui-badge layui-bg-cyan">按张</span>
+{{# } else if(d.price_mode == 'per_page'){ }}
+    <span class="layui-badge layui-bg-cyan">按页</span>
+{{# } else if(d.price_mode == 'per_second'){ }}
+    <span class="layui-badge layui-bg-cyan">按时长</span>
+{{# } else if(d.price_mode == 'per_size'){ }}
+    <span class="layui-badge layui-bg-cyan">按大小</span>
 {{# } else { }}
     <span class="layui-badge layui-bg-blue">按次数</span>
 {{# } }}
@@ -78,8 +90,8 @@
 <a data-open='{:url("price")}?id={{ d.id }}' class="price-edit-link" title="点击配置价格">成本×{{ mr }}</a>
 {{# } else if(v<=0){ }}
 <a data-open='{:url("price")}?id={{ d.id }}' class="price-edit-link" style="color:#999;" title="点击配置价格">未设置</a>
-{{# } else { var s=v.toFixed(4); }}
-<a data-open='{:url("price")}?id={{ d.id }}' class="price-edit-link" title="点击配置价格">¥{{ s }}</a>
+{{# } else { var s=v.toFixed(4); var uMap={'per_input_chars':'/百字符','per_image':'/张','per_page':'/页','per_second':'/秒','per_size':'/100kb'}; var u=uMap[d.price_mode]||'/次'; }}
+<a data-open='{:url("price")}?id={{ d.id }}' class="price-edit-link" title="点击配置价格">¥{{ s }}{{ u }}</a>
 {{# } }}
 </script>
 <script type="text/html" id="barTool">

@@ -44,6 +44,10 @@ class GatewayContext
     public $plugin = null;
     /** @var array|null 后付费调用前意图 */
     public $postpaidIntent = null;
+    /** @var int 异步任务幂等占坑记录ID（yzn_getapi_task_idem.id，0=未占坑或已落定/已释放） */
+    public $idemClaimId = 0;
+    /** @var bool 本次响应为任务幂等命中（本地短路返回原任务，未转发上游、未扣费） */
+    public $idemHit = false;
 
     // ===== 用户配置 =====
     /** @var int 自动添加接口开关（1=开启时未申请的接口自动添加） */
@@ -62,7 +66,7 @@ class GatewayContext
     public $prepayPoint = '0.0000';
     /** @var string 本次预扣 PP 流水单号（落 intent.prepay_order_no，对账资金落点凭据） */
     public $prepayOrderNo = '';
-    /** @var string|int 用量(per_call=1, per_input_chars=字符数, per_upstream_cost=回调后填) */
+    /** @var string|int 用量(per_call=1, 五种按量模式=字符数/张数/页数/秒数/KB, per_upstream_cost=回调后填) */
     public $logUsage = '';
     /** @var string 上游唯一编号 */
     public $upstreamRequestId = '';

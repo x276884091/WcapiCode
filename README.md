@@ -4,7 +4,7 @@
 
 接口产品管理 · 密钥鉴权 · 调用计费 · 用户中心 · 聚合支付 · CMS 内容管理 · 公众号运营 · AI 模块
 
-[![version](https://img.shields.io/badge/version-1.6.0-blue.svg)](https://gitee.com/phpwc/WcapiCode/tags)
+[![version](https://img.shields.io/badge/version-1.7.0-blue.svg)](https://gitee.com/phpwc/WcapiCode/tags)
 [![license](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 [![php](https://img.shields.io/badge/PHP-7.4+-777bb4.svg?logo=php&logoColor=white)](https://www.php.net/)
 [![thinkphp](https://img.shields.io/badge/ThinkPHP-5.1-1f9e4a.svg)](https://www.thinkphp.cn/)
@@ -13,7 +13,7 @@
 
 > 基于 **ThinkPHP 5.1** 的一体化聚合 API 平台源码：接口市场、密钥鉴权、按次计费、代理分销、充值支付、CMS 与 SEO、公众号与 AI 能力，全部开箱即用。内置 Web 在线安装器，**下载即用，无需 Composer**。
 
-- 当前版本：**v1.6.0**（2026-12-20）
+- 当前版本：**v1.7.0**（2026-12-25）
 - 运行环境：PHP 7.4+ · MySQL 5.7/8.0（utf8mb4）· Nginx/Apache
 - 表前缀：`yzn_`（安装器固定）
 - 许可证：**Apache-2.0**（见 [LICENSE](LICENSE)；各文件保留原作者版权头）

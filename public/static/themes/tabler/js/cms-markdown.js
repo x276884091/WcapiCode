@@ -83,7 +83,8 @@
             flowChart: true,
             sequenceDiagram: true,
             taskList: true,
-            emoji: true,
+            // 禁用 emoji 解析：editormd 的 /:([\w+-]+):/ 会把 YYYY-MM-DD HH:MM:SS 的 :MM:、10:30-20:30 的 :30-20: 误判成表情短码拼成失效图片
+            emoji: false,
             toc: true,
             tocm: true,
             atLink: true,

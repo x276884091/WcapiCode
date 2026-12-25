@@ -12,6 +12,7 @@
 namespace app\member\controller;
 
 use app\common\controller\Api;
+use app\common\library\AccountGuard;
 use app\member\service\User;
 use think\Loader;
 
@@ -56,23 +57,23 @@ class ApiBase extends Api
 
         $this->auth = User::instance();
         $token      = $this->request->server('HTTP_TOKEN', $this->request->request('token', \think\facade\Cookie::get('token')));
-        $path       = str_replace('.', '/', $controllername) . '/' . $actionname;
-        if (substr($this->request->module(), 0, 7) == 'public_' || !$this->auth->match($this->noNeedLogin)) {
+        $needLogin  = substr($this->request->module(), 0, 7) == 'public_' || !$this->auth->match($this->noNeedLogin);
+        if ($needLogin) {
             //初始化
             $this->auth->init($token);
-            //检测是否登录
-            if (!$this->auth->isLogin()) {
-                $this->error('请登录后再操作', null, 401);
-            }
-            // 判断是否需要验证权限
-            /*if (!$this->auth->match($this->noNeedRight)) {
-
-        }*/
-        } else {
+        } elseif ($token) {
             // 如果有传递token才验证是否登录状态
-            if ($token) {
-                $this->auth->init($token);
-            }
+            $this->auth->init($token);
+        }
+        // 禁用账号拦截：已禁用账号禁止调用会员接口
+        // 必须在登录判断之前，否则未登录分支的 401 会先中断，无法执行强制登出
+        // 若账号仍处于登录态则先强制登出（清除 Token 与登录 Cookie）
+        if ($this->auth->isDisabled()) {
+            $this->auth->forceLogoutDisabled();
+            $this->error(AccountGuard::message($this->auth->getDisabledUser()), null, 403);
+        }
+        if ($needLogin && !$this->auth->isLogin()) {
+            $this->error('请登录后再操作', null, 401);
         }
     }
 }

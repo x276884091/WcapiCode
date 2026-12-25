@@ -146,6 +146,18 @@ class GatewayService
             $ctx->desc = $e->getMessage();
         }
 
+        // 幂等占坑兜底释放：创建成功会在 process 第 6.5 步落定并清零 idemClaimId；
+        // 其余任何退出路径（余额不足/预扣失败/上游失败/无 task_id/异常）都释放占坑，
+        // 避免同号重提被永久卡在「占坑中」
+        if ($ctx->idemClaimId > 0) {
+            try {
+                TaskIdemService::release($ctx->idemClaimId);
+            } catch (\Throwable $e) {
+                \think\facade\Log::error('task idem release error: claim_id=' . $ctx->idemClaimId . ' ' . $e->getMessage());
+            }
+            $ctx->idemClaimId = 0;
+        }
+
         // 后置处理：日志/消费/计数（异步队列，始终执行，不阻塞响应）
         self::finalize($ctx);
 
@@ -221,7 +233,64 @@ class GatewayService
         }
         $ctx->appProduct = $appProduct;
 
+        // 3.5 幂等裁决（任务类 notice_api=1 或同步结果幂等白名单如 fileupload）且带合法 serialnumber：
+        // 第一层「日志自判定」（方案 B 主路径）：查自己调用日志同号成功行（窗口内），命中直接回放
+        // 原响应（不转发、不预扣、不扣费）；真源 = 同步写 DB 的调用日志。
+        // 第二层「claim 占坑/等待」：以 yzn_getapi_task_idem 唯一键 (uid, jk_mark, serialnumber)
+        // 防并发同号双请求双执行双扣（纯日志无法表达「占坑中」语义）。
+        // 放在余额校验与计费之前：幂等命中不因余额不足失败，也不触发任何预扣/结算。
+        // 资格排除 taskresult 等查询类（notice_api=0 且不在白名单）。
+        if (TaskIdemService::isIdemEligible($product['notice_api'] ?? 0, $ctx->jkMark)) {
+            $serial = TaskIdemService::normalizeSerial($ctx->bizParams);
+            if ($serial !== '') {
+                // a. 日志自判定（fail-open：判定层故障不阻断正常调用，跳过继续 claim/原流程）
+                try {
+                    $hitLog = TaskIdemService::lookupLog(
+                        $ctx->uid, $ctx->jkMark, $serial, (int) ($product['notice_api'] ?? 0));
+                } catch (\Throwable $e) {
+                    \think\facade\Log::error('task idem log lookup error: uid=' . $ctx->uid
+                        . ' jk_mark=' . $ctx->jkMark . ' ' . $e->getMessage());
+                    $hitLog = null;
+                }
+                if ($hitLog) {
+                    $hit = TaskIdemService::buildHitResponse($hitLog);
+                    $ctx->idemHit = true;
+                    $ctx->code = 0;
+                    $ctx->desc = $hit['desc'];
+                    $ctx->data = $hit['data'];
+                    return;
+                }
+                // b. claim 占坑/等待（并发防护，原逻辑不变）
+                $claim = null;
+                try {
+                    $claim = TaskIdemService::claim($ctx->uid, $ctx->jkMark, $serial, (int) $product['id']);
+                } catch (\Throwable $e) {
+                    if ((int) $e->getCode() === 42902) {
+                        throw $e;
+                    }
+                    // 幂等层故障（表缺失/DB 异常）fail-open：跳过幂等继续原流程，不阻断正常调用
+                    \think\facade\Log::error('task idem claim error: uid=' . $ctx->uid
+                        . ' jk_mark=' . $ctx->jkMark . ' ' . $e->getMessage());
+                }
+                if ($claim && $claim['state'] === 'hit') {
+                    $hit = TaskIdemService::buildHitResponse($claim['row']);
+                    $ctx->idemHit = true;
+                    $ctx->code = 0;
+                    $ctx->desc = $hit['desc'];
+                    $ctx->data = $hit['data'];
+                    return;
+                }
+                if ($claim && $claim['state'] === 'claimed') {
+                    $ctx->idemClaimId = (int) $claim['id'];
+                }
+            }
+        }
+
         // 4. 预估费用校验（校验与扣费均基于 member.point 点数，非 amount 余额）
+        //    六模式统一口径：per_call 固定价；五种按量模式按请求内容/文件元数据计量后算出精准应付额；
+        //    per_upstream_cost 的余额门槛与原子预扣在步骤 5 prepay 行锁内完成。
+        //    计量失败（三字段互斥/缺参/文件类型不符/元数据无效/文件不存在）抛 40002，
+        //    由 doHandle 捕获写回 ctx，转发前拦截、零扣费。
         $estimate = BillingService::estimate($product, $ctx->bizParams);
         if ($estimate['cost'] > 0) {
             // 鉴权/受信调用已带到 point 时直接用快照，不再单查一次 member
@@ -230,18 +299,6 @@ class GatewayService
                 : (float) Db::name('member')->where('id', $ctx->uid)->value('point');
             if ($point < $estimate['cost']) {
                 throw new \Exception(sprintf('点数不足，本次调用预估费用 %.4f 元，请先充值', $estimate['cost']), 40201);
-            }
-        } elseif (!empty($estimate['require_balance'])) {
-            // 用量计费：调用前费用不可知。per_upstream_cost 的余额校验与原子预扣
-            // 在步骤 5 的 prepay 行锁内完成（先落 intent 再预扣，F2）；
-            // per_input_chars 仍仅校验点数>0，实际按用量后扣。
-            if ($ctx->priceMode() !== 'per_upstream_cost') {
-                $point = $knownPoint !== null
-                    ? (float) $knownPoint
-                    : (float) Db::name('member')->where('id', $ctx->uid)->value('point');
-                if ($point <= 0) {
-                    throw new \Exception('点数余额不足，请先充值', 40201);
-                }
             }
         }
 
@@ -284,7 +341,7 @@ class GatewayService
             }
         }
 
-        // 6. 分发给插件（统一走 wcpython 通道转发到 上游）
+        // 6. 分发给插件（统一走 wcpython 通道转发到上游）
         $plugin = PluginService::create($product['jk_mark']);
         $ctx->plugin = $plugin;
         $plugin->setContext(['request_id' => $ctx->requestId]);
@@ -302,8 +359,40 @@ class GatewayService
         $ctx->desc = isset($result['desc']) ? $result['desc'] : '成功';
         $ctx->data = isset($result['data']) ? $result['data'] : null;
 
+        // 6.5 任务幂等落定：上游创建成功（且非幂等命中）时回填占坑记录（status=1），
+        // 供同号重提本地短路；非建任务响应（无 task_id）或失败时保持占坑，由 doHandle 兜底释放。
+        // 同步结果幂等类（fileupload 无 task_id）落 result_json，命中时整体回放原业务响应。
+        if ($ctx->idemClaimId > 0 && $ctx->code === 0 && !$ctx->idemHit) {
+            $taskId = self::extractUpstreamTaskId($ctx->data);
+            $isSync = TaskIdemService::isSyncResultMark($ctx->jkMark);
+            $resultJson = '';
+            if ($isSync && is_array($ctx->data)) {
+                $encoded = json_encode($ctx->data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $resultJson = is_string($encoded) ? $encoded : '';
+            }
+            if ($taskId !== '' || $resultJson !== '') {
+                $taskMsg = (is_array($ctx->data) && isset($ctx->data['task_msg']) && is_scalar($ctx->data['task_msg']))
+                    ? (string) $ctx->data['task_msg'] : '';
+                try {
+                    TaskIdemService::complete($ctx->idemClaimId, $taskId, $taskMsg, $resultJson);
+                    $ctx->idemClaimId = 0;
+                } catch (\Throwable $e) {
+                    \think\facade\Log::error('task idem complete error: claim_id=' . $ctx->idemClaimId
+                        . ' ' . $e->getMessage());
+                }
+            }
+        }
+
         if ($ctx->postpaidIntent) {
-            if ($ctx->code === 0) {
+            if ($ctx->idemHit) {
+                // 幂等命中：无上游执行、无成本 → failed + 立即退预扣（不 markFinished，
+                // 避免预扣滞留等一张永不到达的账单；并发兜底迟到 0 元账单按 delta=0 无动作）
+                PostpaidIntentService::markFailed(
+                    (string) $ctx->postpaidIntent['intent_no'],
+                    '幂等命中，未产生上游成本'
+                );
+                self::refundPrepay($ctx, '幂等命中');
+            } elseif ($ctx->code === 0) {
                 $taskId = self::extractUpstreamTaskId($ctx->data);
                 if (!PostpaidIntentService::markFinished((string) $ctx->postpaidIntent['intent_no'], $taskId)) {
                     PostpaidIntentService::markFailed((string) $ctx->postpaidIntent['intent_no'], 'intent finished transition rejected');
@@ -320,11 +409,11 @@ class GatewayService
             }
         }
 
-        // 7. 后扣费结算：code=0 成功才扣费，失败零扣费
-        // per_upstream_cost 模式跳过即时结算：保留预扣，等账单到达后冲正（多退少补）
-        if ($ctx->code === 0 && $ctx->priceMode() !== 'per_upstream_cost') {
+        // 7. 成功后扣费结算：code=0 且非幂等命中才扣费（幂等命中未执行新业务、零成本），
+        // 失败零扣费；per_upstream_cost 模式跳过即时结算：保留预扣，等账单到达后冲正（多退少补）
+        if ($ctx->code === 0 && !$ctx->idemHit && $ctx->priceMode() !== 'per_upstream_cost') {
             try {
-                $billingResult  = BillingService::settle($ctx->uid, $product, $ctx->bizParams, $ctx->data);
+                $billingResult = BillingService::settle($ctx->uid, $product, $ctx->bizParams, $ctx->data, $estimate);
                 $ctx->pointCost = $billingResult['point_cost'];
                 $ctx->logUsage  = $billingResult['usage'];
                 // 消费流水已在 settle() 的同一事务内写完，不再在 finalize 里另起事务外写入；
@@ -359,11 +448,11 @@ class GatewayService
         // 【后付费互斥守卫】per_upstream_cost 的结算主体 uid 完全靠调用流水定位
         // （PostpaidSettleService::findCallLog）。一旦这类产品被同步了 log_disabled=1，
         // 流水不写 → 通知与 cron 两条路径都找不到扣费对象 → 上游真实成本永久收不回且不告警。
-        // log_disabled 由 上游 后台同步而来，与本站计费模式无任何互斥校验，故在此强制忽略。
+        // log_disabled 由上游后台同步而来，与本站计费模式无任何互斥校验，故在此强制忽略。
         $logDisabled = !empty($ctx->product['log_disabled']) && $ctx->priceMode() !== 'per_upstream_cost';
 
         // 8. 调用日志：同步写 DB（log_disabled=1 时跳过）
-        // point_status: per_call/per_input_chars 扣费成功后写 1；per_upstream_cost 写 0（等回调）
+        // point_status: per_call 与五种按量计费扣费成功后写 1；per_upstream_cost 写 0（等回调）
         // 【必须已解析到接口】接口不存在或已下架（40302）时不写：这类请求没有可归属的接口，
         // 落库只能得到 product_id=0 的空记录（列表页接口名称与标识均显示「-」），
         // 既不进任何接口的调用统计，也只会干扰排查。
@@ -379,9 +468,14 @@ class GatewayService
                 'params'        => self::maskParams($ctx->logParams),
                 'code'          => $ctx->code,
                 'point_cost'    => $ctx->pointCost,
-                'price_mode'    => $ctx->priceMode(),
+                // 幂等命中本地短路 / 幂等并发等待超时（42902）拒绝：均未转发上游、未产生费用，
+                // price_mode 置空串，避免 per_upstream_cost 的未结算流水保护（point_status=0）
+                // 把这些零费用日志永久保留（同 pushFailureLog 口径）
+                'price_mode'    => ($ctx->idemHit || (int) $ctx->code === 42902) ? '' : $ctx->priceMode(),
                 'usage'         => $ctx->logUsage !== '' ? $ctx->logUsage : '',
                 'upstream_request_id' => $ctx->upstreamRequestId,
+                // 方案 B：调用方幂等序列号入库（幂等自判定真源；非幂等接口为归一后的空串）
+                'serialnumber'  => TaskIdemService::normalizeSerial($ctx->bizParams),
                 'latency_ms'    => $latencyMs,
                 'request_id'    => $ctx->requestId,
                 'response_desc' => $ctx->desc,
@@ -503,7 +597,29 @@ class GatewayService
     }
 
     /**
-     * 失效接口缓存（gw:product 键的唯一失效入口）。
+     * 按接口标识解析「任意状态」接口（含已下架，gw:product_any:{mark} 5 分钟缓存）。
+     * 仅供 /authtool/apiquery 详情查询使用：已下架接口也要能查到 status=0 的文档与计费信息。
+     * 网关鉴权/放行仍必须走 resolveProduct（只认 status=1），不得改用本方法。
+     * @param string $jkMark
+     * @return array|null 接口完全不存在时返回 null
+     */
+    public static function resolveProductAny($jkMark)
+    {
+        if ($jkMark === null || $jkMark === '') {
+            return null;
+        }
+        $_ck = 'gw:product_any:' . $jkMark;
+        $cached = Cache::get($_ck, '__gw_miss__');
+        if ($cached === '__gw_miss__') {
+            $product = GetapiProduct::where('jk_mark', $jkMark)->find();
+            $cached = $product ? $product->toArray() : false;
+            Cache::set($_ck, $cached, 300);
+        }
+        return $cached ?: null;
+    }
+
+    /**
+     * 失效接口缓存（gw:product / gw:product_any 键的唯一失效入口）。
      * 凡写 yzn_getapi_product 的路径（后台编辑/上下架/删除、上游同步增改删）
      * 落库后必须调用，否则网关最长 5 分钟仍按旧价格/旧状态计费放行。
      * 新增接口也要调：清掉可能存在的「不存在(false)」哨兵，让新接口立即可调用。
@@ -514,6 +630,7 @@ class GatewayService
         $jkMark = (string) $jkMark;
         if ($jkMark !== '') {
             Cache::rm('gw:product:' . $jkMark);
+            Cache::rm('gw:product_any:' . $jkMark);
         }
     }
 
@@ -548,7 +665,9 @@ class GatewayService
             'ip' => request()->ip(), 'params' => self::maskParams($params),
             'code' => $code, 'point_cost' => 0,
             'price_mode' => '',
-            'usage' => '', 'upstream_request_id' => '', 'latency_ms' => 0,
+            'usage' => '', 'upstream_request_id' => '',
+            'serialnumber' => TaskIdemService::normalizeSerial($params),
+            'latency_ms' => 0,
             'request_id' => $requestId, 'response_desc' => $desc,
             'response_data' => null, 'source' => $source, 'create_time' => time(),
         ]);

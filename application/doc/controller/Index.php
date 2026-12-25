@@ -22,7 +22,7 @@ class Index extends Homebase
      * sign / examples / sdk：旧按钮与 llms-full.txt 旧索引用的非规范 key。
      * quickstart / simple_examples / mcp_prepare / mcp_quickstart：2026-11-15 导航重构下线。
      * api_url：2026-11-15 下线（URL 载体不推荐，不再提供示例）。
-     * 目标页与 上游 app/cms/app.py::DOC_RETIRED_PAGES 逐项一致。
+     * 目标页与上游 app/cms/app.py::DOC_RETIRED_PAGES 逐项一致。
      */
     protected $retiredPages = [
         'safe_sign'     => 'api_bearer',
@@ -56,6 +56,9 @@ class Index extends Homebase
             ['type' => 'page',  'key' => 'api_bearer', 'name' => 'API接口快速调用示例'],
             ['type' => 'page',  'key' => 'api_sdk',    'name' => 'API接口SDK调用示例'],
             ['type' => 'page',  'key' => 'api_agent',  'name' => '在AI智能体会话中调用API接口'],
+            ['type' => 'group', 'name' => '账户查询'],
+            ['type' => 'page',  'key' => 'account_query', 'name' => '账户信息查询', 'title' => '用户账户信息查询'],
+            ['type' => 'page',  'key' => 'api_query',  'name' => 'API接口详情查询', 'title' => 'API接口详情查询'],
             ['type' => 'group', 'name' => 'API 补充文档'],
             ['type' => 'page',  'key' => 'file_upload', 'name' => '通过文件上传接口获取file_id'],
             ['type' => 'page',  'key' => 'async_task', 'name' => '异步任务接口'],
@@ -66,15 +69,15 @@ class Index extends Homebase
             ['type' => 'page',  'key' => 'error_codes', 'name' => '错误码速查'],
             ['type' => 'page',  'key' => 'billing',    'name' => '计费与消费规则'],
             ['type' => 'page',  'key' => 'keys',       'name' => '密钥管理与安全'],
-            ['type' => 'page',  'key' => 'token_calc', 'name' => '输入字符计算方法'],
+            ['type' => 'page',  'key' => 'token_calc', 'name' => '计费模式与计费量计算方法'],
         ];
         $defaultPage = 'get_key';
 
-        // 构建有效页面映射（key => name）
+        // 构建有效页面映射（key => 页面标题；菜单名与页标题不同时优先 title，如「账户信息查询 → 用户账户信息查询」）
         $validPages = [];
         foreach ($pagesGroups as $item) {
             if ($item['type'] === 'page') {
-                $validPages[$item['key']] = $item['name'];
+                $validPages[$item['key']] = (isset($item['title']) && $item['title'] !== '') ? $item['title'] : $item['name'];
             }
         }
 

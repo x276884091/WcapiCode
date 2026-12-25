@@ -59,8 +59,6 @@
 .skill-fb-copy{display:none;margin-left:auto;}
 /* 空态文案补内边距 */
 .skill-empty-text.is-padded{padding:16px;}
-/* 版本行右侧下载按钮 */
-.skill-ver-dl{margin-left:auto;}
 /* 一键安装失败提示弹层正文 */
 .skill-tip-box{padding:16px 20px;color:var(--muted-2);font-size:13px;line-height:2;}
 .skill-tip-box p{margin:0;}
@@ -76,15 +74,12 @@
 .skill-fb-item:hover,.skill-fb-item.on{background:var(--brand-soft);color:var(--brand);}
 .skill-fb-preview{border-color:var(--tblr-border-color);}
 .skill-fb-head{border-bottom-color:var(--tblr-border-color);background:hsl(var(--surface-h) 20% 97%);}
-.skill-ver-item{border-bottom-color:var(--tblr-border-color);}
 .skill-page .skill-section .theme-empty{margin:0;}
 .skill-page .skill-section-head>i{color:var(--brand);margin-right:6px;vertical-align:-1px;}
 /* 统计 chip 走 Tabler 变量，替换共享文件里固定的浅灰底/纯黑值（卡片内对比更稳） */
 .skill-page .skill-stats-item{border-color:var(--tblr-border-color);background:var(--surface-2);}
 .skill-page .skill-stats-item b{color:var(--tblr-heading-color);}
 .skill-page .skill-stats-item em{color:var(--muted-2);}
-.skill-section-head.is-flex{display:flex;align-items:center;}
-.skill-ver-cur{margin-left:auto;font-weight:400;color:var(--tblr-secondary-color);font-size:12px;}
 .skill-empty-text{color:var(--tblr-secondary-color);}
 .skill-subhead{margin:14px 0 8px;font-size:13px;font-weight:600;color:var(--tblr-heading-color);}
 .skill-subhead>i{color:var(--brand);margin-right:6px;}
@@ -116,7 +111,6 @@
     .skill-fb{flex-direction:column;}
     .skill-fb-list{width:100%;max-height:260px;border-right:0;border-bottom:1px solid var(--tblr-border-color);}
     .skill-fb-preview{min-height:420px;}
-    .skill-ver-head{flex-wrap:wrap;}
 }
 @media(max-width:576px){
     /* 统计 chip 在窄屏按 2×2 网格：浏览/下载一行、发布/更新一行，两列左缘严格对齐。
@@ -147,6 +141,4 @@
     background:var(--surface-2);border-radius:4px;color:#be123c;}
 .skill-tool-card{border-color:var(--tblr-border-color);border-radius:var(--radius-sm);background:hsl(var(--surface-h) 20% 97%);}
 .skill-tool-icon{background:var(--brand);}
-.skill-ver-item{border:1px solid var(--tblr-border-color);border-radius:var(--radius-sm);background:hsl(var(--surface-h) 20% 97%);}
-.skill-ver-badge{background:var(--brand);}
 .skill-fb-item.on{background:var(--brand-soft);color:var(--brand-strong);border-right-color:var(--brand);}

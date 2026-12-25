@@ -1,93 +1,77 @@
-<h2>输入字符计算方法</h2>
+<h2>计费模式与计费量计算方法</h2>
 
-<p>API 按输入字符计费时，系统会根据请求参数自动统计输入字符数。本文档说明各参数类型的字符数计算方式，帮助开发者了解计费逻辑。</p>
+<p>平台提供六种计费模式：<b>按次</b>（元/次）、<b>按输入字符</b>（元/百字符）、<b>按张</b>（元/张）、<b>按页</b>（元/页）、<b>按时长</b>（元/秒）、<b>按文件大小</b>（元/100kb）。本文档说明各模式的计费量来源与计费公式，帮助开发者在调用前估算费用。具体某接口的计费模式与单价，以接口详情页或 <a href="/doc?page=api_query">API接口详情查询</a> 返回的计费信息为准。</p>
 
-<h3>概述</h3>
+<h3>一、计费类型与请求字段绑定</h3>
 
-<p>系统按<strong>固定字段名</strong>识别参数类型，只对以下三个字段计算字符数，其他字段忽略不计：</p>
-
-<table>
-    <tr><th>字段名</th><th>类型</th><th>计算方式</th></tr>
-    <tr><td><code class="inline">content</code></td><td>文本</td><td>直接统计 UTF-8 字符数（mb_strlen）</td></tr>
-    <tr><td><code class="inline">file_url</code></td><td>文件 URL</td><td>HEAD 请求获取文件大小 × URL 后缀对应的经验比率（字符/KB）</td></tr>
-    <tr><td><code class="inline">file_base64</code></td><td>Data URI 格式 Base64</td><td>从 Data URI 提取 MIME 类型 + 字符串长度推算文件大小 × 经验比率</td></tr>
-</table>
-
-<div class="doc-tip">以上三个字段互斥，每次请求只允许传入其中一个，同时传入多个将返回错误。每次请求最低计 100 字符。计费单位：元/百字符。</div>
-
-<h3>一、content（文本）</h3>
-
-<p>直接按 UTF-8 字符数统计，不区分字符类型，不需要额外的网络请求：</p>
-
-<pre data-code-type="bash">字符数 = mb_strlen(content, 'UTF-8')</pre>
-
-<p><strong>举例</strong>：<code class="inline">content = "请翻译这句话：Hello World"</code></p>
+<p>平台按<b>固定字段名</b>识别计费依据，字段与计费类型严格绑定：</p>
 
 <table>
-    <tr><th>字符</th><th>类型</th><th>计算</th></tr>
-    <tr><td>请翻译这句话：</td><td>7 个中文字符</td><td>7 字符</td></tr>
-    <tr><td>Hello World</td><td>11 个英文字符（含空格）</td><td>11 字符</td></tr>
-    <tr><td><strong>合计</strong></td><td></td><td><strong>18 字符</strong></td></tr>
+    <thead><tr><th>请求字段</th><th>计费量来源</th><th>支持的计费类型</th></tr></thead>
+    <tbody>
+        <tr><td><code class="inline">file_id</code></td><td>文件元数据（字符数 / 页数 / 时长 / 文件大小）</td><td>按输入字符、按页、按时长、按文件大小</td></tr>
+        <tr><td><code class="inline">text_content</code></td><td>文本本身，直接取字符数</td><td>按输入字符</td></tr>
+        <tr><td><code class="inline">image_several</code></td><td>多张图片标识，英文逗号 <code class="inline">,</code> 分隔后的非空项数量</td><td>按张</td></tr>
+        <tr><td>其他字段</td><td>不参与计量</td><td>仅按次</td></tr>
+    </tbody>
 </table>
 
-<h3>二、file_url（文件 URL）</h3>
+<div class="doc-tip">
+    <b>互斥规则（铁律）</b>：请求参数 <code class="inline">file_id</code>、<code class="inline">text_content</code>、<code class="inline">image_several</code> 仅可传入一个；同时传入多个返回 <code class="inline">40002</code>。计费失败（字段缺失 / 文件类型不符 / 文件信息异常）同样返回 <code class="inline">40002</code>，不扣费。
+</div>
 
-<p>系统对 file_url 发送 HTTP HEAD 请求获取文件大小（Content-Length），再从 URL 后缀判断文件类型，乘以对应的经验比率：</p>
-
-<pre data-code-type="bash">字符数 = 文件大小(KB) × 比率(字符/KB)</pre>
-
-<p><strong>文件后缀 → 比率表</strong>：</p>
+<h3>二、各计费模式计算规则</h3>
 
 <table>
-    <tr><th>文件类型</th><th>扩展名</th><th>比率（字符/KB）</th><th>说明</th></tr>
-    <tr><td>纯文本</td><td>.txt .csv .json .xml .html</td><td>1000</td><td>UTF-8 文本，1KB ≈ 1000 字符</td></tr>
-    <tr><td>压缩文档</td><td>.pdf .docx .doc .xlsx .xls .pptx</td><td>300</td><td>ZIP 压缩格式，实际内容约为文件大小 3-5 倍</td></tr>
-    <tr><td>图片</td><td>.png .jpg .jpeg .bmp .gif .tiff .webp</td><td>30</td><td>字符数取决于图片内容和分辨率，文件大小为近似</td></tr>
-    <tr><td>音视频</td><td>.mp3 .mp4 .wav .avi .flac</td><td>5</td><td>多媒体编码，信息密度低</td></tr>
-    <tr><td>其他/未知</td><td>无扩展名或无法识别</td><td>30</td><td>保守默认值（按图片计）</td></tr>
+    <thead><tr><th>模式</th><th>计价单位</th><th>计费量</th><th>计费单位数</th></tr></thead>
+    <tbody>
+        <tr><td>按次 <code class="inline">per_call</code></td><td>元/次</td><td>固定 1 次</td><td>1</td></tr>
+        <tr><td>按输入字符 <code class="inline">per_input_chars</code></td><td>元/百字符</td><td><code class="inline">text_content</code> 直接取字符数；<code class="inline">file_id</code> 取文件字符数</td><td>向上取整(字符数 ÷ 100)</td></tr>
+        <tr><td>按张 <code class="inline">per_image</code></td><td>元/张</td><td><code class="inline">image_several</code> 非空项数量</td><td>张数</td></tr>
+        <tr><td>按页 <code class="inline">per_page</code></td><td>元/页</td><td><code class="inline">file_id</code> 对应文件页数（文件后缀须为 pdf / pptx）</td><td>页数</td></tr>
+        <tr><td>按时长 <code class="inline">per_second</code></td><td>元/秒</td><td><code class="inline">file_id</code> 对应音视频时长（秒，后缀须为 mp3 / wav / aac / flac / mp4 / mov / mkv / webm，大小写不敏感）</td><td>秒数</td></tr>
+        <tr><td>按文件大小 <code class="inline">per_size</code></td><td>元/100kb</td><td><code class="inline">file_id</code> 对应文件大小（KB）</td><td>向上取整(KB ÷ 100)</td></tr>
+    </tbody>
 </table>
 
-<div class="doc-tip">HEAD 请求超时 3 秒。如果 URL 格式无效或无法访问，本次请求将返回错误，不扣除费用。</div>
+<p>费用公式（全部单价 × 计费单位数，结果四舍五入保留 4 位小数）：</p>
 
-<h3>三、file_base64（Data URI 格式 Base64）</h3>
+<pre data-code-type="bash">按输入字符：费用 = 单价 × 向上取整(字符数 ÷ 100)
+按张：      费用 = 单价 × 图片数量
+按页：      费用 = 单价 × 文件页数
+按时长：    费用 = 单价 × 文件时长秒数
+按文件大小：费用 = 单价 × 向上取整(文件大小KB ÷ 100)
+按次：      费用 = 单价</pre>
 
-<p><code class="inline">file_base64</code> 必须传入 <strong>Data URI 格式</strong>，系统从前缀提取 MIME 类型判断文件种类，从数据部分计算文件大小：</p>
-
-<pre data-code-type="bash">data:image/png;base64,iVBORw0KGgo...
-data:application/pdf;base64,JVBERi0...
-data:image/jpeg;base64,/9j/4AAQSkZJ...</pre>
-
-<p><strong>计算步骤</strong>：</p>
-<ul class="doc-steps">
-    <li>从 Data URI 前缀提取 MIME 类型（<code class="inline">data:</code> 到 <code class="inline">;base64,</code> 之间）</li>
-    <li>计算 base64 数据部分大小：逗号之后的字符串长度 × 3/4 = 原始字节数</li>
-    <li>按 MIME 类型查比率表换算字符数</li>
-</ul>
-
-<pre data-code-type="bash">字符数 = 原始字节数(KB) × MIME比率(字符/KB)</pre>
-
-<p><strong>MIME 类型 → 比率表</strong>：</p>
+<p><strong>按输入字符举例</strong>（假设该接口单价为 0.0010 元/百字符）：</p>
 
 <table>
-    <tr><th>MIME 类型</th><th>比率（字符/KB）</th><th>说明</th></tr>
-    <tr><td><code class="inline">image/*</code>（png/jpeg/bmp/gif/webp/tiff）</td><td>30</td><td>图片类</td></tr>
-    <tr><td><code class="inline">application/pdf</code></td><td>300</td><td>PDF</td></tr>
-    <tr><td><code class="inline">application/vnd.openxmlformats-*</code>（docx/xlsx/pptx）</td><td>300</td><td>Office 文档</td></tr>
-    <tr><td><code class="inline">application/msword</code></td><td>300</td><td>.doc</td></tr>
-    <tr><td><code class="inline">application/vnd.ms-*</code>（xls 等）</td><td>300</td><td>旧版 Office</td></tr>
-    <tr><td><code class="inline">text/*</code>（plain/csv/html/xml）</td><td>1000</td><td>纯文本</td></tr>
-    <tr><td><code class="inline">audio/*</code>（mp3/wav/flac）</td><td>5</td><td>音频</td></tr>
-    <tr><td><code class="inline">video/*</code>（mp4/avi）</td><td>5</td><td>视频</td></tr>
-    <tr><td>其他/无法识别</td><td>30</td><td>默认按图片</td></tr>
+    <thead><tr><th>字符数</th><th>计费单位数</th><th>费用</th><th>说明</th></tr></thead>
+    <tbody>
+        <tr><td>30</td><td>1</td><td>0.0010 元</td><td>向上取整，不足 100 按 100 字符计</td></tr>
+        <tr><td>100</td><td>1</td><td>0.0010 元</td><td>整百字符按 1 单位计</td></tr>
+        <tr><td>101</td><td>2</td><td>0.0020 元</td><td>向上取整为 2 个计费单位</td></tr>
+        <tr><td>1,200</td><td>12</td><td>0.0120 元</td><td>1200 ÷ 100 = 12</td></tr>
+        <tr><td>2,501</td><td>26</td><td>0.0260 元</td><td>向上取整为 26 个计费单位</td></tr>
+    </tbody>
 </table>
 
-<div class="doc-tip">非 Data URI 格式的 base64 字符串不会被计入字符数（格式不合规）。请确保传入完整的 Data URI 前缀。</div>
-
-<h3>四、计费模式总览</h3>
+<h3>三、错误与拒绝说明</h3>
 
 <table>
-    <tr><th>模式</th><th>计价单位</th><th>说明</th></tr>
-    <tr><td>按次</td><td>元/每次</td><td>固定单价，与参数内容无关</td></tr>
-    <tr><td>按输入字符</td><td>元/百字符</td><td>按上述方法统计输入字符数计费</td></tr>
-    <tr><td>按用量后付费</td><td>按实际消耗</td><td>按接口实际消耗计费，调用完成后异步结算扣费</td></tr>
+    <thead><tr><th>场景</th><th>错误码</th><th>提示</th></tr></thead>
+    <tbody>
+        <tr><td><code class="inline">file_id</code> / <code class="inline">text_content</code> / <code class="inline">image_several</code> 传入多个</td><td>40002</td><td>请求参数 file_id、text_content、image_several 仅可传入一个</td></tr>
+        <tr><td>按页计费但文件后缀非 pdf / pptx</td><td>40002</td><td>传入的文件类型不符合要求</td></tr>
+        <tr><td>按时长计费但文件后缀非支持音视频格式</td><td>40002</td><td>传入的文件类型不符合要求</td></tr>
+        <tr><td>文件元数据缺失或无效（字符数 / 页数 / 时长 / 大小 ≤ 0）</td><td>40002</td><td>文件信息异常，无法计费</td></tr>
+        <tr><td>文件不存在或不属于当前账号</td><td>40002</td><td>文件不存在</td></tr>
+    </tbody>
 </table>
+
+<div class="doc-tip">扣费发生在接口调用成功之后（与按次计费时机一致）；参数校验失败、计费校验失败或接口调用失败不扣费。</div>
+
+<h3>下一步</h3>
+<a href="/doc?page=api_query" class="doc-btn">API接口详情查询</a>
+<a href="/doc?page=file_upload" class="doc-btn gray">通过文件上传接口获取file_id</a>
+<a href="/doc?page=async_task" class="doc-btn gray">异步任务接口</a>

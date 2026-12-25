@@ -31,6 +31,10 @@ Theme.ready(function () {
         return false;
     }, function (response) {
         var data = response && response.data || {};
+        if (Number(data.disabled) === 1 && data.disabled_url) {
+            window.location.href = data.disabled_url;
+            return false;
+        }
         if (Number(data.needVerify) === 1 && !$('input[name="verify"]').length) {
             Theme.dialog.msg(response.msg || '登录失败', 'error', function () { window.location.reload(); });
             return false;

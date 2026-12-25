@@ -15,6 +15,7 @@ use app\common\controller\Adminbase;
 use app\skill\model\Skill as SkillModel;
 use app\skill\model\Classify as ClassifyModel;
 use app\skill\service\Package;
+use app\skill\service\SkillSyncService;
 use think\exception\ValidateException;
 
 class Skill extends Adminbase
@@ -82,11 +83,20 @@ class Skill extends Adminbase
             $params = $this->request->post("row/a");
             if ($params) {
                 $params = $this->preExcludeFields($params);
+                // version 只由发布/同步工具写入，后台不接受手工提交
+                unset($params['version']);
                 // 标识唯一性（格式由验证器校验）
                 if (isset($params['mark']) && SkillModel::where('mark', $params['mark'])->count()) {
                     $this->error('Skill 标识已存在，请更换');
                 }
                 $this->checkTags($params);
+                // 対客安装标识：本地生成 {system_mark}-{mark}；system_mark 未配置属异常态，
+                // fail-loud 拒绝保存（不产生空 skill_mark 破坏対客契约）
+                try {
+                    $params['skill_mark'] = SkillSyncService::localSkillMark((string) ($params['mark'] ?? ''));
+                } catch (\Exception $e) {
+                    $this->error($e->getMessage());
+                }
                 $result = false;
                 try {
                     $name     = str_replace("\\model\\", "\\validate\\", get_class($this->modelClass));
@@ -114,12 +124,14 @@ class Skill extends Adminbase
         $this->view->assign('data', [
             'name'            => '',
             'mark'            => '',
+            'version'         => '',
             'description'     => '',
             'icon'            => '',
             'need_key'        => 0,
             'tags'            => '',
             'classify'        => '',
             'content'         => '',
+            'prompt_array'    => '',
             'related_apis'    => '',
             'seo_title'       => '',
             'seo_keywords'    => '',
@@ -127,6 +139,10 @@ class Skill extends Adminbase
             'listorder'       => 0,
             'status'          => 1,
         ]);
+        $this->view->assign('promptText', '');
+        $this->view->assign('pkgHas', false);
+        $this->view->assign('pkgVersion', '');
+        $this->view->assign('pkgConsistent', false);
         $this->view->assign('classifyList', ClassifyModel::where('status', 1)->order('listorder asc, id asc')->select());
         return $this->fetch();
     }
@@ -145,11 +161,20 @@ class Skill extends Adminbase
             $params = $this->request->post("row/a");
             if ($params) {
                 $params = $this->preExcludeFields($params);
+                // version 只由发布/同步工具写入，后台不接受手工提交
+                unset($params['version']);
                 // 标识唯一性（排除自身）
                 if (isset($params['mark']) && SkillModel::where('mark', $params['mark'])->where('id', '<>', $id)->count()) {
                     $this->error('Skill 标识已存在，请更换');
                 }
                 $this->checkTags($params);
+                // 対客安装标识：本地生成 {system_mark}-{mark}；mark 变更时随之重算；
+                // system_mark 未配置属异常态，fail-loud 拒绝保存
+                try {
+                    $params['skill_mark'] = SkillSyncService::localSkillMark((string) ($params['mark'] ?? ''));
+                } catch (\Exception $e) {
+                    $this->error($e->getMessage());
+                }
                 $result = false;
                 try {
                     $name     = str_replace("\\model\\", "\\validate\\", get_class($this->modelClass));
@@ -170,12 +195,22 @@ class Skill extends Adminbase
             $this->error('参数不能为空');
         }
         $this->view->assign("data", $row);
+        // 技能包状态：只读展示（包内 manifest 版本与库内 version 一致性告警）
+        $mark    = (string) ($row['mark'] ?? '');
+        $hasPkg  = $mark !== '' && Package::hasPackage($mark);
+        $pkgVer  = $hasPkg ? Package::manifestVersion($mark) : '';
+        $curVer  = trim((string) ($row['version'] ?? ''));
+        $this->view->assign('pkgHas', $hasPkg);
+        $this->view->assign('pkgVersion', $pkgVer);
+        $this->view->assign('pkgConsistent', $hasPkg && $curVer !== '' && $pkgVer === $curVer);
+        // 提示词用例按问答对回填（模型 prompt_arr 追加属性已解码 JSON → 空行分块文本）
+        $this->view->assign('promptText', $this->promptsToText($row['prompt_arr']));
         $this->view->assign('classifyList', ClassifyModel::where('status', 1)->order('listorder asc, id asc')->select());
         return $this->fetch();
     }
 
     /**
-     * 删除：移除记录并递归删除对应 {mark} 包目录（含全部版本子目录；覆盖 Curd trait 的 del）
+     * 删除：移除记录并递归删除对应 {mark} 包目录（覆盖 Curd trait 的 del）
      */
     public function del()
     {
@@ -204,6 +239,23 @@ class Skill extends Adminbase
     }
 
     // multi 复用 Curd trait：白名单 status,listorder（列表开关与排序）
+
+    /**
+     * 问答对列表 → 后台编辑文本（空行分块；每块首行 prompt、次行 agent）
+     */
+    protected function promptsToText($items)
+    {
+        $blocks = [];
+        foreach ((array) $items as $it) {
+            $p = is_array($it) ? trim((string) ($it['prompt'] ?? '')) : trim((string) $it);
+            $a = is_array($it) ? trim((string) ($it['agent'] ?? '')) : '';
+            if ($p === '') {
+                continue;
+            }
+            $blocks[] = $a !== '' ? $p . "\n" . $a : $p;
+        }
+        return implode("\n\n", $blocks);
+    }
 
     /**
      * 标签数量校验：逗号分隔最多 6 个

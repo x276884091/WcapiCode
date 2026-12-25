@@ -3,6 +3,7 @@ namespace app\member\controller;
 
 use app\common\library\Mask;
 use app\common\library\Sms;
+use app\member\service\Blacklist;
 use addons\wcjuiheapi\library\Facade;
 use think\Db;
 use util\Form;
@@ -63,6 +64,9 @@ class Realname extends MemberBase
         $mobile = $this->request->post('mobile', '');
         if (!preg_match('/^1\d{10}$/', $mobile)) {
             $this->error('手机号格式不正确');
+        }
+        if (Blacklist::isMobileBlocked($mobile)) {
+            $this->error('该手机号已被列入黑名单，禁止使用');
         }
         $result = Sms::send($mobile, null, 'realname');
         if ($result) {
@@ -153,6 +157,17 @@ class Realname extends MemberBase
         }
         if (empty($smsCode)) {
             $this->error('请填写短信验证码');
+        }
+
+        // 黑名单校验：手机号 / 身份证号码 / 企业识别号
+        if (Blacklist::isMobileBlocked($mobile)) {
+            $this->error('该手机号已被列入黑名单，禁止提交');
+        }
+        if (Blacklist::isIdCardBlocked($legalId)) {
+            $this->error('该身份证号码已被列入黑名单，禁止提交');
+        }
+        if (!empty($bodyId) && Blacklist::isLicenseCodeBlocked($bodyId)) {
+            $this->error('该企业识别号已被列入黑名单，禁止提交');
         }
 
         // 校验短信验证码

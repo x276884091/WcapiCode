@@ -17,7 +17,7 @@ use \sys\UninstallBase;
 
 class Uninstall extends UninstallBase
 {
-    // 固定相关表（skill_version 为旧版历史遗留表，版本已目录化不再建表，卸载时一并清理）
+    // 固定相关表（skill_version 为历史遗留表，卸载时一并清理；当前版本号由 skill_list.version 维护）
     private $modelTabList = array(
         'skill_list',
         'skill_classify',

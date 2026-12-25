@@ -15,6 +15,7 @@ use addons\synclogin\library\Oauth;
 use addons\synclogin\library\Service;
 use addons\synclogin\model\SyncLogin as SyncLoginModel;
 use app\member\controller\MemberBase;
+use app\member\service\Blacklist;
 use think\Db;
 use think\facade\Cookie;
 use think\facade\Hook;
@@ -178,6 +179,9 @@ class Index extends MemberBase {
         $result = $this->validate($data, 'addons\synclogin\validate\Member');
         if (true !== $result) {
             return $this->error($result);
+        }
+        if (Blacklist::isEmailBlocked($data['email'])) {
+            return $this->error('该邮箱已被列入黑名单，禁止注册！');
         }
 
         // 从邮箱前缀自动生成账号（逻辑同注册）

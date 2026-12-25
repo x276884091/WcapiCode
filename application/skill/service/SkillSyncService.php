@@ -22,17 +22,21 @@
 // |     宁多改不漏改；本地 update_time 记的是「同步时刻」，因此比较语义是
 // |     「远端是否在我上次同步之后又改过」；
 // |   - download_count/view_count/copy_count 三列完全不参与同步（用户定稿）：
-// |     Py payload 已剔除，新增行走表默认值 0，更新时不触碰，两侧各自统计各自的。
+// |     上游 payload 已剔除，新增行走表默认值 0，更新时不触碰，两侧各自统计各自的。
+// |   - skill_mark（対客安装标识，新增列）由本站本地生成 {system_mark}-{mark}，
+// |     不读远端值（各站対客标识不同、不可共用）；system_mark 未配置属异常态，
+// |     同步直接抛异常（fail-loud，绝不静默退化）。
 // |
 // | 包同步（本类只做 IO 重的下载段，改写段已剥离合并到 SyncRewriter）：
 // |   syncSkills 把待处理 mark 队列与（仅作兼容兜底的）meta 写入 Cache
 // |   （skill_sync_pending / skill_sync_meta），syncPackagesBatch 每批消费 N 个：
-// |   下载 zip → 安全解压 → 镜像版本集合。文本改写（站点名/域名，含 manifest.json）
-// |   不再在这里做，而是由 SyncRewriter::runPackageFileBatch 异步分批消费，
-// |   依据「文件内仍含上游源串」选取，天然幂等且顺带刷正历史未改写数据。
-// |   队列判定：全量 = 所有有包的 mark（重下原包，兼作失败重试入口）；
-// |   增量 = 只把「远端最高版本在本地缺 SKILL.md」的 mark 入队，以本地落盘事实为准
-// |   而非时间戳，避免「表更新过但包没下全」的漏同步。
+// |   下载 zip → 安全解压（根布局）→ 整目录原子替换（旧目录备份后删除）。文本改写
+// |   （站点名/域名，含 manifest.json）不再在这里做，而是由
+// |   SyncRewriter::runPackageFileBatch 异步分批消费，依据「文件内仍含上游源串」选取，
+// |   天然幂等且顺带刷正历史未改写数据。
+// |   队列判定：全量 = 所有有版本号的 mark（重下原包，兼作失败重试入口）；
+// |   增量 = 只把「本地缺包（无 SKILL.md）或包内 manifest 版本与库内 version 不一致」的
+// |   mark 入队，以本地落盘事实为准而非时间戳，避免「表更新过但包没下全」的漏同步。
 // +----------------------------------------------------------------------
 namespace app\skill\service;
 
@@ -74,7 +78,7 @@ class SkillSyncService
 
         foreach ($rows as $row) {
             $mark = (string) ($row['mark'] ?? '');
-            if (!self::isValidMark($mark)) continue;
+            if (!self::isValidClassifyMark($mark)) continue;
 
             $existing = Db::name('skill_classify')->where('mark', $mark)->find();
             if ($existing && self::skipUnchanged($incremental, $existing, $row)) {
@@ -106,11 +110,11 @@ class SkillSyncService
 
     /**
      * 同步 Skill 列表：按 mark upsert 全字段（除 id 与三计数列），
-     * 并把需要下载包的 mark 写入待处理队列；Py 下发的 meta 仍写缓存，
+     * 并把需要下载包的 mark 写入待处理队列；上游下发的 meta 仍写缓存，
      * 但只作 SyncRewriter 配置为空时的兼容兜底，本类不再据它改写文件。
      * 全量同步额外删除「上游不再下发」的本地 Skill 行（below_sync=1 或上游已删除），
      * 与 ProductSyncService::syncProductsFull 同口径；增量只新增/更新，不删除。
-     * @param bool $incremental true = 增量（表行按 update_time 跳过，包按本地缺版本跳过）
+     * @param bool $incremental true = 增量（表行按 update_time 跳过，包仅在本地缺包或版本不一致时重下）
      * @param bool $guardDelete 是否启用删除护栏（仅计划任务全量传 true，手动不拦）
      * @return array ['added' => int, 'updated' => int, 'skipped' => int, 'excluded' => int,
      *               'deleted' => int, 'delete_guarded' => bool, 'pending_packages' => int]
@@ -118,6 +122,12 @@ class SkillSyncService
      */
     public static function syncSkills($incremental = false, $guardDelete = false)
     {
+        // 前置校验：system_mark 未配置或非法属异常态，fail-loud 抛异常（绝不静默退化；
+        // 生成的 skill_mark 为空/格式非法会破坏対客安装标识契约）
+        $systemMark = SyncRewriter::configValue('system_mark');
+        if ($systemMark === '' || !self::isValidSystemMark($systemMark)) {
+            throw new \Exception('本站 system_mark 未配置或格式非法（仅允许小写字母/数字且以小写字母开头）：无法生成対客技能标识 skill_mark，请到 getapi 模块配置页填写后重新同步');
+        }
         $result = PythonSyncClient::get('skills', [], 60);
         if ($result === false) {
             throw new \Exception('调用 网程聚合数据（www.phpwc.cn）Skill 同步接口失败');
@@ -142,24 +152,31 @@ class SkillSyncService
             if (isset($excludeMap[$mark])) { $excluded++; continue; }
             $pyMarks[] = $mark;
 
-            // 包队列判定与表是否更新无关：增量下表行可能跳过，但本地包目录可能从未下全
-            // （上次下载失败 / 本地目录被清理），故先算包再决定是否继续处理表行。
-            $versions = $row['package_versions'] ?? [];
-            $versions = is_array($versions) ? $versions : [];
+            // 版本号以上游下发为准（skill_list.version 为版本展示与同步真值）
+            $version = trim((string) ($row['version'] ?? ''));
+            if ($version !== '' && !Package::isValidVersion($version)) {
+                Log::warning("SkillSyncService: 跳过版本号非法的 Skill {$mark}: {$version}");
+                $skipped++;
+                continue;
+            }
             $existing = Db::name('skill_list')->where('mark', $mark)->find();
 
             if ($existing && self::skipUnchanged($incremental, $existing, $row)) {
                 $skipped++;
-                if ($incremental ? self::packageIncomplete($mark, $versions) : !empty($versions)) {
+                // 增量下表行跳过时仍要按本地落盘事实判定包是否缺失/版本不一致
+                if ($incremental ? self::packageIncomplete($mark, $version) : ($version !== '')) {
                     $pending[] = $mark;
                 }
                 continue;
             }
 
             // 同步字段清单与 skill.sql 逐列核对：全列除 id / download_count / view_count /
-            // copy_count / create_time / update_time（时间口径见类注释；废弃列原样透传）
+            // copy_count / create_time / update_time（时间口径见类注释；废弃列原样透传）；
+            // skill_mark 为本地生成列（{system_mark}-{mark}），不读远端值
             $data = [
                 'name'            => (string) ($row['name'] ?? ''),
+                'skill_mark'      => self::localSkillMark($mark),
+                'version'         => $version,
                 'description'     => (string) ($row['description'] ?? ''),
                 'icon'            => (string) ($row['icon'] ?? ''),
                 'need_key'        => intval($row['need_key'] ?? 0),
@@ -169,6 +186,7 @@ class SkillSyncService
                 'skill_md'        => (string) ($row['skill_md'] ?? ''),
                 'script_content'  => (string) ($row['script_content'] ?? ''),
                 'content'         => (string) ($row['content'] ?? ''),
+                'prompt_array'    => (string) ($row['prompt_array'] ?? ''),
                 'related_apis'    => (string) ($row['related_apis'] ?? ''),
                 'seo_title'       => (string) ($row['seo_title'] ?? ''),
                 'seo_keywords'    => (string) ($row['seo_keywords'] ?? ''),
@@ -189,10 +207,10 @@ class SkillSyncService
                 $added++;
             }
 
-            // 有有效版本包的才进下载队列（无包 skill 只同步表行）；
-            // 增量下只看本地缺不缺，全量下一律重下（兼作刷正历史数据与失败重试入口）
-            if (!empty($versions)) {
-                if (!$incremental || self::packageIncomplete($mark, $versions)) {
+            // 有版本号的才进下载队列（无版本号 skill 只同步表行）；增量下看本地包是否
+            // 缺失或版本不一致，全量下一律重下（兼作刷正历史数据与失败重试入口）
+            if ($version !== '') {
+                if (!$incremental || self::packageIncomplete($mark, $version)) {
                     $pending[] = $mark;
                 }
             }
@@ -224,9 +242,38 @@ class SkillSyncService
     }
 
     /**
-     * 分批消费包队列：每批取 N 个 mark → getRaw 下载 zip → 安全解压 → 镜像 Py 版本集合
-     * （本地多余版本删除，>6 淘汰）。文本改写不在这里做（见类注释），本方法只负责落盘；
-     * 队列排空后顺带报出待改写文件数，供调用方决定是否启改写批次。
+     * 本站対客安装标识：{system_mark}-{mark}（全局唯一，対客展示与安装判重用）
+     * system_mark 未配置属异常态，直接抛异常（fail-loud，绝不静默退化）
+     * @param string $mark
+     * @return string
+     * @throws \Exception
+     */
+    public static function localSkillMark($mark)
+    {
+        $sm = SyncRewriter::configValue('system_mark');
+        if ($sm === '' || !self::isValidSystemMark($sm)) {
+            throw new \Exception('本站 system_mark 未配置或格式非法（仅允许小写字母/数字且以小写字母开头）：无法生成対客技能标识 skill_mark，请到 getapi 模块配置页填写后重试');
+        }
+        $mark = (string) $mark;
+        if (!self::isValidMark($mark) || strlen($mark) > 64) {
+            throw new \Exception('Skill 标识格式非法：仅允许小写字母/数字/连字符且字母开头，长度不超过 64 字');
+        }
+        $out = $sm . '-' . $mark;
+        if (strlen($out) > 80) {
+            throw new \Exception('system_mark 与 Skill 标识拼接后超过 80 字，请缩短 Skill 标识');
+        }
+        return $out;
+    }
+
+    private static function isValidSystemMark($mark)
+    {
+        return is_string($mark) && preg_match('/^[a-z][a-z0-9]*$/', $mark) === 1;
+    }
+
+    /**
+     * 分批消费包队列：每批取 N 个 mark → getRaw 下载 zip → 安全解压为根布局 →
+     * 整目录原子替换 application/skill/script/{mark}/。文本改写不在这里做（见类注释），
+     * 本方法只负责落盘；队列排空后顺带报出待改写文件数，供调用方决定是否启改写批次。
      * 成功出队；失败保留队列下批重试并计入 failed；队列空返回 remaining=0。
      * @param int $limit 每批 mark 数（默认 3，同 localizeMedia 分批口径）
      * @return array ['processed' => int, 'failed' => int, 'remaining' => int, 'rewrite_warning' => string, 'pending_rewrite_files' => int]
@@ -271,8 +318,11 @@ class SkillSyncService
                 if ($zip === false) {
                     throw new \Exception('下载技能包失败（详见 PythonSyncClient 日志）');
                 }
-                $versions = self::extractZip($zip, $mark);
-                self::mirrorVersions($mark, $versions);
+                $version = trim((string) Db::name('skill_list')->where('mark', $mark)->value('version'));
+                if ($version === '' || !Package::isValidVersion($version)) {
+                    throw new \Exception('库内版本号缺失或非法，无法校验技能包');
+                }
+                self::extractZipFlat($zip, $mark, $version);
                 $doneMarks[] = $mark;
                 $processed++;
             } catch (\Exception $e) {
@@ -353,9 +403,19 @@ class SkillSyncService
     }
 
     /**
-     * mark 白名单（与 skill_list.mark 后端正则一致，兼防路径穿越）
+     * mark 白名单（与 skill_list.mark 后端正则一致，兼防路径穿越）；
+     * 2026-12-23 起放行连字符（対客标识 kebab-case 口径）
      */
     private static function isValidMark($mark)
+    {
+        return is_string($mark) && strlen($mark) <= 64 && preg_match('/^[a-z][a-z0-9-]*$/', $mark) === 1;
+    }
+
+    /**
+     * 分类 mark 白名单（与 skill_classify.mark 后端正则一致：仅小写字母与下划线）；
+     * 分类标识与 skill 标识字符集解耦，不随 mark 收紧（存量分类全为下划线形态）
+     */
+    private static function isValidClassifyMark($mark)
     {
         return is_string($mark) && preg_match('/^[a-z][a-z_]*$/', $mark) === 1;
     }
@@ -366,7 +426,7 @@ class SkillSyncService
      * 本地行 update_time 为 0（历史数据或人工插入，无从比较）。
      * @param bool  $incremental
      * @param array $existing 本地行
-     * @param array $row      Py 行
+     * @param array $row      上游行
      * @return bool
      */
     private static function skipUnchanged($incremental, $existing, $row)
@@ -383,29 +443,22 @@ class SkillSyncService
     }
 
     /**
-     * 本地包是否缺远端最高版本（增量队列判定）：以 {mark}/{ver}/SKILL.md 落盘事实为准，
-     * 而非表行时间戳——避免「表更新过但包没下全」的漏同步。
-     * 版本比较用 version_compare 本地算，不依赖 Py 下发顺序；非法版本名一律跳过。
+     * 本地包是否缺失或与库内版本不一致（增量队列判定）：以包目录 SKILL.md 落盘事实与
+     * manifest.json 的 version 为准，而非表行时间戳——避免「表更新过但包没下全」的漏同步。
      * @param string $mark
-     * @param array  $versions Py 下发的 package_versions
-     * @return bool true = 本地缺包，需要入队下载
+     * @param string $version 库内（远端）版本号
+     * @return bool true = 需要入队下载
      */
-    private static function packageIncomplete($mark, array $versions)
+    private static function packageIncomplete($mark, $version)
     {
-        $latest = '';
-        foreach ($versions as $v) {
-            $v = trim((string) $v);
-            if ($v === '' || !Package::isValidVersion($v)) {
-                continue;
-            }
-            if ($latest === '' || version_compare($v, $latest) > 0) {
-                $latest = $v;
-            }
-        }
-        if ($latest === '') {
+        $version = trim((string) $version);
+        if ($version === '' || !Package::isValidVersion($version)) {
             return false;
         }
-        return !is_file(Package::versionDir($mark, $latest) . DS . 'SKILL.md');
+        if (!Package::hasPackage($mark)) {
+            return true;
+        }
+        return Package::manifestVersion($mark) !== $version;
     }
 
     /**
@@ -426,16 +479,17 @@ class SkillSyncService
         return $warn;
     }
 
-    // ==================== 私有：zip 安全解压 / 版本镜像 ====================
+    // ==================== 私有：zip 安全解压（根布局整目录原子替换） ====================
 
     /**
-     * 安全解压 zip 到 application/skill/script/{mark}/：
-     * 条目结构 {版本号}/{相对路径}；逐条读内容写盘（不用 extractTo，杜绝 zip slip）：
-     * 拒绝 .. 段 / 绝对路径 / 盘符 / 反斜杠穿越 / 空字节，版本目录白名单校验。
-     * @return array 解压出的版本集合 [version => true]
-     * @throws \Exception zip 损坏或含非法条目
+     * 安全解压 zip 到 application/skill/script/{mark}/（扁平单版本根布局）：
+     * zip 条目即包内相对路径（SKILL.md / manifest.json / scripts/... 位于根目录）；
+     * 逐条读内容写盘（不用 extractTo，杜绝 zip slip）：拒绝空名/NUL/绝对路径/盘符/
+     * .. /./空段；先解压到同级临时目录，校验 manifest 的 mark/version 与库内一致，
+     * 再与旧目录原子交换（rename 替换，失败回滚），成功删除旧目录。
+     * @throws \Exception zip 损坏、含非法条目或 manifest 校验失败
      */
-    private static function extractZip($zipBinary, $mark)
+    private static function extractZipFlat($zipBinary, $mark, $version)
     {
         $tmp = tempnam(sys_get_temp_dir(), 'skillpkg_');
         if ($tmp === false) {
@@ -448,8 +502,16 @@ class SkillSyncService
             throw new \Exception('技能包 zip 无法打开（可能已损坏）');
         }
 
-        $versions = [];
+        $parent  = rtrim(Package::baseDir(), DS);
+        $staging = $parent . DS . '__tmp_' . $mark . '_' . uniqid();
+        $old     = $parent . DS . '__old_' . $mark . '_' . uniqid();
+        $target  = Package::dir($mark);
+
         try {
+            if (!mkdir($staging, 0755, true) && !is_dir($staging)) {
+                throw new \Exception('无法创建临时解压目录');
+            }
+            $count = 0;
             for ($i = 0; $i < $za->numFiles; $i++) {
                 $name = str_replace('\\', '/', (string) $za->getNameIndex($i));
                 if (substr($name, -1) === '/') {
@@ -463,12 +525,7 @@ class SkillSyncService
                 if (in_array('..', $segs, true) || in_array('.', $segs, true) || in_array('', $segs, true)) {
                     throw new \Exception('技能包含穿越路径条目: ' . $name);
                 }
-                $version = array_shift($segs);
-                if (!Package::isValidVersion($version)) {
-                    throw new \Exception('技能包版本目录名非法: ' . $version);
-                }
-                $rel = implode('/', $segs);
-                $dest = Package::versionDir($mark, $version) . DS . str_replace('/', DS, $rel);
+                $dest = $staging . DS . str_replace('/', DS, $name);
                 $destDir = dirname($dest);
                 if (!is_dir($destDir) && !mkdir($destDir, 0755, true) && !is_dir($destDir)) {
                     throw new \Exception('无法创建包目录: ' . $destDir);
@@ -480,39 +537,39 @@ class SkillSyncService
                 if (file_put_contents($dest, $content) === false) {
                     throw new \Exception('写入包文件失败: ' . $dest);
                 }
-                $versions[$version] = true;
+                $count++;
+            }
+            $za->close();
+            $za = null;
+            @unlink($tmp);
+            if ($count === 0) {
+                throw new \Exception('技能包 zip 为空');
+            }
+            if (!is_file($staging . DS . 'SKILL.md') || !is_file($staging . DS . 'manifest.json')) {
+                throw new \Exception('技能包缺少根目录 SKILL.md 或 manifest.json');
+            }
+            $manifest = json_decode((string) file_get_contents($staging . DS . 'manifest.json'), true);
+            if (!is_array($manifest)
+                || (string) ($manifest['mark'] ?? '') !== $mark
+                || (string) ($manifest['version'] ?? '') !== $version) {
+                throw new \Exception('技能包 manifest 的 mark/version 与库内不一致');
+            }
+            // 原子替换：旧目录先移走 → 临时目录改名到位（失败回滚旧目录）
+            if (is_dir($target) && !rename($target, $old)) {
+                throw new \Exception('无法暂存旧技能包目录');
+            }
+            if (!rename($staging, $target)) {
+                if (is_dir($old)) { rename($old, $target); }
+                throw new \Exception('替换技能包目录失败');
             }
         } catch (\Exception $e) {
-            $za->close();
+            if ($za !== null) { $za->close(); }
+            if (is_dir($staging)) { File::del_dir($staging); }
             @unlink($tmp);
             throw $e;
         }
-        $za->close();
-        @unlink($tmp);
-
-        if (empty($versions)) {
-            throw new \Exception('技能包 zip 为空');
+        if (is_dir($old)) {
+            File::del_dir($old);
         }
-        return $versions;
-    }
-
-    /**
-     * 镜像 Py 版本集合：本地多余的有效版本目录删除，再按 >6 淘汰最旧
-     */
-    private static function mirrorVersions($mark, $versions)
-    {
-        $dir = Package::dir($mark);
-        if (is_dir($dir)) {
-            foreach (scandir($dir) as $name) {
-                if ($name === '.' || $name === '..' || !Package::isValidVersion($name)) {
-                    continue;
-                }
-                $sub = $dir . DS . $name;
-                if (is_dir($sub) && !isset($versions[$name])) {
-                    File::del_dir($sub);
-                }
-            }
-        }
-        Package::listVersions($mark, true);
     }
 }

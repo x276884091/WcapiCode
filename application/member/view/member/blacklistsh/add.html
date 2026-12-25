@@ -8,6 +8,18 @@
         </div>
     </div>
 	<div class="layui-form-item">
+        <label class="layui-form-label">邮箱</label>
+        <div class="layui-input-block">
+            <input type="text" name="email" autocomplete="off" placeholder="" class="layui-input" value="{$data.email|default=''}">
+        </div>
+    </div>
+	<div class="layui-form-item">
+        <label class="layui-form-label">IP地址</label>
+        <div class="layui-input-block">
+            <input type="text" name="ip" autocomplete="off" placeholder="多个用换行或逗号分隔，支持 CIDR" class="layui-input" value="{$data.ip|default=''}">
+        </div>
+    </div>
+	<div class="layui-form-item">
         <label class="layui-form-label">手机号</label>
         <div class="layui-input-block">
             <input type="text" name="legal_mobile_no" autocomplete="off" placeholder="" class="layui-input" value="{$data.legal_mobile_no}">

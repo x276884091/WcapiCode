@@ -11,7 +11,7 @@
                 <div class="form-row" hidden><label class="form-label" for="reg-username">登录账号</label><input id="reg-username" class="form-control" type="text" name="username" autocomplete="username" readonly></div>
                 <div class="form-row"><label class="form-label" for="reg-email">电子邮箱</label><input id="reg-email" class="form-control" type="email" name="email" required autocomplete="email" placeholder="如：phpwc@qq.com"></div>
                 {eq name="Member_config.register_email_verify" value="1"}
-                <div class="form-row"><label class="form-label" for="reg-email-code">邮箱验证码</label><div class="input-action"><input id="reg-email-code" class="form-control" type="text" name="captcha_email" required inputmode="numeric" maxlength="4" placeholder="请输入 4 位数字验证码"><button class="btn btn-outline-primary" type="button" data-email-captcha data-event="register" data-url="{:url('api/ems/send')}">获取验证码</button></div></div>
+                <div class="form-row"><label class="form-label" for="reg-email-code">邮箱验证码</label><div class="input-action"><input id="reg-email-code" class="form-control" type="text" name="captcha_email" required inputmode="numeric" maxlength="6" placeholder="请输入 6 位数字验证码"><button class="btn btn-outline-primary" type="button" data-email-captcha data-event="register" data-url="{:url('api/ems/send')}">获取验证码</button></div></div>
                 {/eq}
                 {eq name="Member_config.remove_nickname" value="0"}
                 <div class="form-row"><label class="form-label" for="reg-nickname">昵称</label><input id="reg-nickname" class="form-control" type="text" name="nickname" autocomplete="nickname" required placeholder="支持中文、字母组合"></div>

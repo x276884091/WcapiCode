@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="__STATIC__/themes/tabler/css/pages/market.css?v={$_theme_version}">
 <div class="market-wrap page-shell">
 
-    <!-- Hero 搜索区：复用 上游 手机端市场页顶部（wap/market.html .wm-hero），
+    <!-- Hero 搜索区：复用上游手机端市场页顶部（wap/market.html .wm-hero），
          深蓝渐变通栏 + 居中标题 + 连体搜索条 + 热搜词胶囊 -->
     <div class="market-hero">
         <h1>API 市场 — 所有接口</h1>
@@ -27,7 +27,7 @@
         {/volist}
     </div>
 
-    <!-- 排序行：对齐 上游 wm-sort——独立一行右对齐；塞在分类横滑行尾部会被滚动容器裁掉 -->
+    <!-- 排序行：对齐 wm-sort——独立一行右对齐；塞在分类横滑行尾部会被滚动容器裁掉 -->
     <div class="market-sort-row">
         <div class="market-sort-dropdown" id="sortDropdown">
             <button type="button" class="market-sort-trigger" aria-haspopup="true" aria-expanded="false" onclick="this.parentElement.classList.toggle('open');this.setAttribute('aria-expanded',this.parentElement.classList.contains('open'))">
@@ -70,8 +70,8 @@
                 <!-- 后付费对客价随实际用量浮动，固定写「按量付费」；不读 price_des，避免写死的单价文案与实扣不符 -->
                 <span class="market-card-price">按量付费</span>
                 {else/}
-                <!-- 价格口径复用 上游 wap .wm-card-price：数字在前、单位小字在后（0.002 元/次），蓝色主体 -->
-                <span class="market-card-price">{:rtrim(rtrim(number_format($vo['price'], 4, '.', ''), '0'), '.')} <small>{if $vo.price_mode == 'per_input_chars'}元/百字符{else/}元/次{/if}</small></span>
+                <!-- 价格口径复用上游 wap .wm-card-price：数字在前、单位小字在后（0.002 元/次），蓝色主体 -->
+                <span class="market-card-price">{:rtrim(rtrim(number_format($vo['price'], 4, '.', ''), '0'), '.')} <small>{if $vo.price_mode == 'per_input_chars'}元/百字符{elseif $vo.price_mode == 'per_image'/}元/张{elseif $vo.price_mode == 'per_page'/}元/页{elseif $vo.price_mode == 'per_second'/}元/秒{elseif $vo.price_mode == 'per_size'/}元/100kb{else/}元/次{/if}</small></span>
                 {/if}
                 <div class="market-card-btns">
                     <a href="/docs/api/{$vo.jk_mark}#test" class="market-card-btn try">在线测试</a>
@@ -85,7 +85,7 @@
     <div class="market-empty"><i class="ti ti-search"></i>暂无匹配的 API 接口</div>
     {/if}
 
-    <!-- 分页：复用 上游 手机端 wm-page 窗口结构（上一页/下一页文字 + 页码窗口 + 省略号），
+    <!-- 分页：复用上游手机端 wm-page 窗口结构（上一页/下一页文字 + 页码窗口 + 省略号），
          取代原来直接输出分页对象的 bootstrap 分页（«» 图标 + 全量页码堆叠换行） -->
     {if $last_page > 1}
     <div class="market-page">

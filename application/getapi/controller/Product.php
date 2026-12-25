@@ -153,7 +153,7 @@ class Product extends Adminbase
                 // 已本地的相对 URL 再扫描时经 isLocal() 跳过，不会重复下载。
                 if (array_key_exists('content', $params)) {
                     $params['media_localized'] = 0;
-                    // 手工编辑后指纹失效：下次全量同步按「以上游  数据为准」重新覆盖正文并重新入队本地化
+                    // 手工编辑后指纹失效：下次全量同步按「以上游数据为准」重新覆盖正文并重新入队本地化
                     $params['sync_media_hash'] = '';
                 }
                 $result = false;
@@ -217,8 +217,8 @@ class Product extends Adminbase
         if (isset($params['price_des'])) {
             $params['price_des'] = trim($params['price_des']);
         }
-        // 计费模式白名单过滤
-        if (isset($params['price_mode']) && !in_array($params['price_mode'], ['per_call', 'per_input_chars', 'per_upstream_cost'], true)) {
+        // 计费模式白名单过滤（六种计费模式 + 按量后付费）
+        if (isset($params['price_mode']) && !in_array($params['price_mode'], ['per_call', 'per_input_chars', 'per_image', 'per_page', 'per_second', 'per_size', 'per_upstream_cost'], true)) {
             $params['price_mode'] = 'per_call';
         }
         return $params;
@@ -253,7 +253,7 @@ class Product extends Adminbase
 
     /**
      * 字段配置（请求字段 / 响应字段）只读查看
-     * 字段由上游  同步，不支持修改/排序/删除
+     * 字段由上游同步，不支持修改/排序/删除
      */
     public function docFields()
     {

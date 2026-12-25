@@ -1,6 +1,6 @@
 <?php
 /*
-通用计划任务-每天 01:30 执行一次
+通用计划任务-每天 01:30 执行一次（宝塔任务 d22f095de80ebe0b4fe7f774a9b78a31）
 cd /www/wwwroot/你的站点目录
 /www/server/php/74/bin/php think General
 
@@ -37,6 +37,7 @@ class General extends Command {
 		$this->ems_sms();
 		$this->xt_order();
 		$this->getapi_log();
+		$this->getapi_task_idem();
 		$this->spend_queue();
 		$this->log_queue();
 		$this->call_count_flush();
@@ -120,6 +121,21 @@ class General extends Command {
 		$this->postpaid_intent();
 		echo "清理过期 API 调用日志 - 完成（按 call_log_days 设置，日锁幂等）。";
 		echo PHP_EOL;
+	}
+
+	// 异步任务提交幂等记录：幂等建表 + 清理超过有效期的记录（有效期 8 天，与上游 7 天任务留存对齐）
+	protected function getapi_task_idem() {
+		try {
+			$changes = \app\getapi\library\TaskIdemSchema::ensure(config('database.prefix'));
+			$deleted = \app\getapi\service\TaskIdemService::cleanup();
+			echo "清理过期异步任务幂等记录 - " . ($changes ? '新建表 ' . count($changes) . ' 张，' : '') . "删除 {$deleted} 条。";
+			echo PHP_EOL;
+		} catch (\Throwable $e) {
+			// 幂等表清理失败不影响其他计划任务子任务
+			Log::error('getapi_task_idem cleanup error: ' . $e->getMessage());
+			echo "清理过期异步任务幂等记录 - 失败：" . $e->getMessage();
+			echo PHP_EOL;
+		}
 	}
 
 	// intent 是结算主体真源；仅清理已 settled/expired 的 90 天前记录。
@@ -225,7 +241,7 @@ class General extends Command {
 	}
 
 	// 回写网关调用计数 gw:call_count:{id} → yzn_getapi_product.call_count
-	// （计数迁移：请求路径改为 Redis INCR，由此定时任务回写 DB；用 getSet 原子取增量，幂等且不丢并发计数）
+	// （调整 A2：请求路径改为 Redis INCR，由此定时任务回写 DB；用 getSet 原子取增量，幂等且不丢并发计数）
 	protected function call_count_flush() {
 		$r = $this->getRedis();
 		if (!$r) {
@@ -260,7 +276,7 @@ class General extends Command {
 		echo PHP_EOL;
 	}
 
-	// 对账快照与 上游 worker 使用同一原子导出入口；失败开响，不静默跳过。
+	// 对账快照与上游 worker 使用同一原子导出入口；失败开响，不静默跳过。
 	protected function postpaid_reconcile() {
 		$path = PostpaidReconcileService::exportSnapshot();
 		echo "后付费双侧只读对账 - 快照已导出：{$path}" . PHP_EOL;

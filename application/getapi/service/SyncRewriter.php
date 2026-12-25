@@ -7,10 +7,12 @@
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
-// | 同步后改写器（只改技能包 manifest.json）
+// | 同步后改写器（只改技能包 manifest.json 与 SKILL.md name 行）
 // |
-// | 【改写范围（2026-11-21 用户定稿）】只改技能包内的 manifest.json（站点信息单一变量源：
-// |   品牌站名/域名只存 site 段，数据表字段与其余包文件均已去品牌、不参与改写）。
+// | 【改写范围（2026-11-21 用户定稿，2026-12-23 skill_mark 调整扩展）】改写技能包内的
+// |   manifest.json（站点信息单一变量源：品牌站名/域名只存 site 段）与 SKILL.md 的
+// |   name 行（対客安装标识前缀：上游 system_mark 前缀 → 本站 system_mark 前缀，
+// |   见 attachSkillNamePairs）。数据表字段与其余包文件均已去品牌、不参与改写；
 // |   故本类已删除 API 接口表 / skill 表的字段改写消费端，仅保留包文件改写。
 // |   【为什么仍单独成类】替换对构建（配置读取/占位符展开/两阶段 pairs）是一份可复用能力，
 // |   独立成类便于日后恢复表改写或其它消费方共用同一份 pairs，杜绝口径漂移。
@@ -18,7 +20,7 @@
 // | 【为什么是异步分批消费】同步链路只负责落库/落盘上游原文，改写由独立消费端
 // |   按批执行（Web 前端轮询 Sync::syncRewrite、CLI while 循环 WcapiSync runRewrite），
 // |   与项目既有「媒体本地化」（MediaLocalizer::localizeBatch）同一套异步模式：
-// |   - 同步接口耗时与改写数据量解耦（要逐个打开版本目录里的 manifest.json 比对）；
+// |   - 同步接口耗时与改写数据量解耦（要逐个打开包目录里的 manifest.json 比对）；
 // |   - 单请求固定条数，数据增长只会多轮几批，不会拖垮请求；
 // |   - 中断后可续跑，不丢任务（见下条状态驱动）。
 // |
@@ -48,9 +50,10 @@ use think\facade\Log;
 
 class SyncRewriter
 {
-    /** 唯一改写目标文件名（2026-11-21 用户定稿：站点信息单一变量源，只改 manifest.json，
-     *  数据表字段与其余包文件均已去品牌、不参与改写） */
-    const MANIFEST_FILE = 'manifest.json';
+    /** 改写目标文件名（2026-11-21 用户定稿：站点信息单一变量源，只改 manifest.json；
+     *  2026-12-23 skill_mark 调整扩展 SKILL.md name 行改写，故改为文件清单；
+     *  数据表字段与其余包文件不参与改写） */
+    const REWRITE_FILES = ['manifest.json', 'SKILL.md'];
 
     /** 字段/文件每批处理条数钳制上限（Web 轮询与 CLI 循环共用同一口径） */
     const MAX_BATCH = 50;
@@ -172,12 +175,12 @@ class SyncRewriter
         if ($upSite !== '' || $upDomain !== '') {
             $r = self::assemble($upSite, $localSite, $upDomain, $localDomain, '');
             if (!empty($r['pairs']) || !empty($r['prefix_patterns'])) {
-                return $r;
+                return self::attachSkillNamePairs($r);
             }
         }
-        // 配置为空（尚未 INSERT 配置行 / 未填写）：回落 Py 下发 meta 的旧口径，
+        // 配置为空（尚未 INSERT 配置行 / 未填写）：回落上游下发 meta 的旧口径，
         // 保证改写不会因配置缺失而静默退化成「不改写」
-        return self::buildPairsFromMeta($localSite, $localDomain);
+        return self::attachSkillNamePairs(self::buildPairsFromMeta($localSite, $localDomain));
     }
 
     /**
@@ -237,7 +240,49 @@ class SyncRewriter
     }
 
     /**
-     * 旧口径兜底：源串取上游  /api-sync/skills 下发的 meta
+     * 対客安装标识前缀对（2026-12-23 skill_mark 调整）：
+     * 包内 SKILL.md 的 name 行（上游打包时已改写为 {上游 system_mark}-{mark}，
+     * 形如 `name: {上游 system_mark}-xxx`）须改写为本站前缀 `name: {本站 system_mark}-xxx`，
+     * 使包内 name 与本站安装指令/対客标识一致（Agent 判重靠它）。
+     * 源串取上游 /api-sync/skills 下发的 meta.system_mark，目标串取本站 system_mark 配置；
+     * 任一为空即 warning fail-loud（凑不出前缀对时包内 name 保持上游前缀，
+     * 与本站指令不符会立刻暴露，不产生「看似正常」的兜底态）；前缀相同无需改写。
+     * @param array $r doBuildPairs / buildPairsFromMeta 的结果
+     * @return array 附加 name 前缀对后的结果
+     */
+    private static function attachSkillNamePairs(array $r)
+    {
+        // meta 由 SkillSyncService 用 think\facade\Cache 写入（与 CMS 的 cache() 不是同一存储），读侧必须同源
+        $meta    = Cache::get(self::META_KEY);
+        $upSm    = is_array($meta) ? trim((string) ($meta['system_mark'] ?? '')) : '';
+        $localSm = self::configValue('system_mark');
+        if ($upSm === '' || $localSm === '' || !preg_match('/^[a-z][a-z0-9]*$/', $upSm) || !preg_match('/^[a-z][a-z0-9]*$/', $localSm)) {
+            if ($upSm === '') {
+                $why = '未取到 网程聚合数据（www.phpwc.cn）同步 meta 的 system_mark';
+            } elseif (!preg_match('/^[a-z][a-z0-9]*$/', $upSm)) {
+                $why = '上游 meta 的 system_mark 格式非法';
+            } elseif ($localSm === '') {
+                $why = '本站 system_mark 未配置';
+            } else {
+                $why = '本站 system_mark 格式非法（仅允许小写字母/数字且以小写字母开头）';
+            }
+            $r['warning'] = $r['warning'] === ''
+                ? '対客安装标识改写无法构建前缀对：' . $why
+                : $r['warning'] . '；対客安装标识改写无法构建前缀对：' . $why;
+            return $r;
+        }
+        if ($upSm === $localSm) {
+            return $r;
+        }
+        // 锚定 name 行首（/m 修饰符），改写后不再含源前缀，天然幂等
+        $r['prefix_patterns']['/^name:\s*' . preg_quote($upSm, '/') . '-/m'] = 'name: ' . $localSm . '-';
+        // 文件选取预检候选串：SKILL.md 只含 name 前缀串（无站点名/域名）时也要能被选中
+        $r['source_candidates'][] = 'name: ' . $upSm . '-';
+        return $r;
+    }
+
+    /**
+     * 旧口径兜底：源串取上游 /api-sync/skills 下发的 meta
      * （site_name_variants 已按长度降序、api_domain 取上游 basic.site_domain），
      * 目标串仍取本站配置。仅在【同步改写配置】留空时生效。
      * @return array
@@ -340,11 +385,11 @@ class SyncRewriter
         return false;
     }
 
-    // ==================== 异步消费端：技能包文件（仅 manifest.json）====================
+    // ==================== 异步消费端：技能包文件（manifest.json + SKILL.md name 行）====================
 
     /**
-     * 技能包 manifest.json 改写批次（唯一改写目标；数据表字段与其余包文件不参与改写）
-     * 只扫本地已存在的版本目录里的 manifest.json；未命中源串的文件不读写（省 IO）。
+     * 技能包改写批次（改写目标：manifest.json + SKILL.md name 行；数据表字段与其余包文件不参与改写）
+     * 只扫本地已存在的包目录里的目标文件；未命中源串的文件不读写（省 IO）。
      * @param int $limit 本批处理文件数
      * @return array ['processed' => int, 'remaining' => int, 'warning' => string]
      */
@@ -413,25 +458,24 @@ class SyncRewriter
     {
         $out = [];
         foreach (self::skillMarks() as $mark) {
-            foreach (Package::listVersions($mark) as $ver) {
-                $dir = Package::versionDir($mark, $ver['version']);
-                foreach (Package::listFiles($mark, $ver['version']) as $f) {
-                    // 只挑版本目录里的 manifest.json，其余文件一律不碰
-                    if (basename(str_replace('\\', '/', $f['rel'])) !== self::MANIFEST_FILE) {
-                        continue;
-                    }
-                    $abs = $dir . DS . str_replace('/', DS, $f['rel']);
-                    if (!is_file($abs)) {
-                        continue;
-                    }
-                    $content = @file_get_contents($abs);
-                    if ($content === false || !self::hasSource($content, $ctx['source_candidates'])) {
-                        continue;
-                    }
-                    $out[] = $abs;
-                    if (count($out) >= $cap) {
-                        return $out;
-                    }
+            $dir = Package::dir($mark);
+            foreach (Package::listFiles($mark) as $f) {
+                // 只挑包目录根层的 manifest.json / SKILL.md，其余文件一律不碰
+                $rel = (string) $f['rel'];
+                if (strpos($rel, '/') !== false || !in_array($rel, self::REWRITE_FILES, true)) {
+                    continue;
+                }
+                $abs = $dir . DS . str_replace('/', DS, $rel);
+                if (!is_file($abs)) {
+                    continue;
+                }
+                $content = @file_get_contents($abs);
+                if ($content === false || !self::hasSource($content, $ctx['source_candidates'])) {
+                    continue;
+                }
+                $out[] = $abs;
+                if (count($out) >= $cap) {
+                    return $out;
                 }
             }
         }
@@ -453,7 +497,7 @@ class SyncRewriter
             if ($name === '.' || $name === '..' || !is_dir($base . $name)) {
                 continue;
             }
-            if (preg_match('/^[a-z][a-z_]*$/', $name) === 1) {
+            if (preg_match('/^[a-z][a-z0-9-]*$/', $name) === 1) {
                 $marks[] = $name;
             }
         }

@@ -35,6 +35,8 @@ class User extends \libs\Auth
     //  -100 IP 已锁定
     //  -101 需要邮箱验证码（密码错误 或 异地登录后触发）
     //  -102 邮箱验证码错误或过期
+    //  -103 发送邮箱验证码时账号或密码校验失败
+    //  -104 发送邮箱验证码时滑动验证失败或过期
     protected $errorCode       = 0;
     protected static $instance = null;
     const administratorRoleId  = 1;
@@ -184,21 +186,7 @@ class User extends \libs\Auth
             return false;
         }
 
-        // 3. 若该账号处于 pending（密码错或异地后置位），必须先校验邮箱码
-        $hadPendingCode = LoginEmailHelper::hasPendingCode($username);
-        if ($hadPendingCode) {
-            if ($emailCode === '') {
-                $this->setError('请点击[获取验证码]并输入收到的邮箱验证码', -101);
-                return false;
-            }
-            if (!LoginEmailHelper::verify($username, $emailCode)) {
-                // 邮箱码错误也累加失败
-                $this->countFailureWithLock($ip, '邮箱验证码错误或已过期', -102);
-                return false;
-            }
-        }
-
-        // 4. 密码校验
+        // 3. 密码校验（先校验密码，密码错不消耗已发送的邮箱验证码）
         if ($admin->password != encrypt_password($password, $admin->encrypt)) {
             // 密码错误：累加失败计数
             $r = LoginLockHelper::addFailure($ip);
@@ -212,8 +200,22 @@ class User extends \libs\Auth
             }
             // 仅标记 pending，不自动发邮件；引导前端点[获取验证码]
             LoginEmailHelper::markPending($username);
-            $this->setError('密码错误，请点击[获取验证码]并完成滑块和邮箱验证后重试', -101);
+            $this->setError('密码错误，请输入正确密码并完成滑块验证后点击[获取验证码]', -101);
             return false;
+        }
+
+        // 4. 若该账号处于 pending（密码错或异地后置位），必须先校验邮箱码
+        $hadPendingCode = LoginEmailHelper::hasPendingCode($username);
+        if ($hadPendingCode) {
+            if ($emailCode === '') {
+                $this->setError('请点击[获取验证码]并输入收到的邮箱验证码', -101);
+                return false;
+            }
+            if (!LoginEmailHelper::verify($username, $emailCode)) {
+                // 邮箱码错误也累加失败
+                $this->countFailureWithLock($ip, '邮箱验证码错误或已过期', -102);
+                return false;
+            }
         }
 
         // 5. 异地登录判定

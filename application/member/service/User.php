@@ -11,10 +11,13 @@
 // +----------------------------------------------------------------------
 namespace app\member\service;
 
+use app\common\library\AccountGuard;
 use app\member\library\Token;
 use app\member\model\Member as Member_Model;
 use app\member\model\MemberLoginlog;
+use think\facade\Cookie;
 use think\facade\Hook;
+use think\facade\Session;
 use think\facade\Validate;
 use util\Random;
 
@@ -26,6 +29,10 @@ class User
     //当前登录会员详细信息
     protected $_user  = null;
     protected $_token = '';
+    //命中的已禁用账号（供上层统一拦截）
+    protected $_disabledUser = null;
+    //命中已禁用账号时本次请求携带的 Token（供强制登出清理）
+    protected $_disabledToken = '';
     //Token默认有效时长
     protected $keeptime = 25920000;
     //默认配置
@@ -108,7 +115,9 @@ class User
                 return false;
             }
             if ($user['status'] !== 1) {
-                $this->setError('账户已经被锁定');
+                $this->_disabledUser  = $user;
+                $this->_disabledToken = $token;
+                $this->setError(AccountGuard::message($user));
                 return false;
             }
             $this->_user    = $user;
@@ -186,7 +195,8 @@ class User
         }
 
         if ($user->status !== 1) {
-            $this->setError('账户已经管理员停用');
+            $this->_disabledUser = $user;
+            $this->setError(AccountGuard::message($user));
             return false;
         }
         if ($user->password != encrypt_password($password, $user->encrypt)) {
@@ -194,10 +204,8 @@ class User
             return false;
         }
 
-        //直接登录会员
-        $this->direct($user->id);
-
-        return true;
+        //直接登录会员（返回 direct 结果，避免 direct 失败仍返回 true）
+        return $this->direct($user->id);
     }
 
     /**
@@ -233,6 +241,12 @@ class User
     {
         $user = Member_Model::get($user_id);
         if ($user) {
+            // 禁用账号禁止登录（含第三方登录直达）
+            if ($user->status !== 1) {
+                $this->_disabledUser = $user;
+                $this->setError(AccountGuard::message($user));
+                return false;
+            }
             try {
                 $ip   = request()->ip();
                 $time = time();
@@ -360,6 +374,63 @@ class User
         }else{
 			return false;
 		}
+    }
+
+    /**
+     * 当前请求是否命中已禁用账号（token 初始化 / 登录校验）
+     * @return bool
+     */
+    public function isDisabled()
+    {
+        return !is_null($this->_disabledUser);
+    }
+
+    /**
+     * 获取命中的已禁用账号信息
+     * @return mixed
+     */
+    public function getDisabledUser()
+    {
+        return $this->_disabledUser;
+    }
+
+    /**
+     * 强制登出已禁用账号：
+     * - 删除当前 Token 并清除该账号全部 Token（多端登录态一并失效）
+     * - 删除浏览器登录 Cookie（uid/token/keeplogin/sj_uid）
+     * - 清理登录跳转会话标记
+     * @return bool
+     */
+    public function forceLogoutDisabled()
+    {
+        if (!$this->_disabledUser) {
+            return false;
+        }
+        $user = $this->_disabledUser;
+        $uid  = 0;
+        if (is_object($user) && isset($user->id)) {
+            $uid = intval($user->id);
+        } elseif (is_array($user) && isset($user['id'])) {
+            $uid = intval($user['id']);
+        }
+        // 先删当前 Token，再清该账号全部 Token（避免索引缺失时残留）
+        if ($this->_disabledToken !== '') {
+            Token::delete($this->_disabledToken);
+            $this->_disabledToken = '';
+        }
+        if ($uid > 0) {
+            Token::clear($uid);
+        }
+        // 重置内存中的登录标识，避免当前请求后续逻辑继续视为已登录
+        $this->_logined = false;
+        $this->_token   = '';
+        // 删除浏览器登录 Cookie（与 user_logout_successed 钩子保持一致）
+        Cookie::delete('uid');
+        Cookie::delete('token');
+        Cookie::delete('keeplogin');
+        Cookie::delete('sj_uid');
+        Session::delete('login_referer');
+        return true;
     }
 
     /**

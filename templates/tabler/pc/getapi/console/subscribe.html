@@ -16,7 +16,7 @@
 						<option value="">请选择API接口</option>
 						{volist name="products" id="prod"}
 						{if !in_array($prod['id'], $subIds)}
-						<option value="{$prod.id}">{$prod.name}（{$prod.jk_mark}）{if $prod.price == 0 && $prod.price_mode != 'per_upstream_cost'} - 免费{elseif $prod.price_mode == 'per_upstream_cost'} - 按用量后付费{else/} - {:rtrim(rtrim(number_format($prod['price'], 4, '.', ''), '0'), '.')}{if $prod.price_mode == 'per_input_chars'}元/百字符{else/}元/每次{/if}{/if}</option>
+						<option value="{$prod.id}">{$prod.name}（{$prod.jk_mark}）{if $prod.price == 0 && $prod.price_mode != 'per_upstream_cost'} - 免费{elseif $prod.price_mode == 'per_upstream_cost'} - 按用量后付费{else/} - {:rtrim(rtrim(number_format($prod['price'], 4, '.', ''), '0'), '.')}{if $prod.price_mode == 'per_input_chars'}元/百字符{elseif $prod.price_mode == 'per_image'/}元/张{elseif $prod.price_mode == 'per_page'/}元/页{elseif $prod.price_mode == 'per_second'/}元/秒{elseif $prod.price_mode == 'per_size'/}元/100kb{else/}元/每次{/if}{/if}</option>
 						{/if}
 						{/volist}
 					</select>

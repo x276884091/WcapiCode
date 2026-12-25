@@ -11,6 +11,10 @@
                         <option value="per_call" {eq name="data.price_mode" value="per_call"}selected{/eq}>按次（元/每次）</option>
                         <option value="per_upstream_cost" {eq name="data.price_mode" value="per_upstream_cost"}selected{/eq}>按用量后付费</option>
                         <option value="per_input_chars" {eq name="data.price_mode" value="per_input_chars"}selected{/eq}>按输入字符（元/百字符）</option>
+                        <option value="per_image" {eq name="data.price_mode" value="per_image"}selected{/eq}>按张（元/张）</option>
+                        <option value="per_page" {eq name="data.price_mode" value="per_page"}selected{/eq}>按页（元/页）</option>
+                        <option value="per_second" {eq name="data.price_mode" value="per_second"}selected{/eq}>按时长（元/秒）</option>
+                        <option value="per_size" {eq name="data.price_mode" value="per_size"}selected{/eq}>按文件大小（元/100kb）</option>
                     </select>
                     <input type="hidden" name="row[price_mode]" value="{$data.price_mode}">
                 </div>
@@ -21,7 +25,7 @@
                 <div class="layui-input-block">
                     <input type="text" name="row[price_yuan]" autocomplete="off" value="{$data.price_yuan}" class="layui-input">
                 </div>
-                <div class="layui-form-mid2 layui-word-aux" id="priceTips">{if $data.price_mode == 'per_input_chars'}人民币元/百字符{else/}人民币元/每次{/if}</div>
+                <div class="layui-form-mid2 layui-word-aux" id="priceTips">{if $data.price_mode == 'per_input_chars'}人民币元/百字符{elseif $data.price_mode == 'per_image'/}人民币元/张{elseif $data.price_mode == 'per_page'/}人民币元/页{elseif $data.price_mode == 'per_second'/}人民币元/秒{elseif $data.price_mode == 'per_size'/}人民币元/100kb{else/}人民币元/每次{/if}</div>
             </div>
             <div class="layui-form-item" id="markupRow" style="display:none;">
                 <label class="layui-form-label">加价倍数</label>
@@ -74,7 +78,11 @@ layui.use(['yznForm', 'form'], function() {
         var tips = document.getElementById('priceTips');
         var tipsMap = {
             'per_call': '人民币元/每次',
-            'per_input_chars': '人民币元/百字符'
+            'per_input_chars': '人民币元/百字符',
+            'per_image': '人民币元/张',
+            'per_page': '人民币元/页',
+            'per_second': '人民币元/秒',
+            'per_size': '人民币元/100kb'
         };
         if (tips) tips.innerHTML = tipsMap[mode] || tipsMap['per_call'];
     }

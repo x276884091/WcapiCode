@@ -18,7 +18,7 @@
                     {else/}<span class="layui-badge">失败({$data.code})</span>{/if}
                 </td></tr>
                 <tr><td style="color:#666;">消耗点数</td><td>{$data.point_cost}</td></tr>
-                <tr><td style="color:#666;">计费模式</td><td>{$data.price_mode|default='-'}</td></tr>
+                <tr><td style="color:#666;">计费模式</td><td>{if $data.price_mode=='per_call'}按次{elseif $data.price_mode=='per_input_chars'}按输入字符{elseif $data.price_mode=='per_image'}按张{elseif $data.price_mode=='per_page'}按页{elseif $data.price_mode=='per_second'}按时长{elseif $data.price_mode=='per_size'}按文件大小{elseif $data.price_mode=='per_upstream_cost'}按用量后付费{else}{$data.price_mode|default='-'}{/if}</td></tr>
                 <tr><td style="color:#666;">用量</td><td>{if $data.upstream_dosage}{$data.upstream_dosage}{elseif $data.usage}{$data.usage}{else}-{/if}</td></tr>
                 <tr><td style="color:#666;">上游唯一编号</td><td style="font-family:monospace;">{$data.upstream_request_id|default='-'}</td></tr>
                 <tr><td style="color:#666;">请求来源</td><td>

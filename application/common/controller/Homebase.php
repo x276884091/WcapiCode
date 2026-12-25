@@ -12,6 +12,7 @@
 namespace app\common\controller;
 
 use app\common\controller\Base;
+use app\common\library\AccountGuard;
 use app\common\library\ThemeResolver;
 use app\member\service\User;
 
@@ -47,6 +48,12 @@ class Homebase extends Base
         $token = $this->request->server('HTTP_TOKEN', $this->request->request('token', \think\facade\Cookie::get('token')));
         if ($token) {
             $this->auth->init($token);
+            // 禁用账号拦截：任意页面 / GET / POST 一律终止，展示禁用页
+            // 若账号仍处于登录态则先强制登出（清除 Token 与登录 Cookie）
+            if ($this->auth->isDisabled()) {
+                $this->auth->forceLogoutDisabled();
+                AccountGuard::abort($this->auth->getDisabledUser());
+            }
         }
         $this->initW();
         $this->assign([

@@ -16,9 +16,9 @@
                 <div class="layui-form-item">
                     <label class="layui-form-label">Skill标识</label>
                     <div class="layui-input-block">
-                        <input type="text" name="row[mark]" lay-verify="required" maxlength="100" autocomplete="off" value="{$data.mark}" placeholder="如：pdf_word_convert" class="layui-input">
+                        <input type="text" name="row[mark]" lay-verify="required" maxlength="64" autocomplete="off" value="{$data.mark}" placeholder="如：pdf-word-convert" class="layui-input">
                     </div>
-                    <div class="layui-form-mid2 layui-word-aux">全局唯一；仅小写字母与下划线，须以小写字母开头（正则 [a-z][a-z_]*）；用于前台路由 /skill/{标识} 与 zip 包内文件夹名</div>
+                    <div class="layui-form-mid2 layui-word-aux">全局唯一；仅小写字母、数字与连字符，须以小写字母开头，不超过 64 字（正则 [a-z][a-z0-9-]*，禁止下划线）；用于前台路由 /skill/{标识} 与包内文件夹名；対客标识 skill_mark 由系统自动生成（{system_mark}-{标识}），无需填写</div>
                 </div>
                 <div class="layui-form-item layui-form-text">
                     <label class="layui-form-label">Skill简介</label>
@@ -61,22 +61,37 @@
                     </div>
                     <div class="layui-form-mid2 layui-word-aux">分类在【Skill分类】菜单维护；前台大厅按分类筛选</div>
                 </div>
-                <!-- 技能包目录：包内文件与版本子目录由维护人上传，后台不编辑包内容，仅展示目录 -->
+                <!-- 技能包目录：单版本扁平目录（SKILL.md / manifest.json / scripts/ 直接位于 {标识}/ 根），版本号只读展示 -->
                 <div class="layui-form-item">
                     <label class="layui-form-label">技能包文件</label>
                     <div class="layui-input-block">
                         {if $data.mark}
                         <div class="layui-form-mid layui-word-aux" style="line-height:2;">
-                            包目录：<code>application/skill/script/{$data.mark}/</code>
+                            包目录：<code>application/skill/script/{$data.mark}/</code><br>
+                            当前版本：<code>{$data.version|default='未发布'}</code>
+                            {if !empty($pkgHas)}<span style="color:#16a34a;">已就绪</span>{else/}<span style="color:#dc2626;">缺少 SKILL.md</span>{/if}
+                            {if condition="!empty($pkgHas) && !empty($data['version']) && empty($pkgConsistent)"}
+                            <br><span style="color:#dc2626;">告警：包内 manifest 版本（{$pkgVersion|default='空'}）与库内版本（{$data.version}）不一致，请重新发布</span>
+                            {/if}
                         </div>
                         {else/}
                         <div class="layui-form-mid layui-word-aux" style="line-height:2;">保存后自动创建包目录 <code>application/skill/script/{标识}/</code>。</div>
                         {/if}
                     </div>
-                    <div class="layui-form-mid2 layui-word-aux">每个版本一个子目录 <code>{标识}/{版本号}/</code>（内含 SKILL.md，可选 scripts/ 等），由维护人上传；最新版本即当前包，超过 6 个版本前台自动淘汰最旧。前台预览与下载 zip 均直读包目录</div>
+                    <div class="layui-form-mid2 layui-word-aux">单版本扁平目录：<code>SKILL.md</code> / <code>manifest.json</code> / <code>scripts/</code> 直接位于 <code>{标识}/</code> 根目录；版本号由发布/同步工具写入 <code>skill_list.version</code>，后台不可手改。前台预览与下载 zip 均直读包目录</div>
                 </div>
                 <!-- Skill 详情编辑器（给人看的图文介绍，仍入表；插件 hook 自带样式/脚本/上传初始化） -->
                 {php}$vo = ['title'=>'Skill详情', 'name'=>'content', 'value'=>$data['content'], 'fieldArr'=>'row', 'ifrequire'=>false, 'remark'=>'写给 <b>人</b> 看的图文介绍（Markdown），显示在前台介绍页，不进安装包'];echo hook('markdown', $vo);{/php}
+                <!-- 提示词用例（Prompt/Agent 问答对，空行分块；模型保存时规范化为 JSON 数组存储；前台详情页 prompt 选项卡展示并可一键复制） -->
+                <div class="layui-form-item layui-form-text">
+                    <label class="layui-form-label">提示词用例</label>
+                    <div class="layui-input-block">
+                        <textarea name="row[prompt_array]" rows="10" placeholder="用例之间空一行；每条用例第 1 行为 Prompt（用户发给 AI 的提示词），第 2 行为 Agent（Agent 调用的接口与执行动作），如：
+帮我把 {文件} 转换为 PDF 格式。
+调用 word2pdf 接口将 {文件} 转换为 PDF 格式。" class="layui-textarea">{$promptText|default=''}</textarea>
+                    </div>
+                    <div class="layui-form-mid2 layui-word-aux">用例之间空一行，每条用例：第 1 行 Prompt（必填，前台可一键复制），第 2 行 Agent（可选）；最多 10000 字</div>
+                </div>
                 <div class="layui-form-item">
                     <label class="layui-form-label">关联接口</label>
                     <div class="layui-input-block">

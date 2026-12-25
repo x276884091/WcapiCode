@@ -11,10 +11,12 @@
 // +----------------------------------------------------------------------
 namespace app\member\controller;
 
+use app\common\library\AccountGuard;
 use app\common\library\Ems;
 use app\common\library\NotifyHelper;
 use app\common\library\OpPasswordHelper;
 use app\member\model\Member as Member_Model;
+use app\member\service\Blacklist;
 use app\member\model\MemberLoginlog;
 use think\facade\Session;
 use think\facade\Cache;
@@ -31,7 +33,7 @@ class Index extends MemberBase {
     use NotifyHelper;
     use OpPasswordHelper;
 
-    protected $noNeedLogin = ['login', 'register', 'logout', 'forget'];
+    protected $noNeedLogin = ['login', 'register', 'logout', 'forget', 'disabled'];
 
     /**
      * 点数预警阈值默认值（与 yzn_member_ext.point_yjz 的列 DEFAULT 保持一致）
@@ -255,6 +257,16 @@ class Index extends MemberBase {
                 $redirectUrl .= $separator . '_t=' . time();
                 $this->success('登录成功！', $redirectUrl);
             } else {
+                // === 禁用账号：不进入失败计数，统一提示并跳转禁用页 ===
+                // 若该账号仍有登录态则先强制登出（清除全部 Token 与登录 Cookie）
+                if ($this->auth->isDisabled()) {
+                    $this->auth->forceLogoutDisabled();
+                    $disabledUser = $this->auth->getDisabledUser();
+                    if (AccountGuard::isJsonRequest()) {
+                        throw new \think\exception\HttpResponseException(AccountGuard::json($disabledUser, 0));
+                    }
+                    throw new \think\exception\HttpResponseException(AccountGuard::html($disabledUser));
+                }
                 // === 登录失败：累加计数 + 阶梯封禁 ===
                 $failCount = (int)Cache::get($failCacheKey);
                 $failCount++;
@@ -307,6 +319,13 @@ class Index extends MemberBase {
         }
     }
 
+    //禁用账号提示页（独立页面，展示「您的账号XXX，已被系统禁用」）
+    public function disabled()
+    {
+        $username = $this->request->param('username', '', 'trim');
+        throw new \think\exception\HttpResponseException(AccountGuard::html(['username' => $username]));
+    }
+
     //注册页面
     public function register()
     {
@@ -341,18 +360,24 @@ class Index extends MemberBase {
             $rule = [
                 'nickname|昵称'  => 'chsDash|length:3,20',
                 'password|密码'  => 'require|length:3,20',
-                'email|邮箱'     => 'unique:member|email',
+                'email|邮箱'     => 'require|unique:member|email',
                 '__token__'    => 'require|token',
             ];
             if ($this->memberConfig['password_confirm']) {
                 $rule['password|密码'] = "require|length:3,20|confirm";
             }
             if ($this->memberConfig['register_email_verify']) {
-                $rule['captcha_email|邮箱验证码'] = "require|number|length:4";
+                $rule['captcha_email|邮箱验证码'] = "require|number|length:6";
             }
             $result = $this->validate($data, $rule);
             if (true !== $result) {
                 $this->error($result, null, ['token' => $this->request->token()]);
+            }
+            if (Blacklist::isEmailBlocked($data['email'])) {
+                $this->error('该邮箱已被列入黑名单，禁止注册！', null, ['token' => $this->request->token()]);
+            }
+            if (!empty($data['mobile']) && Blacklist::isMobileBlocked($data['mobile'])) {
+                $this->error('该手机号已被列入黑名单，禁止注册！', null, ['token' => $this->request->token()]);
             }
             if ($this->memberConfig['register_email_verify']) {
                 $result = Ems::check($data['email'], $data['captcha_email'], 'register');
@@ -400,6 +425,7 @@ class Index extends MemberBase {
 				'description' => "", //SEO描述
 			];
 			$_W = $this->_W;
+			$_G = $this->request->param();
 			$this->assign([
 				'_W' => $_W, //全局变量
 				'_G' => $_G, //URL地址中的参数
@@ -461,6 +487,7 @@ class Index extends MemberBase {
 			'description' => "", //SEO描述
 		];
 		$_W = $this->_W;
+		$_G = $this->request->param();
 		$this->assign([
 			'_W' => $_W, //全局变量
 			'_G' => $_G, //URL地址中的参数
@@ -521,6 +548,12 @@ class Index extends MemberBase {
             $result = $this->validate($save, $rule);
             if (true !== $result) {
                 $this->error($result);
+            }
+            if (isset($save['tz_mobile']) && Blacklist::isMobileBlocked($save['tz_mobile'])) {
+                $this->error('该手机号已被列入黑名单，禁止使用！');
+            }
+            if (isset($save['tz_email']) && $save['tz_email'] !== '' && Blacklist::isEmailBlocked($save['tz_email'])) {
+                $this->error('该邮箱已被列入黑名单，禁止使用！');
             }
             // 保存到 ext 表（不存在则自动创建）
             $uid = $this->auth->id;
@@ -636,6 +669,7 @@ class Index extends MemberBase {
 			'description' => "", //SEO描述
 		];
 		$_W = $this->_W;
+		$_G = $this->request->param();
 		$this->assign([
 			'_W' => $_W, //全局变量
 			'_G' => $_G, //URL地址中的参数
@@ -728,6 +762,9 @@ class Index extends MemberBase {
             if (empty($userinfo->email) || (int)$userinfo->ischeck_email !== 1) {
                 $this->error('请先绑定并激活安全邮箱后再重置操作密码');
             }
+            if (Blacklist::isEmailBlocked($userinfo->email)) {
+                $this->error('该邮箱已被列入黑名单，禁止操作！');
+            }
             $result = Ems::check($userinfo->email, $captcha, 'resetoppwd');
             if (!$result) {
                 $this->error('邮箱验证码错误或已过期');
@@ -795,6 +832,9 @@ class Index extends MemberBase {
             if (!Validate::is($email, "email")) {
                 $this->error('邮箱格式不正确！');
             }
+            if (Blacklist::isEmailBlocked($email)) {
+                $this->error('该邮箱已被列入黑名单，禁止使用！');
+            }
             if ($this->Member_Model->where('email', $email)->where('id', '<>', $this->auth->id)->find()) {
                 $this->error('邮箱已占用');
             }
@@ -826,16 +866,19 @@ class Index extends MemberBase {
             if (!Validate::is($email, "email")) {
                 $this->error('邮箱格式不正确！');
             }
+            if (Blacklist::isEmailBlocked($email)) {
+                $this->error('该邮箱已被列入黑名单，禁止使用！');
+            }
             if ($this->Member_Model->where('email', $email)->where('id', '<>', $this->auth->id)->find()) {
                 $this->error('邮箱已占用');
             }
-            $result = Ems::check($email, $captcha, 'changeemail');
+            $result = Ems::check($email, $captcha, 'actemail');
             if (!$result) {
                 $this->error('验证码错误！');
             }
             //只修改邮箱
             $this->Member_Model->allowField(['ischeck_email', 'email'])->save(['email' => $email, 'ischeck_email' => 1], ['id' => $this->auth->id]);
-            Ems::flush($email, 'changeemail');
+            Ems::flush($email, 'actemail');
             $this->success();
         } else {
             return $this->fetch('/changeemail');
@@ -856,6 +899,17 @@ class Index extends MemberBase {
             $newpassword = $this->request->param("newpassword");
             $captcha     = $this->request->param("captcha");
 
+            // 人机验证（与注册一致，防止脚本暴力尝试找回密码）
+            if (isset($this->memberConfig['zcyzm']) && $this->memberConfig['zcyzm'] == '1') {
+                $verify = $this->request->post('verify/s', '');
+                if ($verify === '') {
+                    $this->error('请先完成滑动验证！');
+                }
+                if (!captcha_check($verify)) {
+                    $this->error('滑动验证已过期，请重新验证！');
+                }
+            }
+
             // 验证数据（仅支持邮箱找回，邮箱验证码已提供CSRF防护，无需__token__）
             $data = [
                 'email'       => $email,
@@ -864,7 +918,7 @@ class Index extends MemberBase {
             ];
             $rule = [
                 'email|邮箱'        => 'require|email',
-                'captcha|验证码'     => 'require|number|length:4',
+                'captcha|验证码'     => 'require|number|length:6',
                 'newpassword|新密码' => 'require|length:6,30',
             ];
             $result = $this->validate($data, $rule);
@@ -875,6 +929,9 @@ class Index extends MemberBase {
             $user = $this->Member_Model->where('email', $email)->find();
             if (!$user) {
                 $this->error('用户不存在！');
+            }
+            if (Blacklist::isEmailBlocked($email)) {
+                $this->error('该邮箱已被列入黑名单，禁止找回密码！');
             }
             $result = Ems::check($email, $captcha, 'resetpwd');
             if (!$result) {
@@ -891,6 +948,9 @@ class Index extends MemberBase {
             if (!$res) {
                 $this->error($this->auth->getError());
             }
+
+            // === 密码重置：一次性消费邮箱验证码，防止重放 ===
+            Ems::flush($email, 'resetpwd');
 
             // === 密码重置：清除该用户所有旧 Token，防止旧会话继续有效 ===
             Token::clear($user->id);
@@ -910,6 +970,7 @@ class Index extends MemberBase {
 				'description' => "", //SEO描述
 			];
 			$_W = $this->_W;
+			$_G = $this->request->param();
 			$this->assign([
 				'_W' => $_W, //全局变量
 				'_G' => $_G, //URL地址中的参数

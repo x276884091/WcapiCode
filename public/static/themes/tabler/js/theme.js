@@ -437,7 +437,7 @@
                 previous.find('.table-filter > form').insertBefore(previous);
                 previous.remove();
             }
-            /* 卡片化表格（结构对齐 上游 会员中心 /member/developer/call-log）：
+            /* 卡片化表格（结构对齐上游会员中心 /member/developer/call-log）：
                .card > .card-header(标题 + 共 N 条) > 可选筛选 .card-body >
                .card-body.p-0 > .table-responsive > table.table.card-table > .card-footer 分页。
                数据契约不变：仍然是 AJAX 取 data/count，page/limit/sort/order/where 原样带过去。 */
@@ -475,7 +475,7 @@
                 + '</div></div>'
                 + '<div class="card-footer"><ul class="pagination m-0 ms-auto table-pagination"></ul></div>'
             );
-            // 筛选表单（可选，options.filter 选择器）：搬进卡片 header 下方，复刻 上游 call-log
+            // 筛选表单（可选，options.filter 选择器）：搬进卡片 header 下方，复刻上游 call-log
             // 的「筛选条在卡片内」。表单节点仍留在文档里，requestData() 用同一选择器取值不受影响。
             var filterNode = options.filter ? $(options.filter).first() : null;
             if (filterNode && filterNode.length) {
@@ -535,7 +535,7 @@
                         if (pages <= 1) { footer.hide(); }
                         else {
                             footer.show();
-                            // 分页用 Tabler/Bootstrap 原生的 page-item + page-link（与 上游 call-log 一致），
+                            // 分页用 Tabler/Bootstrap 原生的 page-item + page-link（与上游 call-log 一致），
                             // 只是把 <a href="?..."> 换成 button + data-page，交互仍走 AJAX。
                             function pageItem(number, label, active, disabled) {
                                 $('<li class="page-item' + (active ? ' active' : '') + (disabled ? ' disabled' : '') + '">'
@@ -724,34 +724,68 @@
         });
         $(document).on('click', '[data-email-captcha]', function () {
             var button = $(this);
+            if (button.prop('disabled') || button.data('captcha-opening')) return;
             var form = button.closest('form');
-            var email = $.trim(form.find('input[name="email"]').val());
+            var emailInput = form.find('input[name="email"]');
+            if (!emailInput.length) emailInput = form.find('input[type="email"]');
+            var email = $.trim(emailInput.val());
             var original = button.data('captcha-label') || button.text();
             button.data('captcha-label', original);
             if (!email) return Theme.dialog.msg('请先填写邮箱', 'error');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Theme.dialog.msg('请输入正确的邮箱地址', 'error');
-            button.prop('disabled', true).text('发送中…');
-            var data = {event: button.attr('data-event') || '', email: email};
-            if (button.attr('data-type')) data.type = button.attr('data-type');
-            $.post(button.attr('data-url'), data, function (response) {
-                if (Number(response.code) !== 1) {
+            if (typeof AjCaptcha === 'undefined' || typeof AjCaptcha.open !== 'function') {
+                return Theme.dialog.msg('安全验证组件加载失败，请刷新页面重试', 'error');
+            }
+
+            button.data('captcha-opening', true);
+            var finished = false;
+            function release() {
+                button.data('captcha-opening', false);
+            }
+            function sendEmailCaptcha(verifyToken) {
+                button.prop('disabled', true).text('发送中…');
+                var data = {event: button.attr('data-event') || '', email: email, ems_verify: verifyToken};
+                if (button.attr('data-type')) data.type = button.attr('data-type');
+                $.post(button.attr('data-url'), data, function (response) {
+                    if (Number(response.code) !== 1) {
+                        button.prop('disabled', false).text(original);
+                        return Theme.dialog.msg(response.msg || '发送失败', 'error');
+                    }
+                    Theme.dialog.msg(response.msg || '验证码已发送', 'success');
+                    var seconds = Number(button.attr('data-countdown') || 120);
+                    var timer = window.setInterval(function () {
+                        seconds -= 1;
+                        if (seconds <= 0) { window.clearInterval(timer); button.prop('disabled', false).text(original); }
+                        else button.text(seconds + ' 秒后可发送');
+                    }, 1000);
+                }, 'json').fail(function () {
                     button.prop('disabled', false).text(original);
-                    return Theme.dialog.msg(response.msg || '发送失败', 'error');
+                    Theme.dialog.msg('网络异常，请重试', 'error');
+                });
+            }
+
+            // 发码前强制弹出独立滑块验证，验证通过后才提交发码请求
+            AjCaptcha.open({
+                getUrl: button.attr('data-captcha-get') || '/addons/ajcaptcha/get',
+                checkUrl: button.attr('data-captcha-check') || '/addons/ajcaptcha/check',
+                onSuccess: function (token) {
+                    if (finished) return;
+                    finished = true;
+                    release();
+                    sendEmailCaptcha(token);
+                },
+                onClose: function () {
+                    if (finished) return;
+                    finished = true;
+                    release();
                 }
-                Theme.dialog.msg(response.msg || '验证码已发送', 'success');
-                var seconds = Number(button.attr('data-countdown') || 120);
-                var timer = window.setInterval(function () {
-                    seconds -= 1;
-                    if (seconds <= 0) { window.clearInterval(timer); button.prop('disabled', false).text(original); }
-                    else button.text(seconds + ' 秒后可发送');
-                }, 1000);
-            }, 'json').fail(function () { button.prop('disabled', false).text(original); Theme.dialog.msg('网络异常，请重试', 'error'); });
+            });
         });
         $(document).on('click', '[data-sidebar-toggle]', function () {
             var shell = document.querySelector('.app-shell');
             if (shell) shell.classList.toggle('sidebar-open');
         });
-        /* 移动端站点导航抽屉（上游外壳：#siteNavDrawer = .topright 面板） */
+        /* 移动端站点导航抽屉（移动端外壳：#siteNavDrawer = .topright 面板） */
         function closeNavDrawer() {
             var drawer = document.getElementById('siteNavDrawer');
             if (!drawer || !drawer.classList.contains('open')) return;
@@ -776,7 +810,7 @@
         $(document).on('keyup', function (event) {
             if (event.key === 'Escape') closeNavDrawer();
         });
-        /* WAP 手机端导航（结构与 上游 cms/wap/base.html 一致：#wapMenuBtn + #wapNav 下拉） */
+        /* WAP 手机端导航（结构与上游 cms/wap/base.html 一致：#wapMenuBtn + #wapNav 下拉） */
         function closeWapNav() {
             var nav = document.getElementById('wapNav');
             if (!nav || !nav.classList.contains('open')) return;

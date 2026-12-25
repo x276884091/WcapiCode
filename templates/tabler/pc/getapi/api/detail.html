@@ -131,7 +131,7 @@
             </div>
 
             <!-- 字段行递归渲染（九期R2，2026-11-24 用户改口径：全部默认收缩）：每个容器字段独立路径式分组（顶层 ret_staff、嵌套 ret_staff.staff），
-                 子行可见性=所有祖先组均展开；所有 depth>=1 子行服务端直出 display:none 默认收缩，与 上游 doc_macros.html 同源 -->
+                 子行可见性=所有祖先组均展开；所有 depth>=1 子行服务端直出 display:none 默认收缩，与 doc_macros.html 同源 -->
             {function name="renderParamField" vars='$field,$group,$depth=0,$ancestors=""'}
             {php}$own = $depth > 0 ? $group . '.' . $field['name'] : $group; $childAnc = $depth == 0 ? $own : $ancestors . ',' . $own;{/php}
             <tr{if $depth >= 1} class="param-child{if $depth >= 2} param-grandchild{/if}" data-ancestors="{$ancestors}" style="display:none;"{/if}>
@@ -308,7 +308,7 @@
                 {/if}
 
                 {if $product.doc_describe}
-                <!-- 补充说明（doc_describe，由 上游 后台配置，本站后台不可编辑） -->
+                <!-- 补充说明（doc_describe，由上游后台配置，本站后台不可编辑） -->
                 <div class="doc-section doc-block">
                     <div class="doc-section-head">补充说明</div>
                     <div class="doc-section-body doc-content-body">
@@ -375,11 +375,14 @@
 <script src="__STATIC__/addons/editormd/editormd.min.js?v={$_theme_version}"></script>
 <script>
 $(function(){
+    // emoji 必须关闭：editormd v1.5 的 renderer.emoji 只保护 \d{2}:\d{2}:\d{2} 数字时间，
+    // 随后用 /:([\w+-]+):/ 把“冒号包裹的词”当表情短码拼成 <img src="http://www.emoji-cheat-sheet.com/...">（图源已失效），
+    // 导致 YYYY-MM-DD HH:MM:SS 的 :MM:、yyyy-MM-dd HH:mm:ss 的 :mm:、10:30-20:30 的 :30-20: 被误解析成破图
     if (document.getElementById('content-view')) {
-        editormd.markdownToHTML('content-view', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true, flowChart: true, sequenceDiagram: true});
+        editormd.markdownToHTML('content-view', {htmlDecode: 'style,script,iframe', emoji: false, taskList: true, flowChart: true, sequenceDiagram: true});
     }
     if (document.getElementById('doc-describe-view')) {
-        editormd.markdownToHTML('doc-describe-view', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true, flowChart: true, sequenceDiagram: true});
+        editormd.markdownToHTML('doc-describe-view', {htmlDecode: 'style,script,iframe', emoji: false, taskList: true, flowChart: true, sequenceDiagram: true});
     }
     // 强制下载附件（而不是在浏览器中打开）
     $(document).on('click', 'a#download', function(e) {
@@ -614,7 +617,7 @@ $(function(){
 
 
 // 折叠/展开（九期，2026-11-24）：每个容器字段独立路径式分组（ret_staff / ret_staff.staff），
-// 子行可见 = 所有祖先组均展开；修复旧版共用顶层分组名导致嵌套 toggle 互相干扰（点子层父收缩），与 上游 detail.js 函数体同源
+// 子行可见 = 所有祖先组均展开；修复旧版共用顶层分组名导致嵌套 toggle 互相干扰（点子层父收缩），与 detail.js 函数体同源
 window.paramExpanded = window.paramExpanded || {};
 function toggleParamGroup(el, group) {
     window.paramExpanded[group] = !window.paramExpanded[group];
@@ -633,7 +636,7 @@ function toggleParamGroup(el, group) {
     if (expanded) clampDocDescCells();   // 四期：新可见子行补做行数判定
 }
 
-// 四期：两行截断运行时判定（废除字符数阈值，与 上游 detail.js clampDocDescCells 同源）
+// 四期：两行截断运行时判定（废除字符数阈值，与 detail.js clampDocDescCells 同源）
 // 非空值单元格一律带内联「..详细」（CSS 默认 display:none）。
 // 纯文本两行足够 → 链接保持隐藏；超出 → 显示链接并二分截断文字，
 // 使「截断文字 + 链接」恰好 ≤2 行，链接内联跟随末行行尾（非绝对定位）。

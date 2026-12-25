@@ -63,6 +63,16 @@ body {
     clear: both;
     width: 100%;
 }
+#emailCodeBox .verify-box {
+    margin-bottom: 15px;
+}
+#emailCodeBox .verify-box input[name="verify"] {
+    display: none !important;
+}
+#emailCodeBox .verify-box .ajcaptcha-trigger {
+    width: 100% !important;
+    max-width: 100% !important;
+}
 </style>
 {:hook('admin_login_style')}
 </head>
@@ -85,11 +95,11 @@ body {
                     </div>
                     <div class="layui-input-inline input-item">
                         <label class="layui-icon layui-icon-password"></label>
-                        <input type="password" name="password" lay-verify="required" autocomplete="off" placeholder="密码" class="layui-input">
+                        <input type="password" name="password" id="loginPassword" lay-verify="required" autocomplete="off" placeholder="密码" class="layui-input">
                         <i></i>
                     </div>
 
-                    <!-- 邮箱验证码（密码错或异地登录后显示，需点击[获取验证码]主动触发邮件发送） -->
+                    <!-- 邮箱验证码（密码错或异地登录后显示，需完成滑块+账号密码校验后点击[获取验证码]主动触发邮件发送） -->
                     <div id="emailCodeBox" style="display:none;">
                         <div class="email-code-row">
                             <div class="layui-input-inline input-item">
@@ -98,6 +108,8 @@ body {
                             </div>
                             <button type="button" id="sendCodeBtn" class="layui-btn layui-btn-normal send-code-btn">获取验证码</button>
                         </div>
+                        <!-- 滑块验证：由 admin_login_form Hook 初始化并自动注入隐藏 verify 输入框 -->
+                        <div class="verify-box" id="adminLoginVerify"></div>
                     </div>
 
                     <div class="layui-input-inline input-item">
@@ -130,14 +142,31 @@ body {
         if (msg) showLoginTip(msg, false);
     }
 
+    // 读取滑块验证 token（由 ajcaptcha 插件写入 .verify-box 内隐藏 input）
+    function getLoginVerifyToken() {
+        return $.trim($('#adminLoginVerify input[name="verify"]').val() || '');
+    }
+
+    // 重置滑块验证（verify token 一次性消费，发码请求结束后必须重新验证）
+    function resetLoginCaptcha() {
+        if (window.AjCaptcha && typeof window.AjCaptcha.reset === 'function') {
+            window.AjCaptcha.reset();
+        }
+        $('#adminLoginVerify input[name="verify"]').val('');
+    }
+
     function lockCountdown(seconds) {
         var $btn = $('#loginBtn');
         var origText = $btn.text() || '登录';
         $btn.attr('disabled', true).addClass('layui-btn-disabled');
+        $('#sendCodeBtn').attr('disabled', true).addClass('layui-btn-disabled');
         var timer = setInterval(function() {
             if (seconds <= 0) {
                 clearInterval(timer);
                 $btn.attr('disabled', false).removeClass('layui-btn-disabled').text(origText);
+                if (!sendCodeTimer) {
+                    $('#sendCodeBtn').attr('disabled', false).removeClass('layui-btn-disabled');
+                }
                 $('#lockTip').hide();
                 clearLoginTip();
                 return;
@@ -165,12 +194,22 @@ body {
         }, 1000);
     }
 
-    // 点击 [获取验证码]：调用后端发码接口 → 启动 60s 倒计时
+    // 点击 [获取验证码]：先校验账号+密码+滑块，后端校验通过后才发邮件 → 启动 60s 倒计时
     function bindSendCodeBtn() {
         $('#sendCodeBtn').off('click').on('click', function() {
             var username = $.trim($('#loginUsername').val() || '');
+            var password = $('#loginPassword').val() || '';
             if (!username) {
                 layer.msg('请先输入用户名', {icon: 5, time: 2000});
+                return;
+            }
+            if (!password) {
+                layer.msg('请先输入密码', {icon: 5, time: 2000});
+                return;
+            }
+            var verify = getLoginVerifyToken();
+            if (!verify) {
+                layer.msg('请先完成滑动验证', {icon: 5, time: 2000});
                 return;
             }
             var $btn = $(this);
@@ -180,27 +219,35 @@ body {
                 type: 'POST',
                 dataType: 'json',
                 timeout: 15000,
-                data: {username: username},
+                data: {username: username, password: password, verify: verify},
                 success: function(res) {
                     var code = parseInt((res && res.code) || 0, 10);
+                    var data = (res && res.data) ? res.data : {};
                     if (code === 1) {
                         layer.msg(res.msg || '验证码已发送，请查收邮件', {icon: 1, time: 2500});
-                        var gap = (res.data && parseInt(res.data.gap, 10)) || 60;
+                        var gap = parseInt(data.gap, 10) || 60;
                         startSendCodeCountdown(gap);
                     } else {
-                        var data = (res && res.data) ? res.data : {};
-                        var gap  = parseInt(data.gap || 0, 10);
-                        layer.msg(res.msg || '获取失败', {icon: 5, time: 2000});
+                        var gap     = parseInt(data.gap || 0, 10);
+                        var errcode = parseInt(data.errcode || 0, 10);
+                        layer.msg(res.msg || '获取失败', {icon: 5, time: 2500});
                         if (gap > 0) {
                             startSendCodeCountdown(gap);
                         } else {
                             $btn.attr('disabled', false).removeClass('layui-btn-disabled').text('获取验证码');
                         }
+                        if (errcode === -100 && data.remain) {
+                            showLoginTip(res.msg || '您的IP已被锁定', true);
+                            lockCountdown(parseInt(data.remain, 10));
+                        }
                     }
+                    // verify token 为一次性：无论发码成功与否都重置滑块，便于下次重新验证
+                    resetLoginCaptcha();
                 },
                 error: function() {
                     layer.msg('网络错误，请重试', {icon: 5, time: 2000});
                     $btn.attr('disabled', false).removeClass('layui-btn-disabled').text('获取验证码');
+                    resetLoginCaptcha();
                 }
             });
         });
@@ -211,7 +258,7 @@ body {
         var pendingUser = sessionStorage.getItem(SS_KEY_PENDING_USER);
         if (pendingUser) {
             $('#loginUsername').val(pendingUser);
-            showEmailCodeBox('上次登录失败，请输入已发至邮箱的验证码后重试');
+            showEmailCodeBox('上次登录失败，请输入正确密码、完成滑块验证后点击[获取验证码]');
         }
 
         // 初次进入：服务端注入了 lockInfo 表示当前 IP 已锁
@@ -250,6 +297,7 @@ body {
                 // IP 锁定
                 showLoginTip(msg, true);
                 if (data.remain) lockCountdown(parseInt(data.remain, 10));
+                resetLoginCaptcha();
                 return;
             }
             if (errcode === -101 || errcode === -102) {
@@ -259,6 +307,8 @@ body {
                 if (errcode === -102) {
                     layer.msg(msg, {icon: 5, time: 2000});
                 }
+                // 本次提交可能已携带 verify（登录请求会消费一次性 token），重置滑块便于重新验证
+                resetLoginCaptcha();
                 return;
             }
             // 其它失败（用户名不存在、token 错等）

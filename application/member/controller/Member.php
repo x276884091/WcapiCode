@@ -14,6 +14,7 @@ namespace app\member\controller;
 use app\common\controller\Adminbase;
 use app\member\model\Member as Member_Model;
 use app\member\model\MemberLoginlog;
+use app\member\service\Blacklist;
 use app\member\service\User;
 use think\facade\Cookie;
 use app\member\library\Token;
@@ -158,6 +159,25 @@ class Member extends Adminbase
             $this->assign("data", $data);
             return $this->fetch();
         }
+    }
+
+    /**
+     * 将指定会员的实名信息、已绑定邮箱/手机号、最后登录IP加入黑名单
+     */
+    public function add_blacklist()
+    {
+        if (!$this->request->isPost()) {
+            $this->error('请求方式错误');
+        }
+        $uid = $this->request->param('id/d', 0);
+        if ($uid <= 0) {
+            $this->error('参数错误');
+        }
+        $result = Blacklist::addFromMember($uid);
+        if (empty($result['ok'])) {
+            $this->error(isset($result['msg']) ? $result['msg'] : '添加失败');
+        }
+        $this->success(isset($result['msg']) ? $result['msg'] : '已添加到黑名单');
     }
 	
 	// 会员提现结算信息

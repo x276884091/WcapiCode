@@ -10,7 +10,7 @@
 // | 上游 /api-sync 数据同步客户端（唯一实现）
 // |
 // | 【为什么抽出来】后台同步（Sync 控制器）与定时任务（General::postpaid_bill_pull）
-// |   都要带凭证调上游  的 /api-sync/* 端点。凭证与 curl 逻辑只此一份，
+// |   都要带凭证调上游的 /api-sync/* 端点。凭证与 curl 逻辑只此一份，
 // |   两处共用，避免第三份拷贝漂移（鉴权方式改一处忘另一处 = 整条同步链路静默失败）。
 // |
 // | 【已下线】pid + sign 静态签名（X-Pid / X-Sign），改为单一 Authorization: Bearer 头。
@@ -25,7 +25,7 @@ use think\facade\Log;
 class PythonSyncClient
 {
     /**
-     * GET 调用上游  /api-sync/{endpoint}
+     * GET 调用上游 /api-sync/{endpoint}
      *
      * @param string $endpoint 端点名（如 products / categories / postpaid-bills）
      * @param array  $params   查询参数（自动 http_build_query）
@@ -57,6 +57,55 @@ class PythonSyncClient
         curl_close($ch);
 
         return self::decode($endpoint, $response, $error);
+    }
+
+    /**
+     * GET 调用上游 /api-sync/{endpoint}，返回解码后的原始响应数组（不校验 code===0）
+     *
+     * 【为什么单独一个方法】file-meta 这类查询端点用业务 code 区分结果
+     * （code=0 成功 / code=40002 文件不存在等），调用方需要读到 desc 并按原码透传；
+     * get() 会把非 0 一律压成 false，丢失 40002 语义。凭证与 get() 同一份 auth()。
+     * 传输失败 / 非 JSON 返回 null 并留日志。
+     *
+     * @param string $endpoint 端点名（如 file-meta）
+     * @param array  $params   查询参数（自动 http_build_query）
+     * @param int    $timeout  超时秒数
+     * @return array|null 解码后的响应数组（含非 0 code），传输/解析失败返回 null
+     */
+    public static function getJson($endpoint, array $params = [], $timeout = 10)
+    {
+        $auth = self::auth($endpoint);
+        if ($auth === null) {
+            return null;
+        }
+        list($baseUrl, $appkey) = $auth;
+
+        $url = rtrim($baseUrl, '/') . '/api-sync/' . $endpoint;
+        if (!empty($params)) {
+            $url .= '?' . http_build_query($params);
+        }
+
+        $ch = curl_init();
+        curl_setopt_array($ch, self::tlsOptions($url) + [
+            CURLOPT_URL            => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => $timeout,
+            CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $appkey],
+        ]);
+        $response = curl_exec($ch);
+        $error    = curl_error($ch);
+        curl_close($ch);
+
+        if ($error) {
+            Log::error('PythonSyncClient: curl error on ' . $endpoint . ': ' . $error);
+            return null;
+        }
+        $data = json_decode((string) $response, true);
+        if (!is_array($data)) {
+            Log::error('PythonSyncClient: bad response on ' . $endpoint . ': ' . substr((string) $response, 0, 200));
+            return null;
+        }
+        return $data;
     }
 
     /**
@@ -115,7 +164,7 @@ class PythonSyncClient
     }
 
     /**
-     * POST 调用上游  /api-sync/{endpoint}（JSON body）
+     * POST 调用上游 /api-sync/{endpoint}（JSON body）
      *
      * 【为什么不用 get() 发】结算回写要带一批 bill_no，塞 query string 受 URL 长度
      * 限制且日志难看。凭证与 GET 逐字相同（同一份 auth()），不会两处漂移。

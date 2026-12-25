@@ -1,18 +1,22 @@
 <h2>计费与消费规则</h2>
 <p>API 与 MCP 共用同一套计费体系：按接口定价扣点，<b>调用成功（code=0）才扣费</b>。各接口单价以 <a href="/docs" target="_blank">API市场</a> 详情页展示为准。</p>
 
-<h3>三种计价模式</h3>
+<h3>计费模式</h3>
 <table>
     <tr><th>模式</th><th>计价单位</th><th>说明</th></tr>
-    <tr><td>按次</td><td>元/每次</td><td>固定单价，与参数内容无关</td></tr>
-    <tr><td>按输入字符</td><td>元/百字符</td><td>按输入字符数计费，计算方法见 <a href="/doc?page=token_calc">输入字符计算方法</a></td></tr>
+    <tr><td>按次</td><td>元/每次</td><td>每次调用的固定价格，与参数内容无关</td></tr>
+    <tr><td>按输入字符</td><td>元/百字符</td><td>按输入字符数计费，不足 100 字符按 100 字符向上取整；<code class="inline">text_content</code> 直接取字符数，<code class="inline">file_id</code> 取文件字符数；详见 <a href="/doc?page=token_calc">计费量计算方法</a></td></tr>
+    <tr><td>按张</td><td>元/张</td><td><code class="inline">image_several</code> 按英文逗号分隔后的非空项数量计费</td></tr>
+    <tr><td>按页</td><td>元/页</td><td><code class="inline">file_id</code> 对应文件页数（文件后缀须为 pdf / pptx）</td></tr>
+    <tr><td>按时长</td><td>元/秒</td><td><code class="inline">file_id</code> 对应音视频时长（文件后缀须为 mp3 / wav / aac / flac / mp4 / mov / mkv / webm）</td></tr>
+    <tr><td>按文件大小</td><td>元/100kb</td><td><code class="inline">file_id</code> 对应文件大小（KB），不足 100kb 按 100kb 向上取整</td></tr>
     <tr><td>按用量后付费</td><td>按实际消耗</td><td>调用完成后异步结算扣费</td></tr>
 </table>
 
 <h3>点数与扣费</h3>
 <ul class="doc-list">
     <li><b>充值</b>：<a href="/paypoint" target="_blank">用户中心 → 点数充值</a>；</li>
-    <li><b>扣费时机</b>：同步接口成功即扣；点数不足时返回错误、不扣费，充值后重试即可；</li>
+    <li><b>扣费时机</b>：同步接口成功即扣（按字符 / 按张 / 按页 / 按时长 / 按大小与按次计费扣费时机一致）；点数不足时返回错误、不扣费，充值后重试即可；</li>
     <li><b>失败不扣费</b>：鉴权被拒、参数错误、接口停用等失败调用不扣点。</li>
 </ul>
 
@@ -31,5 +35,5 @@
 </ul>
 
 <h3>下一步</h3>
-<a href="/doc?page=token_calc" class="doc-btn gray">输入字符计算方法</a>
+<a href="/doc?page=token_calc" class="doc-btn gray">计费模式与计费量计算方法</a>
 <a href="/doc?page=error_codes" class="doc-btn gray">错误码速查</a>

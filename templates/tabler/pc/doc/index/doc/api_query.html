@@ -1,0 +1,188 @@
+<h2>API接口详情查询</h2>
+<p>调用 <code class="inline">GET /authtool/apiquery?jk_mark=接口标识</code>，在发起调用前查询该接口的元信息、<b>计费类型与计费价格明细</b>，以及请求/响应字段文档。适合调用方（尤其是 AI Agent）动态获取参数契约与费用规则，再决定是否调用、如何构造参数。</p>
+
+<div class="doc-tip">
+    本接口需携带调用凭证，<b>不扣点数</b>、不计入接口调用统计；可查询已下架接口（<code class="inline">status=0</code>）。与免鉴权的 <code class="inline">GET /tool/apiquery</code> 相比，本接口额外返回计费明细，且不受「仅上架」限制。
+</div>
+
+<h3>接口说明</h3>
+<table>
+    <tr><th>项目</th><th>说明</th></tr>
+    <tr><td>请求方式</td><td><code class="inline">GET</code></td></tr>
+    <tr><td>请求地址</td><td><code class="inline">https://{:config('web_site_apiym')}/authtool/apiquery?jk_mark=接口标识</code></td></tr>
+    <tr><td>鉴权方式</td><td>请求头 <code class="inline">Authorization: Bearer &lt;key&gt;</code>（首选）；不支持请求头的客户端可用 <code class="inline">?appkey=&lt;key&gt;</code>（与 <code class="inline">jk_mark</code> 同时放 URL）</td></tr>
+    <tr><td>限流</td><td>按 key 维度，每分钟最多 60 次；超出返回 HTTP 429，<code class="inline">code=42901</code></td></tr>
+    <tr><td>计费</td><td>免费，不扣点</td></tr>
+</table>
+
+<h3>请求参数（Query）</h3>
+<table>
+    <thead><tr><th>参数</th><th>必填</th><th>说明</th></tr></thead>
+    <tbody>
+        <tr><td><code class="inline">jk_mark</code></td><td>是</td><td>接口标识，如 <code class="inline">ipquery</code></td></tr>
+    </tbody>
+</table>
+
+<h3>请求示例</h3>
+<pre data-code-type="bash">{literal}curl "https://{/literal}{:config('web_site_apiym')}{literal}/authtool/apiquery?jk_mark=ipquery" \
+     -H "Authorization: Bearer 你的key"{/literal}</pre>
+
+<h3>响应字段（data）</h3>
+<table>
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+        <tr><td><code class="inline">jk_mark</code></td><td>string</td><td>接口标识</td></tr>
+        <tr><td><code class="inline">name</code></td><td>string</td><td>接口名称</td></tr>
+        <tr><td><code class="inline">notice_api</code></td><td>int</td><td>是否任务类：<code class="inline">1</code>=异步任务接口，<code class="inline">0</code>=同步接口</td></tr>
+        <tr><td><code class="inline">status</code></td><td>int</td><td>上架状态：<code class="inline">1</code>=上架，<code class="inline">0</code>=下架</td></tr>
+        <tr><td><code class="inline">mcp_enabled</code></td><td>int</td><td>是否开放为 MCP 工具：<code class="inline">1</code>/<code class="inline">0</code></td></tr>
+        <tr><td><code class="inline">bill_type</code></td><td>string</td><td>计费类型：<code class="inline">per_call</code>=按次计费，<code class="inline">per_input_chars</code>=按输入字符数计费，<code class="inline">per_image</code>=按张数计费，<code class="inline">per_page</code>=按页数计费，<code class="inline">per_second</code>=按时长计费，<code class="inline">per_size</code>=按文件大小计费，<code class="inline">per_upstream_cost</code>=按量计费</td></tr>
+        <tr><td><code class="inline">bill_time_price</code></td><td>object</td><td>计费价格明细，见下表</td></tr>
+        <tr><td><code class="inline">api_params</code></td><td>array</td><td>请求参数文档（已剔除隐藏字段；每项 <code class="inline">required</code> 为整数三态：0 选填 / 1 必填 / 2 条件必填）</td></tr>
+        <tr><td><code class="inline">api_returns</code></td><td>array</td><td>响应业务字段文档（已剔除隐藏字段；任务类接口声明的是 taskresult 的业务字段）</td></tr>
+    </tbody>
+</table>
+
+<h3>bill_time_price 字段</h3>
+<table>
+    <thead><tr><th>字段</th><th>类型</th><th>适用模式</th><th>说明</th></tr></thead>
+    <tbody>
+        <tr><td><code class="inline">mode</code></td><td>string</td><td>全部</td><td>计费模式，与 <code class="inline">bill_type</code> 一致</td></tr>
+        <tr><td><code class="inline">mode_text</code></td><td>string</td><td>全部</td><td>计费模式中文名：按次计费 / 按输入字符数计费 / 按张数计费 / 按页数计费 / 按时长计费 / 按文件大小计费 / 按量计费</td></tr>
+        <tr><td><code class="inline">currency</code></td><td>string</td><td>全部</td><td>币种，固定 <code class="inline">CNY</code>（人民币元）</td></tr>
+        <tr><td><code class="inline">unit</code></td><td>string</td><td>全部</td><td>计价单位：<code class="inline">call</code>=每次，<code class="inline">100_chars</code>=每 100 字符，<code class="inline">image</code>=每张，<code class="inline">page</code>=每页，<code class="inline">second</code>=每秒，<code class="inline">100kb</code>=每 100kb，<code class="inline">usage</code>=按实际用量</td></tr>
+        <tr><td><code class="inline">unit_text</code></td><td>string</td><td>全部</td><td>计价单位中文名：次 / 百字符 / 张 / 页 / 秒 / 100kb / 按实际用量</td></tr>
+        <tr><td><code class="inline">price</code></td><td>string|null</td><td>全部</td><td>单价（4 位小数字符串，如 <code class="inline">"0.0500"</code>）；按量计费为 <code class="inline">null</code>；免费接口为 <code class="inline">"0.0000"</code></td></tr>
+        <tr><td><code class="inline">price_text</code></td><td>string</td><td>全部</td><td>单价展示文案，如 <code class="inline">"0.05 元/次"</code>、<code class="inline">"0.001 元/百字符"</code>、<code class="inline">"0.05 元/张"</code>、<code class="inline">"0.05 元/页"</code>、<code class="inline">"0.05 元/秒"</code>、<code class="inline">"0.05 元/100kb"</code>、<code class="inline">"免费"</code>、<code class="inline">"按量付费"</code></td></tr>
+        <tr><td><code class="inline">charge_desc</code></td><td>string</td><td>全部</td><td>计费说明（面向人/AI 的可读一句话规则）</td></tr>
+        <tr><td><code class="inline">min_bill_chars</code></td><td>int</td><td>per_input_chars</td><td>最低计费字符数，仅 <code class="inline">per_input_chars</code> 模式返回，固定 <code class="inline">100</code>（不足 100 字符按 100 字符计）</td></tr>
+        <tr><td><code class="inline">price_des</code></td><td>string</td><td>per_upstream_cost</td><td>按量计费的补充描述（可能为空串；具体档位单价看 <code class="inline">price_rules</code>）</td></tr>
+        <tr><td><code class="inline">price_rules</code></td><td>array</td><td>per_upstream_cost</td><td>档位列表，每项含 <code class="inline">label</code>（计费项/档位名称）与 <code class="inline">text</code>（对客单价文案）</td></tr>
+        <tr><td><code class="inline">prepay_point</code></td><td>string</td><td>per_upstream_cost</td><td>调用前预扣点数（4 位小数字符串，元）；<code class="inline">"0.0000"</code> 表示未配置预扣，该接口暂不可调用</td></tr>
+    </tbody>
+</table>
+
+<h3>说明（计费类型与字段绑定）</h3>
+<ul>
+    <li>请求参数 <code class="inline">file_id</code>、<code class="inline">text_content</code>、<code class="inline">image_several</code> 仅可传入一个，同时传入返回 <code class="inline">40002</code>。</li>
+    <li><code class="inline">per_input_chars</code>：<code class="inline">text_content</code> 直接取字符数；<code class="inline">file_id</code> 取文件字符数；计费单位 = 向上取整(字符数 / 100)。</li>
+    <li><code class="inline">per_image</code>：<code class="inline">image_several</code> 按英文逗号分隔后的非空项计数。</li>
+    <li><code class="inline">per_page</code>：<code class="inline">file_id</code> 文件页数（文件后缀须为 pdf / pptx）。</li>
+    <li><code class="inline">per_second</code>：<code class="inline">file_id</code> 音视频时长（秒，文件后缀须为 mp3/wav/aac/flac/mp4/mov/mkv/webm）。</li>
+    <li><code class="inline">per_size</code>：<code class="inline">file_id</code> 文件大小（KB）；计费单位 = 向上取整(KB / 100)。</li>
+    <li>文件类型不符合对应计费要求时返回 <code class="inline">40002</code>：传入的文件类型不符合要求。</li>
+</ul>
+
+<h3>响应示例一：按次计费（per_call）</h3>
+<pre data-code-type="json">{literal}{
+  "code": 0,
+  "desc": "成功",
+  "data": {
+    "jk_mark": "ipquery",
+    "name": "全球IP归属地查询-简版",
+    "notice_api": 0,
+    "status": 1,
+    "mcp_enabled": 1,
+    "bill_type": "per_call",
+    "bill_time_price": {
+      "mode": "per_call",
+      "mode_text": "按次计费",
+      "currency": "CNY",
+      "unit": "call",
+      "unit_text": "次",
+      "price": "0.0001",
+      "price_text": "0.0001 元/次",
+      "charge_desc": "每次调用扣除 0.0001 元点数"
+    },
+    "api_params": [
+      {"name": "ip", "type": "string", "required": 1, "title": "IP地址", "desc": "要查询的 IPv4 地址"}
+    ],
+    "api_returns": [
+      {"name": "nation", "type": "string", "title": "国家", "desc": "国家名"}
+    ]
+  },
+  "request_id": "..."
+}{/literal}</pre>
+
+<h3>响应示例二：按输入字符数计费（per_input_chars）</h3>
+<pre data-code-type="json">{literal}{
+  "code": 0,
+  "desc": "成功",
+  "data": {
+    "jk_mark": "texttranslate",
+    "name": "全球多语言实时翻译",
+    "notice_api": 0,
+    "status": 1,
+    "mcp_enabled": 1,
+    "bill_type": "per_input_chars",
+    "bill_time_price": {
+      "mode": "per_input_chars",
+      "mode_text": "按输入字符数计费",
+      "currency": "CNY",
+      "unit": "100_chars",
+      "unit_text": "百字符",
+      "min_bill_chars": 100,
+      "price": "0.2000",
+      "price_text": "0.2 元/百字符",
+      "charge_desc": "按输入字符数计费：每 100 字符 0.2 元，不足 100 字符按 100 字符计（最低 0.2 元/次）"
+    },
+    "api_params": [],
+    "api_returns": []
+  },
+  "request_id": "..."
+}{/literal}</pre>
+
+<h3>响应示例三：按量计费（per_upstream_cost）</h3>
+<pre data-code-type="json">{literal}{
+  "code": 0,
+  "desc": "成功",
+  "data": {
+    "jk_mark": "charactersvideo",
+    "name": "AI文生视频",
+    "notice_api": 1,
+    "status": 1,
+    "mcp_enabled": 1,
+    "bill_type": "per_upstream_cost",
+    "bill_time_price": {
+      "mode": "per_upstream_cost",
+      "mode_text": "按量计费",
+      "currency": "CNY",
+      "unit": "usage",
+      "unit_text": "按实际用量",
+      "price": null,
+      "price_text": "按量付费",
+      "price_des": "按量后付费（2 个档位）",
+      "price_rules": [
+        {"label": "视频生成（720P）", "text": "3元/每秒"},
+        {"label": "视频生成（1080P）", "text": "5元/每秒"}
+      ],
+      "prepay_point": "20.0000",
+      "charge_desc": "按实际用量计费：调用前预扣 20 元点数，完成后按实际用量结算多退少补；各档位单价见 price_rules"
+    },
+    "api_params": [],
+    "api_returns": []
+  },
+  "request_id": "..."
+}{/literal}</pre>
+
+<h3>错误码</h3>
+<table>
+    <thead><tr><th>错误码</th><th>HTTP</th><th>说明</th></tr></thead>
+    <tbody>
+        <tr><td><code class="inline">40003</code></td><td>400</td><td>缺少 <code class="inline">jk_mark</code> 参数</td></tr>
+        <tr><td><code class="inline">40101</code></td><td>401</td><td>缺少凭证 / 凭证无效 / 账号级拒绝</td></tr>
+        <tr><td><code class="inline">40104</code></td><td>403</td><td>本次命中的那把 key 已关闭</td></tr>
+        <tr><td><code class="inline">40106</code></td><td>403</td><td>调用方 IP 不在该 key 的白名单内</td></tr>
+        <tr><td><code class="inline">40404</code></td><td>404</td><td>接口不存在</td></tr>
+        <tr><td><code class="inline">42901</code></td><td>429</td><td>调用过于频繁（每分钟限 60 次）</td></tr>
+    </tbody>
+</table>
+
+<div class="doc-tip">
+    计费价格以接口实际返回为准；按量计费接口的最终费用以每次调用时平台的实际结算为准。
+</div>
+
+<h3>下一步</h3>
+<a href="/doc?page=account_query" class="doc-btn">账户信息查询</a>
+<a href="/doc?page=api_bearer" class="doc-btn gray">API接口快速调用示例</a>
+<a href="/doc?page=error_codes" class="doc-btn gray">错误码速查</a>

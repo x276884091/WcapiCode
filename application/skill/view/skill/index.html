@@ -79,6 +79,7 @@ layui.use(['yznTable', 'layer', 'form'], function() {
                 { field: 'id', width: 70, title: 'ID' },
                 { field: 'name', title: '名称' },
                 { field: 'mark', width: 160, title: '标识' },
+                { field: 'version', width: 110, title: '版本' },
                 { field: 'classify_name', width: 110, title: '分类' },
                 { field: 'need_key', width: 90, align: 'center', title: '需KEY', templet: function(d){ return d.need_key == 1 ? '<span class="layui-badge layui-bg-orange">需KEY</span>' : '<span class="layui-badge layui-bg-gray">免KEY</span>'; } },
                 { field: 'status', width: 110, align: 'center', title: '状态', templet: '#statusTpl', unresize: true, selectList: { 0: '下线', 1: '上线' } },

@@ -156,7 +156,7 @@ class WcapiSync extends Command
             } else {
                 $r = ProductSyncService::syncProductsIncremental($groups);
                 $exTip = !empty($r['excluded']) ? "，排除 {$r['excluded']} 条" : '';
-                $output->writeln("接口增量同步 - 新增 {$r['added']} 条，跳过 {$r['skipped']} 条{$exTip}（{$label}）");
+                $output->writeln("接口增量同步 - 新增 {$r['added']} 条，更新 {$r['updated']} 条，跳过 {$r['skipped']} 条{$exTip}（{$label}）");
             }
         } catch (\Exception $e) {
             Log::error('WcapiSync products(' . $mode . '): ' . $e->getMessage());

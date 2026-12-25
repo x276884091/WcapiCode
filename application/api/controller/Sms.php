@@ -14,6 +14,7 @@ namespace app\api\controller;
 use app\common\controller\Api;
 use app\common\library\Sms as Smslib;
 use app\member\model\Member;
+use app\member\service\Blacklist;
 use think\facade\Hook;
 use think\facade\Validate;
 
@@ -44,6 +45,9 @@ class Sms extends Api
 
         if (!$mobile || !Validate::isMobile($mobile)) {
             $this->error('手机号不正确');
+        }
+        if (Blacklist::isMobileBlocked($mobile)) {
+            $this->error('该手机号已被列入黑名单，禁止操作！');
         }
         $last = Smslib::get($mobile, $event);
         if ($last && time() - $last['create_time'] < 60) {

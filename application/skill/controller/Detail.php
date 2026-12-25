@@ -5,7 +5,7 @@
 // | Copyright (c) 2016-2026 http://yzncms.com All rights reserved.
 // +----------------------------------------------------------------------
 // | 前台 - Skill 详情页 / 复制计数上报
-// | 左右分栏：左【概述】【文件】【版本历史】，右【下载/安装】+【相关推荐】
+// | 左右分栏：左【概述】【prompt】【文件】，右【下载/安装】+【相关推荐】
 // | 复制机制沿用现状：页面 data-cmd 持完整载荷（登录+副key），剪贴板客户端写入，
 // | /skill/{mark}/copy 仅同源校验+频控后计数，不在响应中回传 key
 // +----------------------------------------------------------------------
@@ -22,7 +22,7 @@ use app\getapi\model\GetapiProduct as GetapiModel;
 
 class Detail extends Homebase
 {
-    // 文件预览上限：超出拒预览（与 上游 侧 FILE_PREVIEW_MAX_BYTES 同口径）
+    // 文件预览上限：超出拒预览（与上游侧 FILE_PREVIEW_MAX_BYTES 同口径）
     const FILE_PREVIEW_MAX = 524288;
 
     public function detail($mark = '')
@@ -30,6 +30,10 @@ class Detail extends Homebase
         $skill = Skill::where('mark', $mark)->where('status', 1)->find();
         if (!$skill) {
             $this->error404('Skill 未找到或已下架');
+        }
+        $skillMark = trim((string) ($skill['skill_mark'] ?? ''));
+        if ($skillMark === '') {
+            $this->error404('技能标识未配置，请联系管理员');
         }
 
         // 关联接口（related_apis 存 jk_mark 逗号分隔，仅上线接口）
@@ -41,8 +45,9 @@ class Detail extends Homebase
             }
         }
 
-        // 包内文件（当前版本=最新）：模板文件区已改主从浏览器懒加载 /skill/{mark}/file，
-        // 不再消费 skillMd/scriptContent（hasSkillMd 仍用于安装/下载卡片门控），前两个赋值仅为兼容保留
+        // 包内文件（扁平单版本，SKILL.md / scripts/ 位于 {mark}/ 根目录）：模板文件区已改主从浏览器
+        // 懒加载 /skill/{mark}/file，不再消费 skillMd/scriptContent（hasSkillMd 仍用于安装/下载卡片门控），
+        // 前两个赋值仅为兼容保留
         $skillMd       = Package::readFile($mark, 'SKILL.md');
         $scriptContent = Package::readFile($mark, 'scripts/main.py');
         $hasSkillMd    = $skillMd !== '';
@@ -59,10 +64,10 @@ class Detail extends Homebase
             $keyState = $depKey !== '' ? 'ok' : 'nodep';
         }
 
-        // 新提示词格式：请根据 {主域}/install/skillhub.md，安装 @{mark}。
+        // 新提示词格式：请根据 {主域}/install/skillhub.md，安装 @{skill_mark}（対客安装标识）。
         // need_key=1 时追加 Key 行（接口域名已内置于技能包脚本，不再携带）；页面脱敏、data-cmd 完整（仅 ok 态含真 key）
         $guideUrl = 'https://' . config('web_site_xtym') . '/install/skillhub.md';
-        $base     = '请根据 ' . $guideUrl . '，安装 @' . $skill['mark'] . '。';
+        $base     = '请根据 ' . $guideUrl . '，安装 @' . $skillMark . '。';
         $cmdMasked = $base;
         $cmdFull   = $base;
         if (intval($skill['need_key']) === 1) {
@@ -76,27 +81,28 @@ class Detail extends Homebase
         // 兼容工具清单（目录与 /install/skillhub.md 指南同源）。2026-12-02：详情页右栏已去掉「兼容工具」墙，
         // 本变量仅供尚未跟上新版设计的安装镜像模板 application/skill/install/template/pc/skill/detail/detail.html 消费，勿当死代码删除
         $tools = [
-            ['name' => 'QClaw',     'desc' => '当前环境 skills 目录放入 {mark}/'],
-            ['name' => 'AutoClaw',  'desc' => '当前环境 skills 目录放入 {mark}/'],
-            ['name' => 'workbuddy', 'desc' => '~/.workbuddy/skills/{mark}/'],
-            ['name' => 'Claude',    'desc' => '~/.claude/skills/{mark}/'],
-            ['name' => 'Codex',     'desc' => '~/.codex/skills/{mark}/'],
-            ['name' => 'Gemini',    'desc' => '~/.gemini/skills/{mark}/'],
-            ['name' => 'Qoder CN', 'desc' => '~/.qoder-cn/skills/{mark}/'],
-            ['name' => 'QoderWork CN', 'desc' => '~/.qoderworkcn/skills/{mark}/'],
-            ['name' => 'QoderWork', 'desc' => '~/.qoderwork/skills/{mark}/'],
-            ['name' => 'OpenClaw',  'desc' => '当前环境 skills 目录放入 {mark}/'],
+            ['name' => 'QClaw',     'desc' => '当前环境 skills 目录放入 {skill_mark}/'],
+            ['name' => 'AutoClaw',  'desc' => '当前环境 skills 目录放入 {skill_mark}/'],
+            ['name' => 'workbuddy', 'desc' => '~/.workbuddy/skills/{skill_mark}/'],
+            ['name' => '豆包工作', 'desc' => '%LOCALAPPDATA%/DoubaoWork/User Data/<profile>/.doubaowork/agent_mode/workspace/.user_skills/{skill_mark}/'],
+            ['name' => 'Claude',    'desc' => '~/.claude/skills/{skill_mark}/'],
+            ['name' => 'Codex',     'desc' => '~/.codex/skills/{skill_mark}/'],
+            ['name' => 'Gemini',    'desc' => '~/.gemini/skills/{skill_mark}/'],
+            ['name' => 'Qoder CN', 'desc' => '~/.qoder-cn/skills/{skill_mark}/'],
+            ['name' => 'QoderWork CN', 'desc' => '~/.qoderworkcn/skills/{skill_mark}/'],
+            ['name' => 'QoderWork', 'desc' => '~/.qoderwork/skills/{skill_mark}/'],
+            ['name' => 'OpenClaw',  'desc' => '当前环境 skills 目录放入 {skill_mark}/'],
         ];
-        // 占位符替换为真实标识，工具墙直接展示可用路径
+        // 占位符替换为対客安装标识，工具墙直接展示可用路径（目录名 = 包内 name = skill_mark）
         foreach ($tools as &$t) {
-            $t['desc'] = str_replace('{mark}', $skill['mark'], $t['desc']);
+            $t['desc'] = str_replace('{skill_mark}', $skillMark, $t['desc']);
         }
         unset($t);
 
-        // 历史版本（目录化：script/{mark}/{版本号}/，新→旧；超过 6 个自动淘汰最旧）
-        $versions = Package::listVersions($mark, true);
+        // 当前版本号（真值在 skill_list.version，发布/同步工具写入）
+        $skillVersion = trim((string) ($skill['version'] ?? ''));
 
-        // 包文件清单（当前版本，【文件】Tab 概览用）
+        // 包文件清单（【文件】Tab 概览用）
         $files = Package::listFiles($mark);
 
         // 分类行
@@ -121,8 +127,7 @@ class Detail extends Homebase
         $this->assign('cmdMasked', $cmdMasked);
         $this->assign('cmdFull', $cmdFull);
         $this->assign('tools', $tools);
-        $this->assign('versions', $versions);
-        $this->assign('currentVersion', Package::currentVersion($mark));
+        $this->assign('skillVersion', $skillVersion);
         $this->assign('files', $files);
         $this->assign('classifyRow', $classifyRow);
         $this->assign('related', $related);
@@ -163,9 +168,9 @@ class Detail extends Homebase
     }
 
     /**
-     * 包内文件预览（JSON）：仅允许当前版本 listFiles 清单内的文本文件，
-     * 目录外/隐藏文件/二进制/超上限拒绝。频控 IP+mark 60 次/分（点选多个文件属正常浏览）。
-     * 响应 data: {path, size, truncated, content}（与 上游 侧 /skill/{mark}/file 同契约）
+     * 包内文件预览（JSON）：仅允许包 listFiles 清单内的文本文件，
+     * 清单外/隐藏文件/二进制/超上限拒绝。频控 IP+mark 60 次/分（点选多个文件属正常浏览）。
+     * 响应 data: {path, size, truncated, content}（与上游侧 /skill/{mark}/file 同契约）
      */
     public function file($mark = '')
     {
@@ -186,7 +191,7 @@ class Detail extends Homebase
         if (!RateLimit::check('file', $mark)) {
             return json(['code' => 1, 'desc' => '预览过于频繁，请稍后再试']);
         }
-        // 白名单 = 当前版本清单（与【文件】Tab 同源）：历史版本/未入库文件一律不可探
+        // 白名单 = 包文件清单（与【文件】Tab 同源）：清单外文件一律不可探
         $entry = null;
         foreach (Package::listFiles($mark) as $f) {
             if ($f['rel'] === $rel) {
@@ -195,7 +200,7 @@ class Detail extends Homebase
             }
         }
         if ($entry === null) {
-            return json(['code' => 1, 'desc' => '文件不在当前版本清单中']);
+            return json(['code' => 1, 'desc' => '文件不在技能包清单中']);
         }
         if ($entry['size'] > self::FILE_PREVIEW_MAX) {
             return json(['code' => 1, 'desc' => '文件超过预览大小上限（512KB），请下载 zip 查看']);
@@ -240,7 +245,7 @@ class Detail extends Homebase
         if (!$sameOrigin($origin) && !$sameOrigin($ref)) {
             return json(['code' => 1, 'desc' => '来源校验失败']);
         }
-        if (!preg_match('/^[a-z][a-z_]*$/', $mark)) {
+        if (!preg_match('/^[a-z][a-z0-9-]*$/', $mark)) {
             return json(['code' => 1, 'desc' => '参数非法']);
         }
         $uid = $this->auth->isLogin() ? (int) $this->auth->id : 0;

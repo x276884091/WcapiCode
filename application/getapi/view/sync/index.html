@@ -15,7 +15,7 @@
 					</div>
 					<div class="layui-card-body">
 						<p style="color:#666;font-size:13px;margin-bottom:12px;">
-							仅新增 网程聚合数据（www.phpwc.cn）有但本网站没有的接口。本网站独有字段（如价格）使用默认值。
+							新增 网程聚合数据（www.phpwc.cn）有但本网站没有的接口，并只更新变更过的接口：已有行按 <code>update_time</code> 比对，远端晚于本地才更新，其余跳过；不删除本地接口。本网站独有字段（如价格）使用默认值。清理上游下架接口或补历史数据请用「全量同步接口」。
 						</p>
 						<button class="layui-btn layui-btn-warm" id="btn-sync-product-incr">
 							<i class="layui-icon layui-icon-refresh"></i> 增量同步接口
@@ -123,7 +123,7 @@
 					</div>
 					<div class="layui-card-body">
 						<p style="color:#666;font-size:13px;margin-bottom:12px;">
-							只处理有变更的 Skill 与本地缺失的版本包：表行按 <code>update_time</code> 跳过未变更项，包只下本地缺 <code>SKILL.md</code> 的版本，省带宽、避免每天重下全部包；增量只新增/更新，不删除本地 Skill。清理上游停用的 Skill 或补历史数据、重试失败的包请用「全量同步 Skill」。
+							只处理有变更的 Skill 与本地缺失或版本不一致的技能包：表行按 <code>update_time</code> 跳过未变更项，技能包仅在本地缺 <code>SKILL.md</code> 或包内版本号与库内不一致时重下并整目录替换，省带宽、避免每天重下全部包；增量只新增/更新，不删除本地 Skill。清理上游停用的 Skill 或补历史数据、重试失败的包请用「全量同步 Skill」。
 						</p>
 						<button class="layui-btn" id="btn-sync-skill-incr" style="background-color:#009688;color:#fff;">
 							<i class="layui-icon layui-icon-refresh"></i> 增量同步 Skill
@@ -387,7 +387,7 @@ layui.use(['layer'], function() {
         doSync("{:url('syncSkill')}", 'btn-sync-skill', 'result-skill');
     });
 
-    // Skill 增量同步（只处理有变更的 Skill 与本地缺失的版本包）
+    // Skill 增量同步（只处理有变更的 Skill 与本地缺失或版本不一致的技能包）
     $('#btn-sync-skill-incr').on('click', function() {
         doSync("{:url('syncSkill')}?mode=incr", 'btn-sync-skill-incr', 'result-skill-incr');
     });

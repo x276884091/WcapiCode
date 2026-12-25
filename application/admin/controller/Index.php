@@ -13,6 +13,7 @@ namespace app\admin\controller;
 
 use app\admin\library\LoginEmailHelper;
 use app\admin\library\LoginLockHelper;
+use app\admin\model\AdminUser;
 use app\common\controller\Adminbase;
 use think\Db;
 use think\facade\Cache;
@@ -120,8 +121,10 @@ class Index extends Adminbase
      * 主动获取邮箱验证码（前端[获取验证码]按钮触发）
      * 必须满足：
      *   ① IP 未被锁定
-     *   ② 账号处于 pending 状态（密码错或异地登录后）
-     * 防滥用：60 秒重发间隔 + 仅在 pending 状态下允许发码
+     *   ② 滑动验证通过（verify token 一次性消费）
+     *   ③ 账号存在、状态正常且密码正确（密码错误计入 IP 失败锁定）
+     *   ④ 账号处于 pending 状态（密码错或异地登录后）
+     * 防滥用：发码前必须完成上述校验，任一不通过均不发送邮件；60 秒重发间隔。
      *
      * 实现策略：参考 api/Ems::send 的标准同步模式（注册/找回密码均使用此模式且工作正常），
      *   写 cache → 同步调用 hook('ems_notice') 发邮件 → $this->success 返回。
@@ -144,17 +147,58 @@ class Index extends Adminbase
         }
 
         $username = trim((string) $this->request->post('username', ''));
+        $password = (string) $this->request->post('password', '');
+        $verify   = trim((string) $this->request->post('verify', ''));
 
         if ($username === '') {
-            $this->error('请输入用户名');
+            $this->error('请输入用户名', '', ['errcode' => -103]);
+        }
+        if ($password === '') {
+            $this->error('请输入密码', '', ['errcode' => -103]);
         }
 
-        // 2. 钩子可用性预检（与 api/Ems::send 一致的容错）
+        // 2. 滑动验证检查（verify 为一次性 token，由 ajcaptcha 插件注入 session，captcha_check 统一校验）
+        if ($verify === '') {
+            $this->error('请先完成滑动验证', '', ['errcode' => -104]);
+        }
+        if (!captcha_check($verify)) {
+            $this->error('滑动验证失败或已过期，请重新完成验证', '', ['errcode' => -104]);
+        }
+
+        // 3. 账号与密码校验（防止任意人触发登录风控后恶意刷邮件）
+        $admin = AdminUser::get(['username' => $username]);
+        if (!$admin) {
+            $r = LoginLockHelper::addFailure($ip);
+            if ($r['locked']) {
+                $remainTxt = LoginLockHelper::formatRemain($r['remain']);
+                $this->error('密码错误，IP 已被锁定 ' . $remainTxt . '，请稍后再试', '', [
+                    'errcode' => -100,
+                    'remain'  => $r['remain'],
+                ]);
+            }
+            $this->error('账号或密码不正确', '', ['errcode' => -103]);
+        }
+        if ($admin['status'] !== 1) {
+            $this->error('管理员已经被禁止登录', '', ['errcode' => 0]);
+        }
+        if ($admin->password != encrypt_password($password, $admin->encrypt)) {
+            $r = LoginLockHelper::addFailure($ip);
+            if ($r['locked']) {
+                $remainTxt = LoginLockHelper::formatRemain($r['remain']);
+                $this->error('密码错误，IP 已被锁定 ' . $remainTxt . '，请稍后再试', '', [
+                    'errcode' => -100,
+                    'remain'  => $r['remain'],
+                ]);
+            }
+            $this->error('账号或密码不正确', '', ['errcode' => -103]);
+        }
+
+        // 4. 钩子可用性预检（与 api/Ems::send 一致的容错）
         if (!\think\facade\Hook::get('ems_notice')) {
             $this->error('请在后台插件管理安装并启用邮箱通知插件（phpmailer）');
         }
 
-        // 3. 写 cache + 取出邮件参数（不发邮件）
+        // 5. 写 cache + 取出邮件参数（不发邮件），内部仍校验 pending 状态与 60 秒间隔
         $result = LoginEmailHelper::sendCode($username);
         if (!$result['ok']) {
             $this->error($result['msg'], '', [

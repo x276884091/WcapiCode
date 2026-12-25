@@ -14,7 +14,7 @@
         <div class="skill-info">
             <h1 class="skill-name">{$skill.name}</h1>
             <div class="skill-meta">
-                <span>@{$skill.mark}{if $currentVersion} · 当前版本 {$currentVersion}{/if} <a href="javascript:;" class="skill-copy-mark" id="copyMarkBtn" title="复制标识"><i class="ti ti-copy"></i> 复制</a></span>
+                <span>@{$skill.skill_mark}{if $skillVersion} · 当前版本 {$skillVersion}（平台最新）{/if} <a href="javascript:;" class="skill-copy-mark" id="copyMarkBtn" title="复制标识"><i class="ti ti-copy"></i> 复制</a></span>
                 {if $classifyRow}<span class="skill-pill classify"><i class="fa {$classifyRow.icon|default='fa-tag'}"></i> {$classifyRow.name}</span>{/if}
                 {if $skill.need_key == 1}<span class="skill-pill key">需配置KEY</span>{else/}<span class="skill-pill free">无需配置KEY</span>{/if}
             </div>
@@ -46,12 +46,12 @@
     <!-- 左右分栏：左主内容选项卡 / 右安装与推荐侧栏（H5 折到下方） -->
     <div class="skill-layout">
         <div class="skill-main">
-            <!-- 主选项卡（hash 定位：#intro / #files / #versions；面板 id 加 pane- 前缀，避免与 hash 同名触发浏览器原生锚点滚动） -->
+            <!-- 主选项卡（hash 定位：#intro / #prompt / #files；面板 id 加 pane- 前缀，避免与 hash 同名触发浏览器原生锚点滚动） -->
             <div class="theme-tabs theme-tabs-underline skill-tabs-card" data-tabs="skillTabBrief">
                 <ul class="nav nav-tabs" role="tablist" >
                     <li class="active nav-item"><a class="nav-link skill-tab-link" data-target="#pane-intro">概述</a></li>
+                    <li class="nav-item"><a class="nav-link skill-tab-link" data-target="#pane-prompt">prompt</a></li>
                     <li class="nav-item"><a class="nav-link skill-tab-link" data-target="#pane-files">文件</a></li>
-                    <li class="nav-item"><a class="nav-link skill-tab-link" data-target="#pane-versions">版本历史</a></li>
                 </ul>
                 <div class="tab-content">
 
@@ -104,6 +104,37 @@
                         {/if}
                     </div>
 
+                    <!-- ========== Tab: prompt #prompt（Prompt / Agent 问答对，逐条展示，复制只拷 prompt） ========== -->
+                    <div class="tab-pane" id="pane-prompt">
+                        {if condition="count($skill['prompt_arr']) > 0"}
+                        <div class="skill-section">
+                            <div class="skill-section-head"><i class="ti ti-message-circle"></i>prompt 用例</div>
+                            <div class="skill-section-body">
+                                <div class="skill-prompt-tip">复制以下 prompt 发送给 AI，即可自动调用本 Skill 完成任务。</div>
+                                <div class="skill-prompt-list">
+                                    {volist name="skill.prompt_arr" id="p"}
+                                    <div class="skill-prompt-item">
+                                        <div class="skill-prompt-row skill-prompt-q">
+                                            <span class="skill-prompt-label">Prompt</span>
+                                            <div class="skill-prompt-text">{$p.prompt|htmlspecialchars|raw}</div>
+                                            <button type="button" class="btn btn-primary btn-outline-primary btn-sm skill-prompt-copy" data-text="{$p.prompt|htmlspecialchars|raw}"><i class="ti ti-copy"></i> 复制</button>
+                                        </div>
+                                        {if !empty($p['agent'])}
+                                        <div class="skill-prompt-row skill-prompt-a">
+                                            <span class="skill-prompt-label">Agent</span>
+                                            <div class="skill-prompt-text">{$p.agent|htmlspecialchars|raw}</div>
+                                        </div>
+                                        {/if}
+                                    </div>
+                                    {/volist}
+                                </div>
+                            </div>
+                        </div>
+                        {else/}
+                        <div class="skill-section"><div class="skill-section-body skill-empty-text">暂无 prompt 用例，维护人补充后展示。</div></div>
+                        {/if}
+                    </div>
+
                     <!-- ========== Tab2: 文件 #files（主从式浏览器：左清单右预览，内容 GET /skill/{mark}/file 懒加载，与 网程聚合数据 侧同契约） ========== -->
                     <div class="tab-pane" id="pane-files">
                         <div class="skill-section">
@@ -137,32 +168,6 @@
                         </div>
                     </div>
 
-                    <!-- ========== Tab3: 版本历史 #versions（自动扫描包目录，最多保留 6 个） ========== -->
-                    <div class="tab-pane" id="pane-versions">
-                        <div class="skill-section">
-                            <div class="skill-section-head is-flex"><i class="ti ti-history"></i>版本历史（最多保留 6 个）{if $currentVersion}<span class="skill-ver-cur">当前版本：<code>{$currentVersion}</code></span>{/if}</div>
-                            <div class="skill-section-body">
-                                {if condition="count($versions) > 0"}
-                                <div class="skill-ver-list">
-                                    {volist name="versions" id="v"}
-                                    <div class="skill-ver-item">
-                                        <div class="skill-ver-head">
-                                            <span class="skill-ver-badge">{$v.version}</span>
-                                            {if $v.current}<span class="skill-pill free">当前版本</span>{/if}
-                                            <span class="skill-ver-time"><i class="ti ti-clock"></i> {$v.mtime|date='Y-m-d H:i'}</span>
-                                            <span class="skill-ver-size">{$v.size|format_bytes}</span>
-                                            <a href="/skill/{$skill.mark}/download?version={$v.version}" class="btn btn-primary btn-sm skill-ver-dl"><i class="ti ti-download"></i> 下载此版本</a>
-                                        </div>
-                                    </div>
-                                    {/volist}
-                                </div>
-                                {else/}
-                                <div class="skill-empty-text">包目录内暂无版本子目录，维护人放入版本包后此处自动列出。</div>
-                                {/if}
-                            </div>
-                        </div>
-                    </div>
-
                 </div>
             </div>
         </div>
@@ -190,19 +195,22 @@
             <div class="skill-section skill-side-card skill-card-install">
                 <div class="skill-section-head"><i class="ti ti-bolt"></i>一键安装技能</div>
                 <div class="skill-section-body">
-                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="workbuddy" data-skill-name="{$skill.name|htmlspecialchars|raw}" data-desc="{$skill.description|htmlspecialchars|raw}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 WorkBuddy</button>
-                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork-cn" data-skill-name="{$skill.name|htmlspecialchars|raw}" data-desc="{$skill.description|htmlspecialchars|raw}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork CN</button>
-                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork" data-skill-name="{$skill.name|htmlspecialchars|raw}" data-desc="{$skill.description|htmlspecialchars|raw}" data-ver="{$currentVersion}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="workbuddy" data-skill-name="{$skill.skill_mark}" data-desc="{$skill.description|htmlspecialchars|raw}"><i class="ti ti-rocket"></i> 一键安装到 WorkBuddy</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="doubaowork" data-skill-name="{$skill.skill_mark}" data-desc="{$skill.description|htmlspecialchars|raw}" data-cmd="{$cmdFull|htmlspecialchars|raw}"><i class="ti ti-rocket"></i> 一键安装到豆包工作</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork-cn" data-skill-name="{$skill.skill_mark}" data-desc="{$skill.description|htmlspecialchars|raw}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork CN</button>
+                    <button type="button" class="btn btn-primary skill-side-btn skill-launch" data-tool="qoderwork" data-skill-name="{$skill.skill_mark}" data-desc="{$skill.description|htmlspecialchars|raw}"><i class="ti ti-rocket"></i> 一键安装到 QoderWork</button>
                     <div class="skill-download-tip">点击后自动拉起对应客户端确认安装（未安装会提示下载）。上方「安装指令」也可复制到 Qoder CN 等任意 AI Agent 对话框发送，自动完成安装。</div>
+                    <div class="skill-download-tip">豆包工作：拉起客户端后新建会话并预填安装指令，发送后由 Agent 自动完成安装（首次使用请先在工作模式完成一次任务）。</div>
                 </div>
             </div>
 
             <div class="skill-section skill-side-card skill-card-download">
                 <div class="skill-section-head"><i class="ti ti-download"></i>下载技能包</div>
                 <div class="skill-section-body">
-                    {if $currentVersion}
-                    <a href="/skill/{$skill.mark}/download" class="btn btn-primary btn-outline-primary skill-side-btn"><i class="ti ti-download"></i> 下载 zip（{$currentVersion}）</a>
+                    {if $skillVersion && $hasSkillMd}
+                    <a href="/skill/{$skill.mark}/download" class="btn btn-primary btn-outline-primary skill-side-btn"><i class="ti ti-download"></i> 下载 zip（{$skillVersion}）</a>
                     <div class="skill-download-tip">下载技能包自行安装到 Agent 的skills目录中作为您的Agent技能。</div>
+                    <div class="skill-download-tip">本地版本自查：查看技能包内 <code>manifest.json</code> 的 <code>version</code> 字段或 <code>SKILL.md</code> frontmatter 的 <code>version:</code>，或运行 <code>python scripts/main.py version</code>（离线、不扣费）。与页面「当前版本」不一致时，重新下载并覆盖解压到同一 skills 目录即可升级。</div>
                     {else/}
                     <div class="skill-download-tip"><span class="skill-danger">技能包尚未就绪，暂不可下载</span></div>
                     {/if}
@@ -224,8 +232,9 @@
 <script>
 $(function(){
     // Markdown 渲染：概述正文（文件区 SKILL.md 预览已改主从浏览器懒加载，见下方 fbPaint）
+    // emoji 必须关闭：editormd 的 /:([\w+-]+):/ 会把 YYYY-MM-DD HH:MM:SS 的 :MM:、10:30-20:30 的 :30-20: 误当表情短码拼成失效图片
     if (document.getElementById('content-view')) {
-        editormd.markdownToHTML('content-view', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true, flowChart: true, sequenceDiagram: true});
+        editormd.markdownToHTML('content-view', {htmlDecode: 'style,script,iframe', emoji: false, taskList: true, flowChart: true, sequenceDiagram: true});
     }
     // 脚本代码高亮（只读预览）
     if (typeof prettyPrint === 'function') { prettyPrint(); }
@@ -240,8 +249,8 @@ $(function(){
     // 根据 URL hash 自动切换选项卡（#autom 旧锚点兼容→概述并定位右栏）
     // 必须等到 DOM Ready：Theme.tabs 在 Theme.ready 里绑定，解析期直接 trigger('click') 会丢事件
     var hash = location.hash;
-    var tabMap = {'#intro': 0, '#files': 1, '#versions': 2, '#autom': 0};
-    var hashList = ['#intro', '#files', '#versions'];
+    var tabMap = {'#intro': 0, '#prompt': 1, '#files': 2, '#autom': 0};
+    var hashList = ['#intro', '#prompt', '#files'];
     Theme.ready(function () {
         if (tabMap[hash] === undefined) return;
         var $titles = $('[data-tabs="skillTabBrief"] .nav-link');
@@ -258,7 +267,7 @@ $(function(){
     var $fbList = $('.skill-fb-list'), $fbBody = $('.skill-fb-body'),
         $fbPath = $('.skill-fb-path'), $fbSize = $('.skill-fb-psize'), $fbCopy = $('.skill-fb-copy');
     function fbFmtSize(b) { b = parseInt(b, 10) || 0; return b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B'; }
-    // 包文件目录树：三侧（Php PC / Py PC / Py WAP）同源函数，逐字节一致，由
+    // 包文件目录树：PC 与移动端同源函数，逐字节一致，由
     // _linshi/skill_tree_dom_check.py 用真源码跑 DOM 桩验证 + 同源比对
     function buildFileTree(list, itemSel, nameSel) {
         if (!list) return;
@@ -318,7 +327,7 @@ $(function(){
             $md.find('textarea').val(data.content);
             $fbBody.append($md);
             if (typeof editormd !== 'undefined') {
-                editormd.markdownToHTML('fbMdView', {htmlDecode: 'style,script,iframe', emoji: true, taskList: true});
+                editormd.markdownToHTML('fbMdView', {htmlDecode: 'style,script,iframe', emoji: false, taskList: true});
             } else {
                 $md.empty().append($('<pre class="skill-script"></pre>').text(data.content));
             }
@@ -405,38 +414,53 @@ $(function(){
         });
     });
 
-    // 复制 Skill 标识
+    // 复制対客安装标识
     $('#copyMarkBtn').on('click', function(){
-        copyTextToClipboard('{$skill.mark}', function(ok){
+        copyTextToClipboard('{$skill.skill_mark}', function(ok){
             Theme.dialog.msg(ok ? '标识已复制' : '复制失败', {icon: ok ? 1 : 2});
         });
     });
 
-    // 一键安装技能：拉起本机客户端深链自动安装（2026-11-22 三工具，协议格式经本机安装件实探，与 网程聚合数据 侧同语义）
+    // 复制提示词用例（仅写剪贴板，不触发安装指令计数）
+    $(document).on('click', '.skill-prompt-copy', function(){
+        var text = $(this).attr('data-text') || '';
+        copyTextToClipboard(text, function(ok){
+            Theme.dialog.msg(ok ? '提示词已复制' : '复制失败，请手动选择文本复制', {icon: ok ? 1 : 2});
+        });
+    });
+
+    // 一键安装技能：拉起本机客户端深链自动安装（2026-11-22 三工具 + 2026-12-23 增豆包工作，协议格式经本机安装件实探，与 网程聚合数据 侧同语义）
     // - workbuddy：workbuddy://codebuddy-ide/skill/install?skillname&downloadurl&channelType=phpwc（自有通道回落 installSkillFromUrl 直装本站 zip）
+    // - doubaowork：doubaowork://doubaoworkapp/open-url?needlaunchlog=1&url=https://www.doubao.com/chat/new-thread?query=<安装指令>（客户端无 zip 直装网页深链——原生安装需签名的 signedEnvelope；改用官方 open-url 深链拉起客户端并打开 chat 新会话，客户端 fallback 到本地 chat，经 new-thread?query 预填安装指令，用户发送后由 Agent 按 skillhub.md 安装；不传 open_target=aside_browser）
     // - qoderwork-cn / qoderwork：{scheme}://skill/install?name&config（market 模式，config=base64({scope,download_url,...})，客户端下载 zip 解压到用户级 skills 目录）
     // - Qoder CN（桌面 Electron）具备 deepLink 扩展安装能力（i18n 含 type:skill），但 URL 路由名与参数名在主进程混淆不可还原、官方未公开，无法构造可验证的一键安装深链，故不提供 Qoder CN 拉起按钮（改用上方安装指令复制到对话框发送）
     // 拉起成功判定：2500ms 内页面失焦/隐藏视为成功，超时弹未安装兜底
     var LAUNCH_TOOLS = {
         'workbuddy': {label: 'WorkBuddy', home: 'https://www.codebuddy.cn/work/'},
+        'doubaowork': {label: '豆包工作', home: 'https://www.doubao.com/work'},
         'qoderwork-cn': {label: 'QoderWork CN', home: 'https://qoderwork.cn/download'},
         'qoderwork': {label: 'QoderWork', home: 'https://qoder.com/qoderwork'}
     };
     function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
     function buildLaunchLink(tool, $btn) {
         var dl = location.origin + '/skill/{$skill.mark}/download';
-        var ver = $btn.attr('data-ver') || '';
-        if (ver) { dl += '?version=' + encodeURIComponent(ver); }
         if (tool === 'workbuddy') {
-            return 'workbuddy://codebuddy-ide/skill/install?' + $.param({skillname: $btn.attr('data-skill-name') || '{$skill.mark}', downloadurl: dl, channelType: 'phpwc'});
+            return 'workbuddy://codebuddy-ide/skill/install?' + $.param({skillname: $btn.attr('data-skill-name') || '{$skill.skill_mark}', downloadurl: dl, channelType: 'phpwc'});
+        }
+        if (tool === 'doubaowork') {
+            // 不带 zip：open-url 深链只负责拉起客户端并新建会话，把本站安装指令预填进输入框，
+            // 真正的下载/解压由客户端内 Agent 按 /install/skillhub.md 执行
+            var cmd = $btn.attr('data-cmd') || '';
+            if (!cmd) { return ''; }
+            var chat = 'https://www.doubao.com/chat/new-thread?query=' + encodeURIComponent(cmd);
+            return 'doubaowork://doubaoworkapp/open-url?needlaunchlog=1&url=' + encodeURIComponent(chat);
         }
         if (tool === 'qoderwork-cn' || tool === 'qoderwork') {
             var scheme = tool === 'qoderwork' ? 'qoder-work' : 'qoder-work-cn';
             var cfg = {scope: 'phpwc', download_url: dl, source: 'phpwc'};
-            if (ver) { cfg.version = ver; }
-            cfg.skill_name = $btn.attr('data-skill-name') || '{$skill.mark}';
+            cfg.skill_name = $btn.attr('data-skill-name') || '{$skill.skill_mark}';
             cfg.description = $btn.attr('data-desc') || '';
-            return scheme + '://skill/install?name=' + encodeURIComponent('{$skill.mark}') + '&config=' + encodeURIComponent(b64utf8(JSON.stringify(cfg)));
+            return scheme + '://skill/install?name=' + encodeURIComponent('{$skill.skill_mark}') + '&config=' + encodeURIComponent(b64utf8(JSON.stringify(cfg)));
         }
         return '';
     }
@@ -448,6 +472,7 @@ $(function(){
         // 微信内置浏览器拦截自定义协议，提示改系统浏览器（与 WorkBuddy 官方 demo 一致）
         if (/MicroMessenger/i.test(navigator.userAgent)) { Theme.dialog.msg('微信浏览器不支持拉起客户端，请点右上角「在浏览器中打开」后再安装', {icon: 2, time: 4000}); return; }
         var link = buildLaunchLink(tool, $btn);
+        if (!link) { Theme.dialog.msg('安装指令缺失，请刷新页面后重试', {icon: 2}); return; }
         var launched = false;
         var markLaunched = function(){ launched = true; };
         var onVis = function(){ if (document.hidden) { markLaunched(); } };

@@ -170,7 +170,10 @@ class Redis extends Driver
     {
         $keys = $this->handler->sMembers($this->getUserKey($user_id));
         $this->handler->del($this->getUserKey($user_id));
-        $this->handler->del($keys);
+        // 无 Token 时避免 del 空数组报错（如禁用账号从未登录或已清理）
+        if (!empty($keys)) {
+            $this->handler->del($keys);
+        }
         return true;
     }
 

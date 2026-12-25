@@ -8,10 +8,11 @@
 
 // +----------------------------------------------------------------------
 // | Skill 技能包文件服务
-// | 包目录 application/skill/script/{mark}/{版本号}/（非 Web 根，禁止 URL 直达）
-// | 每个版本一个子目录（内含 SKILL.md / scripts/ 等），由维护人人工上传；
-// | 最新版本即当前包（预览/默认下载均取最新）；超过 6 个版本自动淘汰最旧。
-// | 代码只负责：新增时建空目录、删除时清目录、前台读文件预览与打包。
+// | 包目录 application/skill/script/{mark}/（扁平单版本，非 Web 根，禁止 URL 直达）
+// | SKILL.md / manifest.json / scripts/ 直接位于 {mark}/ 根目录；
+// | 版本号真值在 skill_list.version，包内 manifest.json 的 version 与之保持一致
+// | （由发布/同步工具写入）。
+// | 代码只负责：新增时建空目录、删除时清目录、前台读文件预览与打包、同步原子替换。
 // | mark 改名不联动目录（人工维护）。
 // +----------------------------------------------------------------------
 namespace app\skill\service;
@@ -20,6 +21,12 @@ use util\File;
 
 class Package
 {
+    /** mark 白名单（仅小写字母/数字/连字符且字母开头，兼防路径穿越） */
+    const MARK_RE = '/^[a-z][a-z0-9-]*$/';
+
+    /** 版本号白名单（防路径穿越；版本号如 1.0.0 / v2 / 20261118） */
+    const VERSION_RE = '/^[A-Za-z0-9][A-Za-z0-9._-]*$/';
+
     /**
      * 包根目录（所有 {mark} 子目录的父级）
      */
@@ -63,93 +70,87 @@ class Package
     }
 
     /**
-     * 版本目录名白名单（防路径穿越；版本号如 1.0.0 / v2 / 20261118）
+     * mark 白名单校验（长度 ≤64、小写字母开头、仅小写字母/数字/连字符）
+     */
+    public static function isValidMark($mark)
+    {
+        return is_string($mark) && $mark !== '' && strlen($mark) <= 64 && preg_match(self::MARK_RE, $mark) === 1;
+    }
+
+    /**
+     * 版本号白名单校验（非空、字母/数字开头、仅字母数字与 . _ -）
      */
     public static function isValidVersion($version)
     {
-        return is_string($version) && $version !== '' && preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $version) === 1;
+        return is_string($version) && $version !== '' && preg_match(self::VERSION_RE, $version) === 1;
     }
 
     /**
-     * 某个版本的包目录（末尾不带 DS）
+     * 包是否就绪（SKILL.md 位于 {mark}/ 根目录）
      */
-    public static function versionDir($mark, $version)
+    public static function hasPackage($mark)
     {
-        return self::dir($mark) . DS . $version;
+        if (!self::isValidMark($mark)) {
+            return false;
+        }
+        return is_file(self::dir($mark) . DS . 'SKILL.md');
     }
 
     /**
-     * 列出全部版本（新→旧）：扫描 {mark}/ 下含 SKILL.md 的一级子目录
-     * 排序：版本号 version_compare 降序，同版本号按目录 mtime 降序
-     * @param bool $prune true 时超过 6 个自动删除最旧版本目录
-     * @return array [['version'=>名,'mtime'=>时间戳,'size'=>总字节,'current'=>bool], ...]
+     * 包内 manifest.json 的 version（读取失败/缺失返回 ''）
      */
-    public static function listVersions($mark, $prune = false)
+    public static function manifestVersion($mark)
     {
-        $dir = self::dir($mark);
-        if (!is_dir($dir)) {
-            return [];
-        }
-        $vers = [];
-        foreach (scandir($dir) as $name) {
-            if ($name === '.' || $name === '..' || !self::isValidVersion($name)) {
-                continue;
-            }
-            $sub = $dir . DS . $name;
-            if (!is_dir($sub) || !is_file($sub . DS . 'SKILL.md')) {
-                continue;
-            }
-            $size = 0;
-            foreach (self::listFiles($mark, $name) as $f) {
-                $size += $f['size'];
-            }
-            $vers[] = ['version' => $name, 'mtime' => filemtime($sub), 'size' => $size];
-        }
-        usort($vers, function ($a, $b) {
-            $cmp = version_compare($b['version'], $a['version']);
-            if ($cmp !== 0) {
-                return $cmp;
-            }
-            return $b['mtime'] - $a['mtime'];
-        });
-        // 超过 6 个：淘汰最旧（目录递归删除）
-        if ($prune && count($vers) > 6) {
-            foreach (array_slice($vers, 6) as $old) {
-                File::del_dir(self::versionDir($mark, $old['version']));
-            }
-            $vers = array_slice($vers, 0, 6);
-        }
-        foreach ($vers as $i => &$v) {
-            $v['current'] = ($i === 0);
-        }
-        unset($v);
-        return $vers;
-    }
-
-    /**
-     * 当前版本号（最新）；无版本返回 ''
-     */
-    public static function currentVersion($mark)
-    {
-        $vers = self::listVersions($mark);
-        return $vers ? $vers[0]['version'] : '';
-    }
-
-    /**
-     * 读包内文件内容（默认当前版本；相对路径如 SKILL.md / scripts/main.py）
-     * 不存在或不可读返回 ''
-     * @return string
-     */
-    public static function readFile($mark, $relative, $version = '')
-    {
-        if ($version === '') {
-            $version = self::currentVersion($mark);
-        }
-        if ($version === '' || !self::isValidVersion($version)) {
+        $raw = self::readFile($mark, 'manifest.json');
+        if ($raw === '') {
             return '';
         }
-        $file = self::versionDir($mark, $version) . DS . str_replace('/', DS, $relative);
-        if (!is_file($file) || !is_readable($file)) {
+        $data = json_decode($raw, true);
+        if (!is_array($data) || !isset($data['version']) || !is_string($data['version'])) {
+            return '';
+        }
+        return trim($data['version']);
+    }
+
+    /**
+     * 解析包内相对路径为绝对路径（拒绝空/绝对路径/盘符/.. /./空段/NUL/隐藏段；
+     * realpath 必须落在 {mark} 包目录之下且为文件，否则返回 null）
+     * @return string|null
+     */
+    public static function safeFile($mark, $relative)
+    {
+        if (!self::isValidMark($mark)) {
+            return null;
+        }
+        $rel = str_replace('\\', '/', trim((string) $relative));
+        if ($rel === '' || $rel[0] === '/' || preg_match('/^[A-Za-z]:/', $rel) || strpos($rel, "\0") !== false) {
+            return null;
+        }
+        foreach (explode('/', $rel) as $seg) {
+            if ($seg === '' || $seg === '.' || $seg === '..' || $seg[0] === '.') {
+                return null;
+            }
+        }
+        $dir  = realpath(self::dir($mark));
+        $file = realpath(self::dir($mark) . DS . str_replace('/', DS, $rel));
+        if ($dir === false || $file === false || !is_file($file)) {
+            return null;
+        }
+        if (strpos($file, $dir . DS) !== 0) {
+            return null;
+        }
+        return $file;
+    }
+
+    /**
+     * 读包内文件内容（相对路径如 SKILL.md / scripts/main.py）
+     * 不存在、路径非法或不可读返回 ''
+     * @return string
+     */
+    public static function readFile($mark, $relative)
+    {
+        $file = self::safeFile($mark, $relative);
+        if ($file === null || !is_readable($file)) {
             return '';
         }
         $content = file_get_contents($file);
@@ -157,18 +158,15 @@ class Package
     }
 
     /**
-     * 递归列出某版本包内全部文件（相对路径/大小/mtime；默认当前版本）
+     * 递归列出包内全部文件（相对路径/大小/mtime）
      * @return array
      */
-    public static function listFiles($mark, $version = '')
+    public static function listFiles($mark)
     {
-        if ($version === '') {
-            $version = self::currentVersion($mark);
-        }
-        if ($version === '' || !self::isValidVersion($version)) {
+        if (!self::isValidMark($mark)) {
             return [];
         }
-        $dir = self::versionDir($mark, $version);
+        $dir = self::dir($mark);
         if (!is_dir($dir)) {
             return [];
         }

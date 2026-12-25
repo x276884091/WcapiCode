@@ -13,4 +13,6 @@ Route::group('/', function () {
 	Route::rule('parse_qrcode', 'api/ParseQRcode/upload'); // 收款码二维码解析（仅返回URL，不保存图片）
 	// 公共站点信息接口（无需验签，供码支付软件/APP调用）
 	Route::rule('siteinfo', 'index/Siteinfo/index');
+	// 用户中心 API 设置短链（访问 /member/apikey 进入主key/副key 页面）
+	Route::rule('member/apikey', 'member/settings/appkeyAlias');
 });

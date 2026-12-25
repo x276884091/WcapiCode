@@ -116,9 +116,12 @@ class ProductSyncService
     }
 
     /**
-     * 增量同步接口：仅新增 本站不存在的 jk_mark
+     * 增量同步接口：新增本站侧不存在的 jk_mark；已有行按 update_time 比对，
+     * 仅当上游 update_time 晚于本地 update_time 才更新（口径同 SkillSyncService：
+     * 本地 update_time 记的是「同步时刻」，比较语义 = 「远端是否在我上次同步之后又改过」；
+     * 任一侧 update_time 缺失/为 0 时退回更新，宁多改不漏改）；unchanged 跳过；不删除本地行。
      * @param array $groups 要同步的字段分组，如 ['basic','seo','price','other']
-     * @return array ['added' => int, 'skipped' => int]
+     * @return array ['added' => int, 'updated' => int, 'skipped' => int, 'excluded' => int, 'pending_localize' => int]
      * @throws \Exception
      */
     public static function syncProductsIncremental(array $groups)
@@ -133,11 +136,16 @@ class ProductSyncService
         }
 
         $codeToId = Db::name('getapi_category')->column('id', 'code');
-        $existingMap = array_flip(Db::name('getapi_product')->column('jk_mark'));
+        // 取 update_time 与计费/媒体字段：update_time 用于跳过未变更行，其余供 applyExistingUpdate 复用
+        $existingMap = [];
+        foreach (Db::name('getapi_product')->field('id, jk_mark, update_time, price_mode, markup_ratio, prepay_point, media_localized, sync_media_hash')->select() as $r) {
+            $existingMap[$r['jk_mark']] = $r;
+        }
         // 同步排除（后台「同步排除」配置）：命中的接口一律不落库
         $excludeMap = array_flip(GetapiSetting::getCommaList('sync_exclude_apis'));
 
         $added = 0;
+        $updated = 0;
         $skipped = 0;
         $excluded = 0;
         $now = time();
@@ -146,14 +154,25 @@ class ProductSyncService
             $jkMark = $prod['jk_mark'] ?? '';
             if ($jkMark === '') continue;
             if (isset($excludeMap[$jkMark])) { $excluded++; continue; }
-            if (isset($existingMap[$jkMark])) { $skipped++; continue; }
 
-            $data = self::buildSyncFields($prod, $codeToId, $groups);
-            $data['jk_mark']     = $jkMark;
-            $data['create_time'] = $now;
-            $data['update_time'] = $now;
+            $syncFields = self::buildSyncFields($prod, $codeToId, $groups);
 
-            Db::name('getapi_product')->insert($data);
+            if (isset($existingMap[$jkMark])) {
+                $old = $existingMap[$jkMark];
+                if (self::skipUnchanged($old, $prod)) {
+                    $skipped++;
+                    continue;
+                }
+                self::applyExistingUpdate($old, $syncFields, $groups, $jkMark, $now);
+                $updated++;
+                continue;
+            }
+
+            $syncFields['jk_mark']     = $jkMark;
+            $syncFields['create_time'] = $now;
+            $syncFields['update_time'] = $now;
+
+            Db::name('getapi_product')->insert($syncFields);
             // 清掉可能存在的「不存在(false)」哨兵，新接口落库后立即可调用
             GatewayService::invalidateProduct($jkMark);
             $added++;
@@ -161,7 +180,7 @@ class ProductSyncService
 
         // 待本地化条数：供 Web 决定是否启动轮询、cron 决定是否循环消费队列
         $pendingLocalize = (int) Db::name('getapi_product')->where('media_localized', 0)->count();
-        return ['added' => $added, 'skipped' => $skipped, 'excluded' => $excluded, 'pending_localize' => $pendingLocalize];
+        return ['added' => $added, 'updated' => $updated, 'skipped' => $skipped, 'excluded' => $excluded, 'pending_localize' => $pendingLocalize];
     }
 
     /**
@@ -204,41 +223,14 @@ class ProductSyncService
             $pyMarks[] = $jkMark;
 
             $syncFields = self::buildSyncFields($prod, $codeToId, $groups);
-            $syncFields['update_time'] = $now;
 
             if (isset($existingProducts[$jkMark])) {
-                $old = $existingProducts[$jkMark];
-                // F1：price 组同步时检测计费口径漂移（本站 后台被手动改过 / 上游变更），
-                // 留痕便于排查「两侧 price_mode 不一致导致的静默漏账」；最终以上游 below_set 为准覆盖
-                if (in_array('price', $groups, true)) {
-                    if (isset($syncFields['price_mode']) && (string) $old['price_mode'] !== (string) $syncFields['price_mode']) {
-                        Log::warning("sync drift: {$jkMark} price_mode {$old['price_mode']} -> {$syncFields['price_mode']}");
-                    }
-                    if (isset($syncFields['markup_ratio']) && abs((float) $old['markup_ratio'] - (float) $syncFields['markup_ratio']) > 0.0001) {
-                        Log::warning("sync drift: {$jkMark} markup_ratio {$old['markup_ratio']} -> {$syncFields['markup_ratio']}");
-                    }
-                    if (isset($syncFields['prepay_point']) && abs((float) $old['prepay_point'] - (float) $syncFields['prepay_point']) > 0.0001) {
-                        Log::warning("sync drift: {$jkMark} prepay_point {$old['prepay_point']} -> {$syncFields['prepay_point']}");
-                    }
-                }
-                // 正文/封面自上次同步以来未变且已本地化 → 不动 content/cover/标记，
-                // 避免把已本地化路径覆盖回远程 URL 再重下一遍（防盗链窗口 + 无谓流量）
-                if (in_array('basic', $groups, true)
-                    && isset($syncFields['sync_media_hash'])
-                    && (int) $old['media_localized'] === 1
-                    && (string) ($old['sync_media_hash'] ?? '') === (string) $syncFields['sync_media_hash']) {
-                    unset($syncFields['content'], $syncFields['cover_image'],
-                          $syncFields['media_localized'], $syncFields['sync_media_hash']);
-                }
-                Db::name('getapi_product')->where('id', $old['id'])->update($syncFields);
-                // 同步可能改写价格/计费模式/预扣额/上下架状态，落库即失效网关缓存，
-                // 否则最长 5 分钟仍按旧价扣费（无条件失效：逐字段比对得不偿失，
-                // 代价仅是该接口下一次调用多一次索引查询）
-                GatewayService::invalidateProduct($jkMark);
+                self::applyExistingUpdate($existingProducts[$jkMark], $syncFields, $groups, $jkMark, $now);
                 $updated++;
             } else {
                 $syncFields['jk_mark'] = $jkMark;
                 $syncFields['create_time'] = $now;
+                $syncFields['update_time'] = $now;
                 Db::name('getapi_product')->insert($syncFields);
                 GatewayService::invalidateProduct($jkMark);
                 $added++;
@@ -286,6 +278,71 @@ class ProductSyncService
     // ==================== 私有：字段构建 ====================
 
     /**
+     * 增量跳过判定（与 SkillSyncService::skipUnchanged 同口径）：
+     * 上游 update_time 未晚于本地 update_time → 本行未变更，不更新。
+     * 任一侧 update_time 缺失/为 0（历史数据或 payload 未带该列）→ 不跳过，宁多改不漏改。
+     * 注意：本地 update_time 只由本服务同步时写入（MediaLocalizer 等不碰它），
+     * 故比较语义是「远端是否在我上次同步之后又改过」。
+     * @param array $existing 本地行
+     * @param array $prod     上游行
+     * @return bool
+     */
+    private static function skipUnchanged($existing, $prod)
+    {
+        if (!$existing) {
+            return false;
+        }
+        $remote = intval($prod['update_time'] ?? 0);
+        $local  = intval($existing['update_time'] ?? 0);
+        if ($remote <= 0 || $local <= 0) {
+            return false;
+        }
+        return $remote <= $local;
+    }
+
+    /**
+     * 对已存在的本地接口行应用同步字段（全量/增量共用）：
+     * F1 计费漂移留痕 → 媒体指纹未变时跳过重复本地化 → 落库 → 网关缓存失效。
+     * 调用方负责计数（updated++）。
+     * @param array  $old        本地行（id/jk_mark/price_mode/markup_ratio/prepay_point/media_localized/sync_media_hash）
+     * @param array  $syncFields buildSyncFields 产物
+     * @param array  $groups     选中分组
+     * @param string $jkMark     接口标识
+     * @param int    $now        本次同步时刻（写入 update_time）
+     */
+    private static function applyExistingUpdate($old, $syncFields, $groups, $jkMark, $now)
+    {
+        $syncFields['update_time'] = $now;
+        // F1：price 组同步时检测计费口径漂移（本站后台被手动改过 / 上游侧变更），
+        // 留痕便于排查「两侧 price_mode 不一致导致的静默漏账」；最终以上游 below_set 为准覆盖
+        if (in_array('price', $groups, true)) {
+            if (isset($syncFields['price_mode']) && (string) $old['price_mode'] !== (string) $syncFields['price_mode']) {
+                Log::warning("sync drift: {$jkMark} price_mode {$old['price_mode']} -> {$syncFields['price_mode']}");
+            }
+            if (isset($syncFields['markup_ratio']) && abs((float) $old['markup_ratio'] - (float) $syncFields['markup_ratio']) > 0.0001) {
+                Log::warning("sync drift: {$jkMark} markup_ratio {$old['markup_ratio']} -> {$syncFields['markup_ratio']}");
+            }
+            if (isset($syncFields['prepay_point']) && abs((float) $old['prepay_point'] - (float) $syncFields['prepay_point']) > 0.0001) {
+                Log::warning("sync drift: {$jkMark} prepay_point {$old['prepay_point']} -> {$syncFields['prepay_point']}");
+            }
+        }
+        // 正文/封面自上次同步以来未变且已本地化 → 不动 content/cover/标记，
+        // 避免把已本地化路径覆盖回远程 URL 再重下一遍（防盗链窗口 + 无谓流量）
+        if (in_array('basic', $groups, true)
+            && isset($syncFields['sync_media_hash'])
+            && (int) $old['media_localized'] === 1
+            && (string) ($old['sync_media_hash'] ?? '') === (string) $syncFields['sync_media_hash']) {
+            unset($syncFields['content'], $syncFields['cover_image'],
+                  $syncFields['media_localized'], $syncFields['sync_media_hash']);
+        }
+        Db::name('getapi_product')->where('id', $old['id'])->update($syncFields);
+        // 同步可能改写价格/计费模式/预扣额/上下架状态，落库即失效网关缓存，
+        // 否则最长 5 分钟仍按旧价扣费（无条件失效：逐字段比对得不偿失，
+        // 代价仅是该接口下一次调用多一次索引查询）
+        GatewayService::invalidateProduct($jkMark);
+    }
+
+    /**
      * 根据选中的分组构建同步字段数组
      * @param array $prod      上游产品原始数据
      * @param array $codeToId  分类 code→本地 id 映射
@@ -309,7 +366,7 @@ class ProductSyncService
             $fields['api_field']    = $prod['api_field'] ?? '';
             $fields['description']  = $prod['description'] ?? '';
             $fields['content']      = $prod['content'] ?? '';   // 原样保留远程 URL（不下载，避免同步超时）
-            // 文档补充说明（上游 后台专用，本站后台不可编辑/不可见），随 basic 组同步
+            // 文档补充说明（上游后台专用，本站后台不可编辑/不可见），随 basic 组同步
             $fields['doc_describe'] = (string) ($prod['doc_describe'] ?? '');
             $fields['icon']         = $prod['icon'] ?? '';
             // 封面图：同步不做兜底（为空保持空，兜底只在上游/本站编辑保存时发生）
@@ -359,7 +416,7 @@ class ProductSyncService
     }
 
     /**
-     * 将上游 status 值映射为本站整数状态
+     * 将上游侧 status 值映射为本站侧整数状态
      * apicontrol_list.status 为 VARCHAR('enabled'/'disabled')，getapi_product.status 为 TINYINT(1/0)
      * 兼容两种格式：字符串 'enabled'/'disabled' 或整数 1/0
      */

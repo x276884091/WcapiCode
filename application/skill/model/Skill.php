@@ -25,6 +25,7 @@ class Skill extends Model
         'icon_bg',
         'tags_arr',
         'classify_name',
+        'prompt_arr',
     ];
 
     public static $statusMap = [
@@ -55,6 +56,89 @@ class Skill extends Model
     {
         $tags = isset($data['tags']) ? (string) $data['tags'] : '';
         return array_values(array_filter(array_map('trim', explode(',', $tags)), 'strlen'));
+    }
+
+    /**
+     * 提示词用例（问答对）数组：prompt_array 存 JSON [{"prompt":"...","agent":"..."}]；
+     * 兼容旧字符串条目（→ agent 为空）与纯文本（空行分块，块内首行 prompt、余下 agent）
+     */
+    public function getPromptArrAttr($value, $data)
+    {
+        $raw = isset($data['prompt_array']) ? trim((string) $data['prompt_array']) : '';
+        if ($raw === '') {
+            return [];
+        }
+        $list = json_decode($raw, true);
+        if (!is_array($list)) {
+            $list = [];
+            $text = str_replace(["\r\n", "\r"], "\n", $raw);
+            foreach (preg_split('/\n\s*\n/', $text) as $block) {
+                $lines = array_values(array_filter(array_map('trim', explode("\n", $block)), 'strlen'));
+                if ($lines) {
+                    $list[] = ['prompt' => array_shift($lines), 'agent' => implode("\n", $lines)];
+                }
+            }
+        }
+        $out = [];
+        foreach ((array) $list as $item) {
+            if (is_array($item)) {
+                $prompt = isset($item['prompt']) ? trim((string) $item['prompt']) : '';
+                $agent  = isset($item['agent']) ? trim((string) $item['agent']) : '';
+            } elseif (is_scalar($item)) {
+                $prompt = trim((string) $item);
+                $agent  = '';
+            } else {
+                continue;
+            }
+            if ($prompt === '') {
+                continue;
+            }
+            $out[] = ['prompt' => $prompt, 'agent' => $agent];
+        }
+        return $out;
+    }
+
+    /**
+     * 提示词用例写入：后台表单为「空行分块问答对」文本（首行 prompt、次行 agent），数组或 JSON 也可直接写入，统一规范为 JSON 数组串
+     */
+    public function setPromptArrayAttr($value)
+    {
+        if (is_array($value)) {
+            $items = $value;
+        } else {
+            $raw = trim((string) $value);
+            if ($raw === '') {
+                return '';
+            }
+            $items = json_decode($raw, true);
+            if (!is_array($items)) {
+                $items = [];
+                $text = str_replace(["\r\n", "\r"], "\n", $raw);
+                foreach (preg_split('/\n\s*\n/', $text) as $block) {
+                    $lines = array_values(array_filter(array_map('trim', explode("\n", $block)), 'strlen'));
+                    if ($lines) {
+                        $items[] = ['prompt' => array_shift($lines), 'agent' => implode("\n", $lines)];
+                    }
+                }
+            }
+        }
+        $out = [];
+        foreach ($items as $item) {
+            if (is_array($item)) {
+                $prompt = isset($item['prompt']) ? trim((string) $item['prompt']) : '';
+                $agent  = isset($item['agent']) ? trim((string) $item['agent']) : '';
+            } elseif (is_scalar($item)) {
+                $prompt = trim((string) $item);
+                $agent  = '';
+            } else {
+                continue;
+            }
+            if ($prompt === '') {
+                continue;
+            }
+            $out[] = ['prompt' => $prompt, 'agent' => $agent];
+        }
+        return $out ? json_encode($out, JSON_UNESCAPED_UNICODE) : '';
     }
 
     /**

@@ -40,8 +40,8 @@ $(function() {
                 sequenceDiagram: true,
                 // GFM 任务列表（复选框）
                 taskList: true,
-                // Emoji 表情
-                emoji: true,
+                // 禁用 Emoji 解析：editormd 的 /:([\w+-]+):/ 会把 YYYY-MM-DD HH:MM:SS 的 :MM:、10:30-20:30 的 :30-20: 误判成表情短码拼成失效图片
+                emoji: false,
                 // 自动生成目录
                 toc: true,
                 tocm: true,

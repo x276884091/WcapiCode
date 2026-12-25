@@ -15,6 +15,7 @@ namespace app\formguide\controller;
 use app\formguide\model\Formguide as Formguide_Model;
 use app\member\controller\MemberBase;
 use think\Db;
+use think\facade\Cache;
 use think\Validate;
 
 class Index extends MemberBase {
@@ -111,8 +112,8 @@ class Index extends MemberBase {
         if ($this->setting['interval']) {
             cookie('formguide_' . $this->formid, 1, $this->setting['interval']);
         }
-        //发送邮件
-        if ($this->setting['mails']) {
+        //发送邮件（带频率限制，防止公开表单被刷邮件）
+        if ($this->setting['mails'] && $this->allowSendNoticeMail()) {
             //$ems['email'] = explode(",", $this->setting['mails']);
             $ems['email'] = $this->setting['mails'];
             $ems['title'] = "[" . $this->modelInfo['name'] . "]表单消息提醒！";
@@ -122,6 +123,36 @@ class Index extends MemberBase {
         //跳转地址
         $forward = $this->setting['forward'] ? ((strpos($this->setting['forward'], '://') !== false) ? $this->setting['forward'] : url($this->setting['forward'])) : '';
         $this->success('提交成功！', $forward);
+    }
+
+    /**
+     * 通知邮件发送频率限制：单 IP 单表单 10 分钟 5 次，单表单 1 小时 60 次
+     * 超限时表单数据仍正常入库，仅不再发送通知邮件
+     * @return boolean
+     */
+    protected function allowSendNoticeMail()
+    {
+        $now     = time();
+        $windows = [
+            ['formguide_mail_ip_' . md5($this->request->ip() . '|' . $this->formid), 5, 600],
+            ['formguide_mail_form_' . md5((string) $this->formid), 60, 3600],
+        ];
+        // 先全量检查，避免被拒时误消耗其他窗口配额
+        foreach ($windows as $item) {
+            $data = Cache::get($item[0]);
+            if (is_array($data) && isset($data['count'], $data['expire']) && $data['expire'] > $now && $data['count'] >= $item[1]) {
+                return false;
+            }
+        }
+        foreach ($windows as $item) {
+            $data = Cache::get($item[0]);
+            if (!is_array($data) || !isset($data['count'], $data['expire']) || $data['expire'] <= $now) {
+                $data = ['count' => 0, 'expire' => $now + $item[2]];
+            }
+            $data['count'] = (int) $data['count'] + 1;
+            Cache::set($item[0], $data, max(1, $data['expire'] - $now));
+        }
+        return true;
     }
 
     //验证提交权限

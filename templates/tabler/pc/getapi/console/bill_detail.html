@@ -1,5 +1,5 @@
 {include file="../../overall/header_common" /}
-<!-- 只读详情一律用键值表（对齐 上游 call_log.html 的 modal-detail：.table.table-bordered + th 宽 120px），
+<!-- 只读详情一律用键值表（对齐上游 call_log.html 的 modal-detail：.table.table-bordered + th 宽 120px），
      不再用一排 disabled 输入框堆字段：灰底框既不像详情又像表单，还把弹层撑得极高。 -->
 <div class="card-body">
 <table class="table table-bordered theme-detail-table">
@@ -14,7 +14,7 @@
 	</tr>
 	<tr>
 		<th>计费模式</th>
-		<td>{if $log.price_mode=='per_call'}按次{elseif $log.price_mode=='per_input_chars'}按输入字符{elseif $log.price_mode=='per_upstream_cost'}按用量后付费{else}{$log.price_mode|default='-'}{/if}</td>
+		<td>{if $log.price_mode=='per_call'}按次{elseif $log.price_mode=='per_input_chars'}按输入字符{elseif $log.price_mode=='per_image'}按张{elseif $log.price_mode=='per_page'}按页{elseif $log.price_mode=='per_second'}按时长{elseif $log.price_mode=='per_size'}按文件大小{elseif $log.price_mode=='per_upstream_cost'}按用量后付费{else}{$log.price_mode|default='-'}{/if}</td>
 	</tr>
 	<tr>
 		<th>用量</th>
@@ -45,7 +45,7 @@
 						<td>{:number_format((isset($it['amount']) ? $it['amount'] : 0), 6, '.', '')}</td>
 					</tr>
 				{/volist}
-				{empty name="billingItems"}<tr><td colspan="4" class="theme-muted">本笔账单未带档位明细（零成本账单或早期版本的历史账单）</td></tr>{/empty}
+				{empty name="billingItems"}<tr><td colspan="4" class="theme-muted">本笔账单未带档位明细（零成本账单或调整前的历史账单）</td></tr>{/empty}
 				</tbody>
 			</table>
 			<div class="theme-muted-sm">账单号 {$postpaid.bill_no}｜结算状态：{if $postpaid.settle_status=='settled'}已结算{else}未结算（点数将在账单到达时扣除）{/if}{if $postpaid.settle_way=='pull'}｜由定时主动查询入账{else/}｜由异步通知入账{/if}</div>

@@ -9,7 +9,7 @@
 // +----------------------------------------------------------------------
 // | 鉴权服务（主key / 副key 两把平权凭证，API 与 MCP 共用同一入口）
 // |
-// | 凭证载体优先级（与 上游 app/middleware/auth.py 逐条一致）：
+// | 凭证载体优先级（与上游 app/middleware/auth.py 逐条一致）：
 // |   Authorization: Bearer <key>  >  query ?appkey=<key>
 // | **只有这两种**（命中即止）。值可填主key（member_api.appkey）或副key（member_api.dep_key）
 // | 任一把，权限等同，区别只在各自独立的调用开关与 IP 白名单。
@@ -20,7 +20,7 @@
 // | 已废弃（2026-11-15 载体收敛）：X-AppKey 头与 POST form appkey。前者与 Bearer 语义重复，
 // | 后者会把凭证与业务参数塞进同一命名空间；两者只带其一一律 40101。
 // |
-// | 本类是 本站唯一的取 key 入口：Gateway.php（API）与 Mcp.php（MCP）都必须
+// | 本类是本站侧唯一的取 key 入口：Gateway.php（API）与 Mcp.php（MCP）都必须
 // | 走 resolveKey() + checkKeyAccess()，不得各自另写一份 OR 查询——否则入口硬校验
 // | 会在某个通道被遗漏（空串凭证可冒用账号）。
 // +----------------------------------------------------------------------
@@ -61,10 +61,12 @@ class AuthService
      * 按 key 原值鉴权（MCP 通道直接调本方法，载体由调用方自行解析）
      * @param string $rawKey  凭证原值
      * @param string $carrier 载体标记（bearer/query/mcp，仅用于可观测性）
+     * @param bool   $ignoreAccountStatus 仅供 /authtool/account：账号被禁用时仍放行
+     *                                    （否则 account_status=1 不可达）；其余判定不变
      * @return array 用户记录
      * @throws \Exception
      */
-    public static function verifyByKey($rawKey, $carrier = '')
+    public static function verifyByKey($rawKey, $carrier = '', $ignoreAccountStatus = false)
     {
         $row = self::resolveKey($rawKey);
         if (!$row) {
@@ -72,7 +74,7 @@ class AuthService
         }
 
         // 判定不通过直接抛异常，不再往下查 member
-        self::checkKeyAccess($row, self::clientIp());
+        self::checkKeyAccess($row, self::clientIp(), $ignoreAccountStatus);
 
         // member 行已由 resolveKey() 的 JOIN 一并取出（见其 field 白名单），不再单独查一次 member 表。
         // 键名与原 member 行保持一致，Authtool 等调用方按 isset 取值，不受影响。
@@ -104,7 +106,7 @@ class AuthService
      *
      * 只读 Header 与 $_GET，**不读请求体**：不支持 JSON body 或 POST form 里放 appkey，
      * 那会把凭证与业务参数塞进同一命名空间，后续接口新增同名参数就冲突
-     * （上游同样不支持，且其鉴权中间件已升级为全路径永不读 body）。
+     * （上游侧同样不支持，且其鉴权中间件已升级为全路径永不读 body）。
      *
      * ⚠ 不能从 Gateway::call() 合并后的 $params 取值：那份数组同时承载业务参数，
      *   且 post 覆盖 get，无法区分凭证到底来自 query 还是 form。
@@ -136,8 +138,8 @@ class AuthService
     /**
      * 统一取 key 入口：非空/长度/空白校验 -> SQL（两列 OR）
      *
-     * 与 上游 app/member/db/api_key.py::resolve_key() 同构。
-     * 刻意不加缓存：本站本来就没有鉴权缓存，两列均已建索引，
+     * 与上游 app/member/db/api_key.py::resolve_key() 同构。
+     * 刻意不加缓存：本站侧本来就没有鉴权缓存，两列均已建索引，
      * 单次索引查询的代价远小于"用户关了 key 却还能用满 TTL"的风险。
      *
      * @param string $rawKey
@@ -180,24 +182,27 @@ class AuthService
     /**
      * 按命中的 key_type 选对应配置做判定，API 与 MCP 共用同一份规则
      *
-     * 判定顺序与 上游 check_key_access() 一致：
+     * 判定顺序与上游 check_key_access() 一致：
      *   账号级（member.status -> api_enabled）-> key 级开关 -> key 级 IP 白名单
-     * 差异一处：本站 的 member_api 无 risk_status 列（实测确认），故无风控判定；
-     * 该列只存在于 上游，两侧账号级口径以各自实际列为准。
+     * 差异一处：本站的 member_api 无 risk_status 列（实测确认），故无风控判定；
+     * 该列只存在于上游，两侧账号级口径以各自实际列为准。
      *
      * @param array  $row      resolveKey() 的返回值
      * @param string $clientIp 客户端 IP
+     * @param bool   $ignoreAccountStatus 仅供 /authtool/account：跳过「用户状态」这一道
+     *                                    账号状态闸（其余账号级/开关/IP 白名单判定不变），
+     *                                    网关与 MCP 不得传 true
      * @return void 通过则静默返回
      * @throws \Exception 40101 / 40104 / 40106
      */
-    public static function checkKeyAccess($row, $clientIp = '')
+    public static function checkKeyAccess($row, $clientIp = '', $ignoreAccountStatus = false)
     {
         $keyType = isset($row['key_type']) ? $row['key_type'] : 'main';
         $isMain  = $keyType === 'main';
         $label   = $isMain ? '主key' : '副key';
 
-        // 1. 账号级：用户状态
-        if (!isset($row['member_status']) || (int) $row['member_status'] !== 1) {
+        // 1. 账号级：用户状态（仅 /authtool/account 放宽）
+        if (!$ignoreAccountStatus && (!isset($row['member_status']) || (int) $row['member_status'] !== 1)) {
             throw new \Exception('用户不存在或已禁用', 40101);
         }
 
@@ -225,11 +230,11 @@ class AuthService
     }
 
     /**
-     * 客户端真实 IP —— 与 上游口径逐字一致：
+     * 客户端真实 IP —— 与上游侧口径逐字一致：
      *   X-Real-IP > X-Forwarded-For 最后一段 > REMOTE_ADDR
      *
      * 不用 request()->ip()：ThinkPHP 取 XFF 的**首段**，而首段是客户端可自行伪造的，
-     * 且与 上游 的末段口径不一致 —— 同一份白名单会出现"走 API 放行、走 MCP 被拒"。
+     * 且与上游的末段口径不一致 —— 同一份白名单会出现"走 API 放行、走 MCP 被拒"。
      * 末段是最近一跳代理追加的，在本站 Nginx 前置的部署下才是可信值。
      *
      * @return string

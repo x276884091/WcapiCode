@@ -121,6 +121,7 @@
 			<div class="layui-input-block">
 				<button class="layui-btn" lay-submit>立即提交</button>
 				<button type="reset" class="layui-btn layui-btn-primary">重置</button>
+				<button type="button" class="layui-btn layui-btn-danger" id="btn-add-blacklist">添加黑名单</button>
 			</div>
 		</div>
 	</form>
@@ -128,9 +129,25 @@
 {/block}
 {block name="script"}
 <script type="text/javascript">
-layui.use('yznForm', function() {
+layui.use(['yznForm', 'layer', 'jquery'], function() {
     var yznForm = layui.yznForm;
+    var layer   = layui.layer;
+    var $       = layui.jquery;
     yznForm.listen();
+
+    $('#btn-add-blacklist').on('click', function() {
+        var uid = '{$data.id}';
+        layer.confirm('确定将该用户的实名信息、已绑定邮箱/手机号和最后登录IP加入黑名单吗？', {icon: 3, title: '添加黑名单'}, function(index) {
+            layer.close(index);
+            $.post("{:url('member/member/add_blacklist')}", {id: uid}, function(res) {
+                if (res && res.code === 1) {
+                    layer.msg(res.msg || '已添加到黑名单', {icon: 1});
+                } else {
+                    layer.msg((res && res.msg) ? res.msg : '添加失败', {icon: 2});
+                }
+            }, 'json');
+        });
+    });
 });
 </script>
 {/block}

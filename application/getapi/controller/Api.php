@@ -66,15 +66,20 @@ class Api extends Homebase
         } else {
             $priceVal = (float) ($product['price'] ?? 0);
             $priceFormatted = rtrim(rtrim(number_format($priceVal, 4, '.', ''), '0'), '.');
-            if ($priceMode === 'per_input_chars') {
-                $priceText = $priceFormatted . ' 元/百字符';
-            } else {
-                $priceText = $priceFormatted . ' 元/每次';
-            }
+            $unitMap = [
+                'per_call'        => '元/每次',
+                'per_input_chars' => '元/百字符',
+                'per_image'       => '元/张',
+                'per_page'        => '元/页',
+                'per_second'      => '元/秒',
+                'per_size'        => '元/100kb',
+            ];
+            $unit = isset($unitMap[$priceMode]) ? $unitMap[$priceMode] : '元/每次';
+            $priceText = $priceFormatted . ' ' . $unit;
         }
         $priceYuan = $priceText;
 
-        // 详情页「计费规则」档位表：同步自 上游 billing.py 派生的 price_rules。
+        // 详情页「计费规则」档位表：同步自上游 billing.py 派生的 price_rules。
         // 解析失败/未同步时为 []，模板据此整块不渲染，不会给用户对出一张空表或假价。
         $priceRules = json_decode((string) ($product['price_rules'] ?? ''), true);
         if (!is_array($priceRules)) {
@@ -104,7 +109,7 @@ class Api extends Homebase
             }
         }
 
-        // 标签：tags 存英文逗号分隔的关键词串（由 ProductSyncService 从 上游 同步），拆成列表供模板渲染成可点标签。
+        // 标签：tags 存英文逗号分隔的关键词串（由 ProductSyncService 从上游同步），拆成列表供模板渲染成可点标签。
         $tagList = [];
         foreach (explode(',', (string) ($product['tags'] ?? '')) as $tagItem) {
             $tagItem = trim($tagItem);
@@ -368,12 +373,12 @@ class Api extends Homebase
 
         // 【2026-11-27 移除 URL→裸base64 自动转换层】
         // 旧便利层把非 *url 参数里的 http(s) 值下载后替换为「无前缀裸 base64」，
-        // 但 上游 统一文件契约（resolve_file_param）只认三形态：
+        // 但上游统一文件契约（resolve_file_param）只认三形态：
         //   公网URL / data URI base64（data: 开头）/ file_id（fileid_ 开头）
         // 裸 base64 不在其列 → pdfcompare 等所有文件类接口在线测试填 URL 一律 40002
         // 「file 参数格式无法识别」（事故 request_id=5d1731fa85b58be6098b15a75081a412）。
         // 现一律原样透传：上游自己下载 URL（带 SSRF 防护），在线测试与真实 API
-        // 走完全相同的参数契约；faceidcompare 等旧接口 上游也原生支持 URL 分支。
+        // 走完全相同的参数契约；faceidcompare 等旧接口上游也原生支持 URL 分支。
 
         // 在线测试走受信通道：已登录校验在上游完成，跳过凭证鉴权与IP白名单
         // （IP白名单用于限制开发者服务器调用，不应拦截网站自身的在线测试）

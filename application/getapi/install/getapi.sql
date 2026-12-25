@@ -61,14 +61,14 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_product` (
   `tags` varchar(255) NOT NULL DEFAULT '' COMMENT 'Tags标签(逗号分隔)',
   `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT 'API接口标识(唯一,网关调用路由标识;wcpython通道须全小写)',
   `api_doc_url` varchar(500) NOT NULL DEFAULT '' COMMENT 'API文档URL',
-  `price_mode` varchar(20) NOT NULL DEFAULT 'per_call' COMMENT '计费模式:per_call/per_input_chars/per_upstream_cost',
+  `price_mode` varchar(20) NOT NULL DEFAULT 'per_call' COMMENT '计费模式:per_call/per_input_chars/per_image/per_page/per_second/per_size/per_upstream_cost',
   `price` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '售价(元，单位由price_mode决定)',
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数(per_upstream_cost专用,实际扣费=上游成本×倍数)',
   `prepay_point` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '按量付费预扣点数量金额(元)，0=未配置/禁调',
   `price_des` varchar(255) NOT NULL DEFAULT '' COMMENT '后付费价格描述(per_upstream_cost专用,前台展示,如1.00元/每秒)',
-  `price_rules` text COMMENT '后付费档位展示 JSON，源自 上游 billing.py 派生',
+  `price_rules` text COMMENT '后付费档位展示 JSON，源自上游 billing.py 派生',
   `is_hot` tinyint(1) NOT NULL DEFAULT '0' COMMENT '热门推荐:1是0否',
-  `log_disabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '日志开关 0=开启 1=关闭（由 上游 同步；per_upstream_cost 下被强制忽略以保证结算能定位流水）',
+  `log_disabled` tinyint(1) NOT NULL DEFAULT '0' COMMENT '日志开关 0=开启 1=关闭（由上游同步；per_upstream_cost 下被强制忽略以保证结算能定位流水）',
   `mcp_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT 'MCP调用支持 0=不支持 1=支持（同时约束 tools/list 可见性与 tools/call 可调用性）',
   `listorder` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '排序权重',
   `notice_api` tinyint(1) NOT NULL DEFAULT '0' COMMENT '任务类接口:0否1是',
@@ -208,9 +208,10 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_log` (
   `response_data` text COMMENT '响应数据(JSON)',
   `create_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用时间',
   `source` varchar(30) NOT NULL DEFAULT 'other' COMMENT '请求来源:test/developer/web/other',
-  `price_mode` varchar(20) NOT NULL DEFAULT '' COMMENT '计费模式:per_call/per_input_chars/per_upstream_cost',
-  `usage` varchar(100) DEFAULT '' COMMENT '用量: per_call=1, per_input_chars=字符数, per_upstream_cost=回调写入',
+  `price_mode` varchar(20) NOT NULL DEFAULT '' COMMENT '计费模式:per_call/per_input_chars/per_image/per_page/per_second/per_size/per_upstream_cost',
+  `usage` varchar(100) DEFAULT '' COMMENT '用量: per_call=1, per_input_chars=字符数, per_image=张数, per_page=页数, per_second=秒数, per_size=文件大小KB, per_upstream_cost=回调写入',
   `upstream_request_id` varchar(64) NOT NULL DEFAULT '' COMMENT '上游返回的唯一编号/追踪ID',
+  `serialnumber` varchar(64) NOT NULL DEFAULT '' COMMENT '调用方幂等序列号（方案 B 幂等自判定真源）',
   `point_status` int(2) NOT NULL DEFAULT '0' COMMENT '是否完成扣费（0=未扣费，1=已扣费）',
   `upstream_dosage` varchar(255) DEFAULT NULL COMMENT '按量付费说明',
   PRIMARY KEY (`id`),
@@ -219,28 +220,29 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_log` (
   KEY `uid` (`uid`),
   KEY `create_time` (`create_time`),
   KEY `request_id` (`request_id`),
-  KEY `idx_upstream_rid` (`upstream_request_id`)
+  KEY `idx_upstream_rid` (`upstream_request_id`),
+  KEY `idx_uid_mark_sn` (`uid`,`jk_mark`,`serialnumber`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='API调用日志表';
 
 -- -----------------------------------------------------------
--- 8. 按量后付费账单表（本站）
---     bill_no 与 上游 postpaid_bill.bill_no 逐字一致，uk_bill_no 是【防重扣
+-- 8. 按量后付费账单表（本站侧，调整方案 §M5.2）
+--     bill_no 与上游 postpaid_bill.bill_no 逐字一致，uk_bill_no 是【防重扣
 --     闸口】：被动通知重放、通知与 cron 主动查询双触发，都靠它天然幂等。
---     本表与 上游那张不是重复建模：那边记【上游成本与计价依据】
+--     本表与上游侧那张不是重复建模：那边记【上游成本与计价依据】
 --     （usage_json / price_snapshot / refill 状态），本表只记【本站扣费与结算】。
 -- -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_bill` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `bill_no` varchar(32) NOT NULL COMMENT '账单号，与 上游 postpaid_bill.bill_no 一致',
+  `bill_no` varchar(32) NOT NULL COMMENT '账单号，与上游 postpaid_bill.bill_no 一致',
   `jk_mark` varchar(64) NOT NULL COMMENT '接口标识',
   `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '扣费会员 uid',
-  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '上游 平台 UID',
+  `platform_uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '上游平台 UID',
   `cx_code` varchar(64) NOT NULL DEFAULT '' COMMENT '应用标识',
   `tracking_id` varchar(64) NOT NULL DEFAULT '' COMMENT '上游任务号/请求号',
   `intent_no` varchar(32) NOT NULL DEFAULT '' COMMENT '调用前 intent 编号',
   `usage_text` varchar(255) NOT NULL DEFAULT '' COMMENT '用量文案',
   `billing_items` text COMMENT '计费明细 JSON：档位名/用量/单价/小计',
-  `usage_json` text COMMENT '上游原始计量用量 JSON（上游 透传，供「百炼账单明细」页逐字展示）',
+  `usage_json` text COMMENT '上游原始计量用量 JSON（上游透传，供「百炼账单明细」页逐字展示）',
   `upstream_cost` decimal(14,6) NOT NULL DEFAULT '0.000000' COMMENT '上游原价（元）',
   `markup_ratio` decimal(10,4) NOT NULL DEFAULT '1.0000' COMMENT '加价倍数',
   `charge_amount` decimal(14,6) NOT NULL DEFAULT '0.000000' COMMENT '实际扣费金额（元）',
@@ -259,7 +261,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_postpaid_bill` (
   KEY `idx_cx` (`cx_code`),
   KEY `idx_platform_bill` (`platform_uid`,`bill_no`),
   KEY `idx_intent` (`intent_no`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（本站）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按量后付费账单（本站侧）';
 
 -- -----------------------------------------------------------
 -- 9. 后付费调用前 intent
@@ -391,6 +393,31 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_user_monthcount_log` (
   UNIQUE KEY `uk_uid_jk_month` (`uid`,`jk_id`,`count_year`,`count_month`),
   KEY `idx_month` (`count_year`,`count_month`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户API月调用统计报表';
+
+-- -----------------------------------------------------------
+-- 17. 异步任务提交幂等记录（GatewayService 第 3.5 步占坑/短路，防同号重提重复计费）
+--     唯一键 (uid, jk_mark, serialnumber)；status:0占坑中 1已创建；
+--     result_json 存同步结果幂等类接口（如 fileupload，无 task_id）的原业务响应 data；
+--     有效期 8 天（对齐上游 cleanup_old_tasks(days=7)，每日 cron 实删最晚 <8 天），
+--     每日由 General 计划任务幂等建表并清理过期记录；老站缺 result_json 列时 ensure 自动 ALTER 补列。
+--     DDL 与 application/getapi/library/TaskIdemSchema.php 同源。
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_task_idem` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '用户ID（member.id）',
+  `product_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '接口ID（getapi_product.id）',
+  `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT '接口标识',
+  `serialnumber` varchar(64) NOT NULL DEFAULT '' COMMENT '调用方幂等序列号',
+  `status` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '状态:0占坑中1已创建',
+  `task_id` varchar(64) NOT NULL DEFAULT '' COMMENT '原任务ID',
+  `task_msg` varchar(255) NOT NULL DEFAULT '' COMMENT '原任务提示文案（幂等命中时原样返回）',
+  `result_json` text NULL COMMENT '原同步业务响应 data（JSON；同步类幂等如 fileupload，无 task_id）',
+  `created_at` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '占坑时间',
+  `updated_at` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_uid_mark_sn` (`uid`,`jk_mark`,`serialnumber`),
+  KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='异步任务提交幂等记录';
 
 -- ============================================================
 -- 演示数据

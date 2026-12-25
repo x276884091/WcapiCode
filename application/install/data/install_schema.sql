@@ -298,6 +298,8 @@ CREATE TABLE `yzn_blacklist_sh` (
   `listorder` smallint(5) unsigned NOT NULL DEFAULT '100' COMMENT '排序',
   `uid` mediumint(8) unsigned NOT NULL DEFAULT '0' COMMENT '用户id',
   `username` varchar(20) COLLATE utf8_unicode_ci DEFAULT '' COMMENT '用户名',
+  `email` varchar(255) COLLATE utf8_unicode_ci NOT NULL DEFAULT '' COMMENT '邮箱',
+  `ip` varchar(255) COLLATE utf8_unicode_ci NOT NULL DEFAULT '' COMMENT 'IP地址',
   `inputtime` int(10) unsigned DEFAULT '0' COMMENT '创建时间',
   `updatetime` int(10) unsigned DEFAULT '0' COMMENT '更新时间',
   `status` tinyint(2) DEFAULT '0' COMMENT '状态',
@@ -673,6 +675,7 @@ CREATE TABLE `yzn_getapi_log` (
   `price_mode` varchar(20) NOT NULL DEFAULT '' COMMENT '计费模式:per_call/per_input_chars/per_upstream_cost',
   `usage` varchar(100) DEFAULT '' COMMENT '用量: per_call=1, per_input_chars=字符数, per_upstream_cost=回调写入',
   `upstream_request_id` varchar(64) NOT NULL DEFAULT '' COMMENT '上游返回的唯一编号/追踪ID',
+  `serialnumber` varchar(64) NOT NULL DEFAULT '' COMMENT '调用方幂等序列号',
   `point_status` int(2) NOT NULL DEFAULT '0' COMMENT '是否完成扣费（0=未扣费，1=已扣费）',
   `upstream_dosage` varchar(255) DEFAULT NULL COMMENT '按量付费说明',
   PRIMARY KEY (`id`),
@@ -681,7 +684,8 @@ CREATE TABLE `yzn_getapi_log` (
   KEY `uid` (`uid`),
   KEY `create_time` (`create_time`),
   KEY `request_id` (`request_id`),
-  KEY `idx_upstream_rid` (`upstream_request_id`)
+  KEY `idx_upstream_rid` (`upstream_request_id`),
+  KEY `idx_uid_mark_sn` (`uid`,`jk_mark`,`serialnumber`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='API调用日志表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_getapi_postpaid_bill`;
@@ -869,6 +873,26 @@ CREATE TABLE `yzn_getapi_setting` (
   UNIQUE KEY `name` (`name`),
   KEY `group` (`group`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='API平台设置表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `yzn_getapi_task_idem`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `yzn_getapi_task_idem` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '用户ID（member.id）',
+  `product_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '接口ID（getapi_product.id）',
+  `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT '接口标识',
+  `serialnumber` varchar(64) NOT NULL DEFAULT '' COMMENT '调用方幂等序列号',
+  `status` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '状态:0占坑中1已创建',
+  `task_id` varchar(64) NOT NULL DEFAULT '' COMMENT '原任务ID',
+  `task_msg` varchar(255) NOT NULL DEFAULT '' COMMENT '原任务提示文案（幂等命中时原样返回）',
+  `result_json` text COMMENT '原同步业务响应 data（JSON；同步类幂等如 fileupload，无 task_id）',
+  `created_at` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '占坑时间',
+  `updated_at` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_uid_mark_sn` (`uid`,`jk_mark`,`serialnumber`),
+  KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='异步任务提交幂等记录';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `yzn_getapi_user_daycount_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1512,6 +1536,8 @@ CREATE TABLE `yzn_skill_list` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL DEFAULT '' COMMENT 'Skill名称',
   `mark` varchar(100) NOT NULL DEFAULT '' COMMENT 'Skill标识(唯一,仅小写字母与下划线,小写字母开头)',
+  `skill_mark` varchar(80) NOT NULL DEFAULT '',
+  `version` varchar(32) NOT NULL DEFAULT '' COMMENT '当前版本号(发布/同步工具写入)',
   `description` varchar(500) NOT NULL DEFAULT '' COMMENT '简介(≤200字,后端校验)',
   `icon` varchar(100) NOT NULL DEFAULT '' COMMENT 'Font Awesome 4.7 图标类名(如 fa-file-pdf-o)',
   `need_key` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否需配置KEY:1是0否',
@@ -1521,6 +1547,7 @@ CREATE TABLE `yzn_skill_list` (
   `skill_md` mediumtext COMMENT 'SKILL.md内容(给AI,进包)',
   `script_content` mediumtext COMMENT '执行脚本内容(给AI,进包,可空;包内路径固定scripts/main.py)',
   `content` mediumtext COMMENT 'Skill详情(给人,前台介绍页Markdown)',
+  `prompt_array` text COMMENT '提示词用例(JSON数组,指导用户正确使用prompt)',
   `related_apis` varchar(500) NOT NULL DEFAULT '' COMMENT '关联接口标识,逗号分隔(jk_mark)',
   `seo_title` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO标题',
   `seo_keywords` varchar(255) NOT NULL DEFAULT '' COMMENT 'SEO关键字',
@@ -1534,6 +1561,7 @@ CREATE TABLE `yzn_skill_list` (
   `update_time` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `mark` (`mark`),
+  UNIQUE KEY `uk_skill_mark` (`skill_mark`),
   KEY `status_listorder` (`status`,`listorder`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Skill技能包列表';
 /*!40101 SET character_set_client = @saved_cs_client */;

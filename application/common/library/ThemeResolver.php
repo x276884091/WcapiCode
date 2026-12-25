@@ -18,7 +18,7 @@ class ThemeResolver
 {
     const THEME = 'tabler';
 
-    const VERSION = '20261217.51';
+    const VERSION = '20261222.03';
 
     public static function themes()
     {

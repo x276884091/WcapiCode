@@ -205,7 +205,7 @@ class Profile extends Adminbase
         }
         $ret = Ems::send($admin->email, null, $event);
         if (!$ret) {
-            $this->error('发送失败，请检查 PHPMailer 插件配置');
+            $this->error(Ems::getError() ?: '发送失败，请检查 PHPMailer 插件配置');
         }
         $this->success('已发送至当前邮箱，请查收');
     }

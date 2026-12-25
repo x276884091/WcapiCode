@@ -15,7 +15,9 @@
             successText: '✓ 验证通过',
             onSuccess: null,
             onFail: null,
-            onRefresh: null
+            onRefresh: null,
+            onClose: null,
+            writeInput: true
         },
 
         init: function(options) {
@@ -30,9 +32,24 @@
             self._renderTrigger();
         },
 
+        // 独立弹层：不占用页面表单滑块的单例状态，不写隐藏域
+        open: function(options) {
+            var instance = Object.create(this);
+            instance.options = this._extend({}, this.defaults, options);
+            instance.options.writeInput = false;
+            instance.el = null;
+            instance.trigger = null;
+            instance.verified = false;
+            instance.token = '';
+            instance.modalOpened = false;
+            instance._openModal();
+            return instance;
+        },
+
         // 渲染触发按钮
         _renderTrigger: function() {
             var self = this;
+            if (!self.el) return;
             self.el.innerHTML =
                 '<div class="ajcaptcha-trigger" tabindex="0">' +
                     '<span class="ajcaptcha-trigger-icon">&#9745;</span>' +
@@ -128,7 +145,10 @@
                 document.removeEventListener('keydown', self._escHandler);
                 self._escHandler = null;
             }
-            if (self._cleanup) self._cleanup();
+            if (self._cleanup) {
+                self._cleanup();
+                self._cleanup = null;
+            }
             if (self.mask) {
                 self.mask.classList.remove('ajcaptcha-mask-show');
                 var m = self.mask;
@@ -137,6 +157,11 @@
                 setTimeout(function() {
                     if (m && m.parentNode) m.parentNode.removeChild(m);
                 }, 200);
+            }
+            if (self.options && typeof self.options.onClose === 'function') {
+                var onClose = self.options.onClose;
+                self.options.onClose = null;
+                onClose();
             }
         },
 
@@ -336,6 +361,7 @@
 
         _setVerifyInput: function(token) {
             var self = this;
+            if (self.options && self.options.writeInput === false) return;
             // 优先找同级 hidden input
             var box = self._closestVerifyBox(self.el);
             var input = null;

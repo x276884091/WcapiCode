@@ -126,7 +126,7 @@ class Settings extends MemberBase
             $this->success('副key 已生成', 'member/settings/appkey#dep');
         }
 
-        // 重置副key（免操作密码：副key 面向本地/手机等非固定 IP 设备，重置频次高，按产品设计不再要求操作密码）
+        // 重置副key（免操作密码：副key 面向本地/手机等非固定 IP 设备，重置频次高，按用户口径不再卡密码）
         if ($this->request->isPost() && $action == 'reset_dep_key') {
             $depKey = $this->generateUniqueRandom('dep_key', 48);
             Db::name('member_api')->where('uid', $uid)->update(['dep_key' => $depKey]);
@@ -171,6 +171,15 @@ class Settings extends MemberBase
             'SEO' => $seo,
         ]);
         return $this->fetch('/settings/appkey');
+    }
+
+    /**
+     * /member/apikey 短链路由入口（语义同 appkey()）
+     * 单独动作是为了让路由 target 与长链 member/settings/appkey 不同，避免 TP5.1 hasDefinedRoute 把原长链判 404
+     */
+    public function appkeyAlias()
+    {
+        return $this->appkey();
     }
 
     /**

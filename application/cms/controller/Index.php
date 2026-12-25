@@ -940,7 +940,7 @@ class Index extends Cmsbase {
         return '/' . $thumb;
     }
 
-    // 接口价格文案，与 API 市场卡片口径一致
+    // 接口价格文案，与 API 市场卡片口径一致（六种计费模式单位）
     protected function apiPriceText($price, $mode)
     {
         if ($mode === 'per_upstream_cost') {
@@ -950,7 +950,15 @@ class Index extends Cmsbase {
         if (floatval($price) <= 0) {
             return '免费';
         }
-        $unit = $mode === 'per_input_chars' ? '/百字符' : '/每次';
+        $unitMap = [
+            'per_call'        => '/每次',
+            'per_input_chars' => '/百字符',
+            'per_image'       => '/张',
+            'per_page'        => '/页',
+            'per_second'      => '/秒',
+            'per_size'        => '/100kb',
+        ];
+        $unit = isset($unitMap[$mode]) ? $unitMap[$mode] : '/每次';
         return '¥' . rtrim(rtrim(number_format(floatval($price), 4, '.', ''), '0'), '.') . $unit;
     }
 

@@ -7,7 +7,7 @@
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
-// | 接口同步（后台） — 从 上游拉取数据同步到 本站
+// | 接口同步（后台） — 从上游侧拉取数据同步到本站侧
 // | 纯同步逻辑已下沉到 ProductSyncService（与计划任务 WcapiSync 共用同一实现），
 // | 本控制器只负责：读 request 参数分组 + 组织展示文案 + HTTP 响应。
 // +----------------------------------------------------------------------
@@ -46,7 +46,7 @@ class Sync extends Adminbase
     }
 
     /**
-     * 增量同步接口（仅新增 本站不存在的）
+     * 增量同步接口（新增本地缺失的，并更新上游 update_time 晚于本地的变更项）
      */
     public function syncProductIncremental()
     {
@@ -64,11 +64,11 @@ class Sync extends Adminbase
         $data = [
             'pending_localize' => $pending,
         ];
-        return $this->success("接口增量同步完成：新增 {$r['added']} 条，跳过 {$r['skipped']} 条{$exTip}（{$groupLabel}）{$tip}", null, $data);
+        return $this->success("接口增量同步完成：新增 {$r['added']} 条，更新 {$r['updated']} 条，跳过 {$r['skipped']} 条{$exTip}（{$groupLabel}）{$tip}", null, $data);
     }
 
     /**
-     * 全量同步接口（本站 有则更新，无则新增，上游 无则停用/删除）
+     * 全量同步接口（本站有则更新，无则新增，上游无则停用/删除）
      * 手动场景不加删除护栏（guardDelete=false），计划任务才加。
      */
     public function syncProductFull()
@@ -133,7 +133,7 @@ class Sync extends Adminbase
      * Skill 同步（独立卡片入口，两张卡片共用）：
      * ?mode=full（默认）全量：表全部 upsert + 删除上游不再下发（below_sync=1 或已删除）的行
      *     并清理技能包目录 + 一切有包的 mark 重下（兼作刷正历史数据、重试失败入口）；
-     * ?mode=incr 增量：表按 update_time 跳过未变更行，包只下本地缺失的版本，不删除本地行。
+     * ?mode=incr 增量：表按 update_time 跳过未变更行，包仅在本地缺包或版本不一致时重下，不删除本地行。
      * 分类+表同步在本请求完成（快），包下载由 syncSkillPackages 分批轮询消费。
      * 删除口径与接口全量同步一致（ProductSyncService）：同步排除名单视为不托管不删；
      * 手动入口不加删除护栏，护栏只在计划任务全量生效。
@@ -150,7 +150,7 @@ class Sync extends Adminbase
 
     /**
      * Skill 技能包批次（前端轮询消费 skill_sync_pending 队列，每批默认 3 个 mark）
-     * 只做下载 zip → 安全解压 → 镜像版本（改写已移至 syncRewrite 异步消费）。
+     * 只做下载 zip → 安全解压并整目录替换（改写已移至 syncRewrite 异步消费）。
      * 用 raw json 返回（不走 success），避免轮询频繁写 Adminlog（同 localizeMedia）。
      */
     public function syncSkillPackages()
