@@ -21,9 +21,14 @@ use think\facade\Log;
  * prepay_point 记录本次调用预扣点数（冲正算差额的真源，同样不依赖 getapi_log）。
  * prepay_order_no 记录预扣 PP 流水单号（对账资金落点凭据；delta≤0 时账单不写 settle 流水，
  * 靠它把已结算账单关联到预扣流水）。
+ * last_error 保留标记 TASK_FAILED_REFUND_MARK 表示异步任务已失败且预扣已全额退还：
+ * 迟到账单到达时即使台账行已被 10 天清理，仍按失败全额退还实扣；settle 成功自动清空标记。
  */
 class PostpaidIntentService
 {
+    /** intent.last_error 标记：异步任务失败已全额退款（迟到账单仍按失败全额退；台账清理可放行） */
+    const TASK_FAILED_REFUND_MARK = 'async_task_failed_refunded';
+
     public static function createOrReuse($uid, $productId, $jkMark, $requestId, $priceMode, $prepayPoint = '0.0000', $prepayOrderNo = ''): array
     {
         $uid = (int) $uid;
@@ -207,7 +212,7 @@ class PostpaidIntentService
             $amount = (string) $row['prepay_point'];
             $productName = (string) Db::name('getapi_product')->where('id', (int) $row['product_id'])->value('name');
             $reason = '返还：调用 ' . $productName . '，接口标识：' . $row['jk_mark']
-                . '，上游账单超 72 小时未到达，全额退还预扣 ' . $amount . ' 元（若账单后续到达将按实际消费全额结算）';
+                . '，账单超 72 小时未到达，全额退还预扣 ' . $amount . ' 元（若账单后续到达将按实际消费全额结算）';
             try {
                 BillingService::refund((int) $row['uid'], $amount, BillingService::makeOrderNo('PR'),
                     $reason, $intentNo, ['created', 'upstream_started', 'upstream_finished', 'unknown', 'failed'], '后付费返还');

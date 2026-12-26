@@ -13,7 +13,7 @@
 // |   per_page 每页 / per_second 每秒 / per_size 每100kb
 // | per_upstream_cost 转发前原子预扣 prepay()/失败退预扣 refund()，
 // | 账单到达后由 PostpaidSettleService 按实际消费冲正（多退少补），不走本 settle()
-// | 硬约束（铁律）：file_id / text_content / image_several 三字段互斥；
+// | 硬约束（铁律）：file_id / content·text（同属文本类，可同传取 content）/ image_several 三类互斥；
 // | 计费模式与字段严格绑定，缺参/文件类型不符/元数据无效一律 40002，不兜底；
 // | 全部向上取整，费用 4 位小数。
 // +----------------------------------------------------------------------
@@ -35,9 +35,13 @@ class BillingService
     /** 需要按请求内容计量的五种模式（除按次外） */
     const METERED_MODES = ['per_input_chars', 'per_image', 'per_page', 'per_second', 'per_size'];
 
-    /** 互斥字段（铁律）：同时出现多个直接 40002 */
-    const EXCLUSIVE_FIELDS = ['file_id', 'text_content', 'image_several'];
-    const EXCLUSIVE_MSG = '请求参数 file_id、text_content、image_several 仅可传入一个';
+    /** 互斥分组（铁律）：三类仅可命中一类；content 与 text 同属文本类，可同传（取 content） */
+    const EXCLUSIVE_GROUPS = [
+        'file_id'       => ['file_id'],
+        'content/text'  => ['content', 'text'],
+        'image_several' => ['image_several'],
+    ];
+    const EXCLUSIVE_MSG = '请求参数 file_id、content/text、image_several 仅可传入一类';
 
     /** 对客错误文案（40002；不兜底） */
     const FILE_TYPE_MSG = '传入的文件类型不符合要求';
@@ -49,7 +53,7 @@ class BillingService
 
     /**
      * 预估费用（调用前校验 + 计量；六模式统一口径）
-     * 注意：计量失败（三字段互斥/缺参/文件类型不符/元数据无效/文件不存在）直接抛 40002，不兜底；
+     * 注意：计量失败（三类互斥/缺参/文件类型不符/元数据无效/文件不存在）直接抛 40002，不兜底；
      * 查询文件元数据内部通信失败抛 50001。
      * @param array $product   产品记录（price_mode/price）
      * @param array $bizParams 业务参数（已去除鉴权字段）
@@ -60,9 +64,10 @@ class BillingService
      */
     public static function estimate($product, $bizParams)
     {
-        $mode = isset($product['price_mode']) ? $product['price_mode'] : 'per_call';
+        $mode   = isset($product['price_mode']) ? $product['price_mode'] : 'per_call';
+        $jkMark = isset($product['jk_mark']) ? trim((string) $product['jk_mark']) : '';
 
-        // 三字段互斥铁律：对所有计费模式生效
+        // 三类互斥铁律：对所有计费模式生效
         self::validateExclusiveFields($bizParams);
 
         // per_upstream_cost：调用前不可知实际用量，不精确预估，仅校验余额 > 0
@@ -82,7 +87,7 @@ class BillingService
             throw new \Exception('不支持的计费类型', 40002);
         }
 
-        $usage = self::calcMeteredUsage($mode, $bizParams);
+        $usage = self::calcMeteredUsage($mode, $bizParams, $jkMark);
         $cost  = self::calcFee(isset($product['price']) ? $product['price'] : 0, $usage['units']);
         return [
             'cost'            => $cost,
@@ -259,17 +264,7 @@ class BillingService
                     throw new \RuntimeException('退预扣 intent 条件更新失败（已结算或已退还）', 50001);
                 }
             }
-            $member = Db::name('member')->where('id', $uid)->lock(true)->find();
-            if (!$member) {
-                throw new \RuntimeException('退预扣会员不存在', 40402);
-            }
-            $newPoint = PostpaidMoney::parsePoint((string) $member['point']) + $scaled;
-            $updated = Db::name('member')->where('id', $uid)->where('point', (string) $member['point'])
-                ->update(['point' => PostpaidMoney::formatPoint($newPoint)]);
-            if ($updated !== 1) {
-                throw new \RuntimeException('退预扣点数条件更新失败', 50001);
-            }
-            self::writeIncomeRecord($uid, $amount, $orderNo, $reason, $event);
+            self::refundPointInTx($uid, $amount, $orderNo, $reason, $event);
             Db::commit();
         } catch (\Throwable $e) {
             Db::rollback();
@@ -277,6 +272,36 @@ class BillingService
                 . ', amount=' . $amount . ', error=' . $e->getMessage());
             throw $e;
         }
+    }
+
+    /**
+     * 退还点数（会员行锁 + 相对校验更新 + 收入流水；不开事务、不改 intent）。
+     * 供 BillingService::refund 与异步任务失败退款共用，要求在调用方事务内执行。
+     * @param int    $uid     用户ID
+     * @param string $amount  退还金额定点字符串（4位，如 '10.0000'）
+     * @param string $orderNo 收入流水号（PR 前缀）
+     * @param string $reason  返还原因（写入资金日志 notes 附加说明）
+     * @param string $event   资金日志事件名（默认 网关返还）
+     */
+    public static function refundPointInTx($uid, $amount, $orderNo, $reason, $event = '网关返还')
+    {
+        $uid = (int) $uid;
+        $amount = (string) $amount;
+        $scaled = PostpaidMoney::parseDeduct($amount);
+        if ($scaled <= 0) {
+            return;
+        }
+        $member = Db::name('member')->where('id', $uid)->lock(true)->find();
+        if (!$member) {
+            throw new \RuntimeException('退还点数会员不存在', 40402);
+        }
+        $newPoint = PostpaidMoney::parsePoint((string) $member['point']) + $scaled;
+        $updated = Db::name('member')->where('id', $uid)->where('point', (string) $member['point'])
+            ->update(['point' => PostpaidMoney::formatPoint($newPoint)]);
+        if ($updated !== 1) {
+            throw new \RuntimeException('退还点数条件更新失败', 50001);
+        }
+        self::writeIncomeRecord($uid, $amount, $orderNo, $reason, $event);
     }
 
     /**
@@ -333,21 +358,27 @@ class BillingService
     }
 
     /**
-     * 估算输入字符数（精简后口径：直接取 text_content 字符数）
+     * 估算输入字符数（口径：优先取 content 字符数，无 content 时取 text）
      * 与上游 `app/services/_common/price_calc.py` 同口径，字符数统计不再从
-     * file_url / file_base64 / input_file / file / content 等旧字段估算；
+     * file_url / file_base64 / input_file / file 等旧字段估算；
      * 传入 file_id 时走 filequery 元数据 file_character（见 calcMeteredUsage）。
      * @param array $bizParams 业务参数
-     * @return int 字符数（未传 text_content 返回 0）
+     * @return int 字符数（未传 content / text 返回 0）
      */
     public static function estimateInputChars($bizParams)
     {
-        if (!self::hasValue($bizParams, 'text_content')) {
+        $field = null;
+        if (self::hasValue($bizParams, 'content')) {
+            $field = 'content';
+        } elseif (self::hasValue($bizParams, 'text')) {
+            $field = 'text';
+        }
+        if ($field === null) {
             return 0;
         }
-        $raw = $bizParams['text_content'];
+        $raw = $bizParams[$field];
         if (is_array($raw) || is_object($raw)) {
-            throw new \Exception('text_content 参数格式错误', 40002);
+            throw new \Exception($field . ' 参数格式错误', 40002);
         }
         return mb_strlen((string) $raw, 'UTF-8');
     }
@@ -355,20 +386,21 @@ class BillingService
     /**
      * 按计费模式从请求参数解析原始计量数与计费单位数（不做价格运算）
      * 与上游 `price_calc.calc_metered_usage` 逐分支同口径：
-     * - per_input_chars：text_content 取字符数 / file_id 取 file_character；单位 = ceil(字符数/100)
+     * - per_input_chars：content（优先）或 text 取字符数 / file_id 取 file_character；单位 = ceil(字符数/100)
      * - per_image：image_several 英文逗号分割计非空项数
      * - per_page：file_id 元数据 file_page（后缀必须 pdf/pptx）
      * - per_second：file_id 元数据 file_second（后缀必须 mp3/wav/aac/flac/mp4/mov/mkv/webm）
      * - per_size：file_id 元数据 file_size(KB)；单位 = ceil(KB/100)
      * @param string $mode      五种按量计费模式之一
      * @param array  $bizParams 业务参数
+     * @param string $jkMark    接口标识（jk_mark，缺少计费字段时报错文案用）
      * @return array ['quantity' => int 原始计量数, 'units' => int 向上取整后的计费单位数]
      * @throws \Exception 40002（字段缺失 / 文件类型不符 / 元数据无效 / 文件不存在）
      */
-    protected static function calcMeteredUsage($mode, $bizParams)
+    protected static function calcMeteredUsage($mode, $bizParams, $jkMark = '')
     {
         if ($mode === 'per_input_chars') {
-            if (self::hasValue($bizParams, 'text_content')) {
+            if (self::hasValue($bizParams, 'content') || self::hasValue($bizParams, 'text')) {
                 $chars = self::estimateInputChars($bizParams);
             } elseif (self::hasValue($bizParams, 'file_id')) {
                 $meta  = self::fetchFileMeta($bizParams['file_id']);
@@ -377,7 +409,10 @@ class BillingService
                     throw new \Exception(self::META_INVALID_MSG, 40002);
                 }
             } else {
-                throw new \Exception('按输入字符数计费缺少 text_content 或 file_id 参数', 40002);
+                throw new \Exception(
+                    '接口：' . trim((string) $jkMark) . '，缺少计费字段（content/text），请联系平台客服反馈。',
+                    40002
+                );
             }
             return ['quantity' => $chars, 'units' => (int) ceil($chars / 100)];
         }
@@ -489,13 +524,16 @@ class BillingService
         return true;
     }
 
-    /** 三字段互斥校验：file_id / text_content / image_several 仅可传入一个，否则 40002 */
+    /** 互斥校验：file_id / content·text / image_several 三类仅可命中一类，否则 40002 */
     public static function validateExclusiveFields($bizParams)
     {
         $present = 0;
-        foreach (self::EXCLUSIVE_FIELDS as $field) {
-            if (self::hasValue($bizParams, $field)) {
-                $present++;
+        foreach (self::EXCLUSIVE_GROUPS as $fields) {
+            foreach ($fields as $field) {
+                if (self::hasValue($bizParams, $field)) {
+                    $present++;
+                    break;
+                }
             }
         }
         if ($present > 1) {

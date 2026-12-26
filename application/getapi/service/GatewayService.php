@@ -158,6 +158,18 @@ class GatewayService
             $ctx->idemClaimId = 0;
         }
 
+        // 异步任务台账占坑兜底释放：提交成功已回填 task_id 时 taskRowPending 已清零，
+        // 其余任何退出路径（余额不足/预扣失败/调用失败/无 task_id/异常）都释放占坑，
+        // 避免同号重提被卡在「占坑中」（releaseClaim 仅删仍为占坑中的行，已落定行永不误删）
+        if ($ctx->taskRowPending && $ctx->taskRowId > 0) {
+            try {
+                AsyncTaskService::releaseClaim($ctx->taskRowId);
+            } catch (\Throwable $e) {
+                \think\facade\Log::error('async task release error: row_id=' . $ctx->taskRowId . ' ' . $e->getMessage());
+            }
+            $ctx->taskRowPending = false;
+        }
+
         // 后置处理：日志/消费/计数（异步队列，始终执行，不阻塞响应）
         self::finalize($ctx);
 
@@ -233,14 +245,15 @@ class GatewayService
         }
         $ctx->appProduct = $appProduct;
 
-        // 3.5 幂等裁决（任务类 notice_api=1 或同步结果幂等白名单如 fileupload）且带合法 serialnumber：
-        // 第一层「日志自判定」（方案 B 主路径）：查自己调用日志同号成功行（窗口内），命中直接回放
-        // 原响应（不转发、不预扣、不扣费）；真源 = 同步写 DB 的调用日志。
-        // 第二层「claim 占坑/等待」：以 yzn_getapi_task_idem 唯一键 (uid, jk_mark, serialnumber)
-        // 防并发同号双请求双执行双扣（纯日志无法表达「占坑中」语义）。
-        // 放在余额校验与计费之前：幂等命中不因余额不足失败，也不触发任何预扣/结算。
+        // 3.5 幂等裁决（分流）：
+        //   a) 同步结果幂等白名单（fileupload 等无 task_id 接口）：仍走 yzn_getapi_task_idem，
+        //      第一层「日志自判定」查同号成功行回放原响应，第二层「claim 占坑/等待」防并发双执行；
+        //   b) 任务类接口（notice_api=1）：统一由异步任务台账 yzn_getapi_async_tasks 接管
+        //      （AsyncTaskService::claimOrHit）：新表同号已落定 task_id → 本地短路返回原任务；
+        //      存量兼容只读回放调用日志 / yzn_getapi_task_idem；占坑行 task_id=NULL 120s 可回收。
+        // 均放在余额校验与计费之前：幂等命中不因余额不足失败，也不触发任何预扣/结算。
         // 资格排除 taskresult 等查询类（notice_api=0 且不在白名单）。
-        if (TaskIdemService::isIdemEligible($product['notice_api'] ?? 0, $ctx->jkMark)) {
+        if (TaskIdemService::isSyncResultMark($ctx->jkMark)) {
             $serial = TaskIdemService::normalizeSerial($ctx->bizParams);
             if ($serial !== '') {
                 // a. 日志自判定（fail-open：判定层故障不阻断正常调用，跳过继续 claim/原流程）
@@ -283,6 +296,37 @@ class GatewayService
                 if ($claim && $claim['state'] === 'claimed') {
                     $ctx->idemClaimId = (int) $claim['id'];
                 }
+            }
+        } elseif ((int) ($product['notice_api'] ?? 0) === 1) {
+            // 任务类接口：异步任务台账服务统一接管提交幂等 + 占坑 + 台账
+            try {
+                $claim = AsyncTaskService::claimOrHit(
+                    $ctx->uid,
+                    (int) $product['id'],
+                    $ctx->jkMark,
+                    $ctx->bizParams,
+                    $ctx->userIp,
+                    $ctx->requestId
+                );
+            } catch (\Throwable $e) {
+                if ((int) $e->getCode() === 42902) {
+                    throw $e;
+                }
+                // 台账层故障（DB 异常）fail-open：跳过幂等占坑继续原流程，不阻断正常调用
+                \think\facade\Log::error('async task claim error: uid=' . $ctx->uid
+                    . ' jk_mark=' . $ctx->jkMark . ' ' . $e->getMessage());
+                $claim = null;
+            }
+            if ($claim && $claim['state'] === 'hit') {
+                $ctx->idemHit = true;
+                $ctx->code = 0;
+                $ctx->desc = $claim['desc'];
+                $ctx->data = $claim['data'];
+                return;
+            }
+            if ($claim && $claim['state'] === 'claimed') {
+                $ctx->taskRowId = (int) $claim['id'];
+                $ctx->taskRowPending = true;
             }
         }
 
@@ -352,7 +396,7 @@ class GatewayService
                 PostpaidIntentService::markFailed((string) $ctx->postpaidIntent['intent_no'], $e->getMessage());
             }
             // 上游调用异常：立即退预扣（若上游实际已执行，迟到账单按 delta=实扣−0 全额结算，净账正确）
-            self::refundPrepay($ctx, '上游调用异常');
+            self::refundPrepay($ctx, '服务调用异常');
             throw $e;
         }
         $ctx->code = isset($result['code']) ? (int) $result['code'] : 0;
@@ -383,13 +427,31 @@ class GatewayService
             }
         }
 
+        // 6.5.2 异步任务台账落定：任务类接口创建成功且返回 task_id 时，回填占坑行
+        // （task_id / task_msg 落定）；无 task_id 或失败时保持占坑，由 doHandle 兜底释放。
+        if ($ctx->taskRowPending && $ctx->taskRowId > 0 && $ctx->code === 0 && !$ctx->idemHit) {
+            $taskId = self::extractUpstreamTaskId($ctx->data);
+            if ($taskId !== '') {
+                $taskMsg = (is_array($ctx->data) && isset($ctx->data['task_msg']) && is_scalar($ctx->data['task_msg']))
+                    ? (string) $ctx->data['task_msg'] : '';
+                try {
+                    if (AsyncTaskService::completeClaim($ctx->taskRowId, $taskId, $taskMsg)) {
+                        $ctx->taskRowPending = false;
+                    }
+                } catch (\Throwable $e) {
+                    \think\facade\Log::error('async task complete error: row_id=' . $ctx->taskRowId
+                        . ' ' . $e->getMessage());
+                }
+            }
+        }
+
         if ($ctx->postpaidIntent) {
             if ($ctx->idemHit) {
                 // 幂等命中：无上游执行、无成本 → failed + 立即退预扣（不 markFinished，
                 // 避免预扣滞留等一张永不到达的账单；并发兜底迟到 0 元账单按 delta=0 无动作）
                 PostpaidIntentService::markFailed(
                     (string) $ctx->postpaidIntent['intent_no'],
-                    '幂等命中，未产生上游成本'
+                    '幂等命中，未产生费用'
                 );
                 self::refundPrepay($ctx, '幂等命中');
             } elseif ($ctx->code === 0) {
@@ -405,12 +467,13 @@ class GatewayService
                     'upstream code=' . $ctx->code . ': ' . $ctx->desc
                 );
                 // 交付失败：立即退预扣并同事务置 0；迟到账单若到达按全额结算（裁定 16 不变）
-                self::refundPrepay($ctx, '上游交付失败(code=' . $ctx->code . ')');
+                self::refundPrepay($ctx, '服务调用失败(code=' . $ctx->code . ')');
             }
         }
 
         // 7. 成功后扣费结算：code=0 且非幂等命中才扣费（幂等命中未执行新业务、零成本），
         // 失败零扣费；per_upstream_cost 模式跳过即时结算：保留预扣，等账单到达后冲正（多退少补）
+        $billingResult = null;
         if ($ctx->code === 0 && !$ctx->idemHit && $ctx->priceMode() !== 'per_upstream_cost') {
             try {
                 $billingResult = BillingService::settle($ctx->uid, $product, $ctx->bizParams, $ctx->data, $estimate);
@@ -421,6 +484,36 @@ class GatewayService
                 // 造成「点数已减、账单缺失」而接口照样返回成功。
             } catch (\Exception $e) {
                 \think\facade\Log::error('billing settle error: ' . $e->getMessage());
+            }
+        }
+
+        // 7.5 异步任务台账：回写计费/财务快照（仅任务类接口占坑行）
+        if ($ctx->taskRowId > 0) {
+            try {
+                $intentNo = $ctx->postpaidIntent ? (string) $ctx->postpaidIntent['intent_no'] : '';
+                $settleOrderNo = ($billingResult && isset($billingResult['order_no']))
+                    ? (string) $billingResult['order_no'] : '';
+                AsyncTaskService::bindFinancials(
+                    $ctx->taskRowId,
+                    $ctx->priceMode(),
+                    $ctx->prepayPoint,
+                    $intentNo,
+                    $ctx->pointCost,
+                    $settleOrderNo
+                );
+            } catch (\Throwable $e) {
+                \think\facade\Log::error('async task bind financials error: row_id=' . $ctx->taskRowId
+                    . ' ' . $e->getMessage());
+            }
+        }
+
+        // 7.6 任务查询响应写回台账（taskresult：状态 / 失败原因 / 结果数据；终态失败触发全额退款）
+        if ($ctx->jkMark === 'taskresult' && $ctx->code === 0 && is_array($ctx->data)) {
+            try {
+                AsyncTaskService::applyResponse($ctx->uid, $ctx->data);
+            } catch (\Throwable $e) {
+                \think\facade\Log::error('async task apply response error: uid=' . $ctx->uid
+                    . ' ' . $e->getMessage());
             }
         }
     }
@@ -487,6 +580,14 @@ class GatewayService
             ]);
             if ($callLogId > 0 && $ctx->postpaidIntent) {
                 PostpaidIntentService::attachCallLog((string) $ctx->postpaidIntent['intent_no'], $callLogId);
+            }
+            if ($callLogId > 0 && $ctx->taskRowId > 0) {
+                try {
+                    AsyncTaskService::attachLogId($ctx->taskRowId, $callLogId);
+                } catch (\Throwable $e) {
+                    \think\facade\Log::error('async task attach log error: row_id=' . $ctx->taskRowId
+                        . ' ' . $e->getMessage());
+                }
             }
         }
 

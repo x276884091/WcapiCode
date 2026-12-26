@@ -5,7 +5,7 @@
 <table>
     <tr><th>模式</th><th>计价单位</th><th>说明</th></tr>
     <tr><td>按次</td><td>元/每次</td><td>每次调用的固定价格，与参数内容无关</td></tr>
-    <tr><td>按输入字符</td><td>元/百字符</td><td>按输入字符数计费，不足 100 字符按 100 字符向上取整；<code class="inline">text_content</code> 直接取字符数，<code class="inline">file_id</code> 取文件字符数；详见 <a href="/doc?page=token_calc">计费量计算方法</a></td></tr>
+    <tr><td>按输入字符</td><td>元/百字符</td><td>按输入字符数计费，不足 100 字符按 100 字符向上取整；<code class="inline">content</code>（优先）或 <code class="inline">text</code> 直接取字符数，<code class="inline">file_id</code> 取文件字符数；详见 <a href="/doc?page=token_calc">计费量计算方法</a></td></tr>
     <tr><td>按张</td><td>元/张</td><td><code class="inline">image_several</code> 按英文逗号分隔后的非空项数量计费</td></tr>
     <tr><td>按页</td><td>元/页</td><td><code class="inline">file_id</code> 对应文件页数（文件后缀须为 pdf / pptx）</td></tr>
     <tr><td>按时长</td><td>元/秒</td><td><code class="inline">file_id</code> 对应音视频时长（文件后缀须为 mp3 / wav / aac / flac / mp4 / mov / mkv / webm）</td></tr>

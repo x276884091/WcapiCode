@@ -419,6 +419,55 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_task_idem` (
   KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='异步任务提交幂等记录';
 
+-- -----------------------------------------------------------
+-- 18. 异步任务台账（任务类接口 notice_api=1 的幂等占坑 / 状态台账 / 失败退款凭据）
+--     task_id 为提交成功后回填的任务ID（NULL=占坑中，未拿到任务ID的异常退出由网关释放占坑）；
+--     唯一键 uk_task_id(task_id) 允许多个 NULL；唯一键 uk_uid_mark_sn(uid,jk_mark,serialnumber)
+--     防同号双提交（serialnumber 空串归一 NULL，不冲突）；
+--     status: not未开始 processing处理中 finish已完成 fail失败（finish/fail 为终态）；
+--     refund_status: 0待定 1已退 2无需退款；终态行留存 10 天，
+--     每日由 General 计划任务清理，未闭环后付费 intent 对应的任务行由清理 SQL 保护不误删。
+--     DDL 与 application/getapi/library/AsyncTaskSchema.php 同源。
+-- -----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `__PREFIX__getapi_async_tasks` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `uid` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '用户ID（member.id）',
+  `product_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '接口ID（getapi_product.id）',
+  `log_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '调用日志ID（getapi_log.id）',
+  `task_id` varchar(64) NULL DEFAULT NULL COMMENT '任务ID（NULL=提交占坑中）',
+  `serialnumber` varchar(64) NULL DEFAULT NULL COMMENT '调用方幂等序列号（空串归一NULL）',
+  `jk_mark` varchar(100) NOT NULL DEFAULT '' COMMENT '接口标识',
+  `client_ip` varchar(64) NOT NULL DEFAULT '' COMMENT '调用方IP',
+  `tracking_id` varchar(64) NOT NULL DEFAULT '' COMMENT '请求追踪ID（=网关 request_id）',
+  `returns_data` mediumtext NULL COMMENT '任务结果数据（taskresult信封 returns_data，JSON）',
+  `status` varchar(12) NOT NULL DEFAULT 'not' COMMENT '任务状态: not未开始 processing处理中 finish已完成 fail失败',
+  `status_msg` varchar(500) NOT NULL DEFAULT '' COMMENT '状态描述/失败原因',
+  `task_msg` varchar(255) NOT NULL DEFAULT '' COMMENT '提交响应提示文案',
+  `start_time` datetime NOT NULL COMMENT '任务创建时间',
+  `end_time` datetime NULL DEFAULT NULL COMMENT '终态时间',
+  `price_mode` varchar(20) NOT NULL DEFAULT '' COMMENT '计费模式快照',
+  `prepay_point` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '预扣点数（按量后付费）',
+  `intent_no` varchar(32) NOT NULL DEFAULT '' COMMENT '后付费 intent_no',
+  `point_cost` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '实扣点数（元）',
+  `settle_order_no` varchar(32) NOT NULL DEFAULT '' COMMENT '扣费流水单号（GC/PB）',
+  `bill_no` varchar(32) NOT NULL DEFAULT '' COMMENT '后付费账单号',
+  `point_refunded` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '实扣退款凭据 0/1',
+  `refund_status` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '退款状态:0待定1已退2无需退款',
+  `refund_point` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT '已退点数（元）',
+  `refund_order_no` varchar(64) NOT NULL DEFAULT '' COMMENT '退款流水单号（PR）',
+  `refund_msg` varchar(255) NOT NULL DEFAULT '' COMMENT '退款说明/失败原因',
+  `refund_time` datetime NULL DEFAULT NULL COMMENT '退款完成时间',
+  `created_at` datetime NOT NULL COMMENT '创建时间',
+  `updated_at` datetime NOT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_task_id` (`task_id`),
+  UNIQUE KEY `uk_uid_mark_sn` (`uid`,`jk_mark`,`serialnumber`),
+  KEY `idx_uid_id` (`uid`,`id`),
+  KEY `idx_status_updated` (`status`,`updated_at`),
+  KEY `idx_tracking` (`tracking_id`,`jk_mark`),
+  KEY `idx_uid_serial` (`uid`,`serialnumber`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='异步任务台账';
+
 -- ============================================================
 -- 演示数据
 -- ============================================================

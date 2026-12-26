@@ -60,7 +60,7 @@ class Index extends Homebase
             ['type' => 'page',  'key' => 'account_query', 'name' => '账户信息查询', 'title' => '用户账户信息查询'],
             ['type' => 'page',  'key' => 'api_query',  'name' => 'API接口详情查询', 'title' => 'API接口详情查询'],
             ['type' => 'group', 'name' => 'API 补充文档'],
-            ['type' => 'page',  'key' => 'file_upload', 'name' => '通过文件上传接口获取file_id'],
+            ['type' => 'page',  'key' => 'file_upload', 'name' => '文件上传获取file_id', 'title' => '通过文件上传接口获取file_id'],
             ['type' => 'page',  'key' => 'async_task', 'name' => '异步任务接口'],
             ['type' => 'group', 'name' => 'MCP 接入文档'],
             ['type' => 'page',  'key' => 'mcp_agent',  'name' => 'AI智能体指令接入'],

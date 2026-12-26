@@ -17,6 +17,8 @@ use app\getapi\model\GetapiProduct;
 use app\getapi\model\GetapiLog;
 use app\getapi\model\GetapiSetting;
 use app\getapi\service\CountReportService;
+use app\getapi\service\AsyncTaskService;
+use app\getapi\service\PluginService;
 use think\Db;
 use think\facade\Cache;
 
@@ -287,7 +289,7 @@ class Console extends MemberBase
 
         // 后付费账单：按 request_id 批量取回本用户的账单。列表页也必须带上：
         // 后付费是「先调用、后扣费」，流水刚写时 point_cost 必为 0，只看流水会把一笔
-        // 将来要扣钱的调用显示成「免费」。本处不重算金额，只原样展示 上游 传来的应付额。
+        // 将来要扣钱的调用显示成「免费」。本处不重算金额，只原样展示上游传来的应付额。
         $trackIds = [];
         foreach ($list as $row) {
             if (isset($row['price_mode']) && $row['price_mode'] === 'per_upstream_cost' && $row['request_id'] !== '') {
@@ -380,7 +382,7 @@ class Console extends MemberBase
         $product = GetapiProduct::where('id', $row['product_id'])->find();
 
         // 后付费扣费明细：把「这笔钱怎么算出来的」逐档摊开给用户看。
-        // billing_items 是 上游 cost_engine.make_item 产出的同一结构
+        // billing_items 是上游 cost_engine.make_item 产出的同一结构
         // （label/usage/unit_name/unit_price/amount），前台与账单通知用词因此不会分叉。
         // 只按 uid+tracking_id 双条件取，避免越权读到别人的账单。
         $postpaid     = null;
@@ -520,6 +522,206 @@ class Console extends MemberBase
             'usagePretty'  => json_encode($usageJson, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
         ]);
         return $this->fetch('console/bailian_bill_detail');
+    }
+
+    /**
+     * 异步任务列表（任务类接口台账：状态 / 失败原因 / 扣费与退款）
+     * 列表刷新时对未终态任务最多同步 5 条最新结果（单次预算 4 秒，5 秒缓存防刷）。
+     */
+    public function tasks()
+    {
+        AsyncTaskService::ensureTable();
+        $uid   = $this->auth->id;
+        $limit = $this->request->param('limit/d', 20);
+        $page  = $this->request->param('page/d', 1);
+
+        $cxStatus  = (string) $this->request->param('cx_status', '');
+        $cxKeyword = trim((string) $this->request->param('cx_keyword', ''));
+
+        // 刷新时同步未终态任务结果（taskresult 写表 + 失败退款）
+        $this->syncPendingTasks($uid);
+
+        // 关键词：接口名称/接口标识跨表匹配 + 任务ID/序列号/请求追踪ID 直接模糊
+        $matchMarks = [];
+        if ($cxKeyword !== '') {
+            $matchMarks = GetapiProduct::where('name', 'like', '%' . $cxKeyword . '%')
+                ->whereOr('jk_mark', 'like', '%' . $cxKeyword . '%')
+                ->column('jk_mark');
+            $matchMarks[] = $cxKeyword;
+            $matchMarks = array_values(array_unique($matchMarks));
+        }
+
+        $build = function () use ($uid, $cxStatus, $cxKeyword, $matchMarks) {
+            $q = Db::name('getapi_async_tasks')->where('uid', $uid);
+            if (in_array($cxStatus, ['not', 'processing', 'finish', 'fail'], true)) {
+                $q->where('status', $cxStatus);
+            }
+            if ($cxKeyword !== '') {
+                $like = '%' . $cxKeyword . '%';
+                $q->where(function ($sub) use ($like, $matchMarks) {
+                    $sub->where('task_id', 'like', $like)
+                        ->whereOr('serialnumber', 'like', $like)
+                        ->whereOr('tracking_id', 'like', $like)
+                        ->whereOr('jk_mark', 'in', $matchMarks);
+                });
+            }
+            return $q;
+        };
+
+        $total = $build()->count();
+        $list  = $build()->order('id desc')->page($page, $limit)->select();
+
+        $productIds = [];
+        foreach ($list as $row) {
+            if ((int) $row['product_id'] > 0) {
+                $productIds[] = (int) $row['product_id'];
+            }
+        }
+        $productMap = [];
+        if (!empty($productIds)) {
+            $productMap = Db::name('getapi_product')
+                ->whereIn('id', array_values(array_unique($productIds)))
+                ->column('name', 'id');
+        }
+
+        $rows = [];
+        foreach ($list as $row) {
+            $rows[] = [
+                'id'            => (int) $row['id'],
+                'task_id'       => isset($row['task_id']) ? (string) $row['task_id'] : '',
+                'serialnumber'  => isset($row['serialnumber']) ? (string) $row['serialnumber'] : '',
+                'jk_mark'       => (string) $row['jk_mark'],
+                'product_name'  => isset($productMap[$row['product_id']]) ? $productMap[$row['product_id']] : '未知接口',
+                'status'        => (string) $row['status'],
+                'status_msg'    => (string) $row['status_msg'],
+                'task_msg'      => (string) $row['task_msg'],
+                'price_mode'    => (string) $row['price_mode'],
+                'point_cost'    => (string) $row['point_cost'],
+                'refund_status' => (int) $row['refund_status'],
+                'refund_point'  => (string) $row['refund_point'],
+                'tracking_id'   => (string) $row['tracking_id'],
+                'start_time'    => (string) $row['start_time'],
+                'end_time'      => isset($row['end_time']) ? (string) $row['end_time'] : '',
+            ];
+        }
+
+        if ($this->request->isAjax()) {
+            return json(['code' => 0, 'count' => $total, 'data' => $rows]);
+        }
+
+        $tableUrl = '/getapi/console/tasks?' . http_build_query([
+            'cx_status'  => $cxStatus,
+            'cx_keyword' => $cxKeyword,
+        ]);
+        $seo = ['title' => '异步任务 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign([
+            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
+            'cx_status'  => $cxStatus,
+            'cx_keyword' => $cxKeyword,
+            'tableUrl'   => $tableUrl,
+        ]);
+        return $this->fetch('console/tasks');
+    }
+
+    /**
+     * 异步任务详情（弹窗页）
+     */
+    public function taskDetail()
+    {
+        AsyncTaskService::ensureTable();
+        $uid = $this->auth->id;
+        $id  = $this->request->param('id/d', 0);
+        $row = Db::name('getapi_async_tasks')->where('id', $id)->where('uid', $uid)->find();
+        if (!$row) {
+            return $this->error('记录不存在');
+        }
+        $product = null;
+        if ((int) $row['product_id'] > 0) {
+            $product = Db::name('getapi_product')->where('id', (int) $row['product_id'])->find();
+        }
+        if (!$product && (string) $row['jk_mark'] !== '') {
+            $product = Db::name('getapi_product')->where('jk_mark', (string) $row['jk_mark'])->find();
+        }
+
+        $returnsPretty = '';
+        $rawReturns = isset($row['returns_data']) ? (string) $row['returns_data'] : '';
+        if ($rawReturns !== '') {
+            $decoded = json_decode($rawReturns, true);
+            if (is_array($decoded)) {
+                $encoded = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                $returnsPretty = is_string($encoded) ? $encoded : $rawReturns;
+            } else {
+                $returnsPretty = $rawReturns;
+            }
+        }
+
+        $seo = ['title' => '任务详情 - 开发者中心', 'keyword' => '', 'description' => ''];
+        include_once ROOT_PATH . "application/inc.php";
+        $this->assign([
+            '_W' => $_W, '_G' => $_G, 'SEO' => $seo,
+            'task'          => $row,
+            'product'       => $product,
+            'returnsPretty' => $returnsPretty,
+        ]);
+        return $this->fetch('console/task_detail');
+    }
+
+    /**
+     * 同步当前用户未终态任务：直接调 taskresult 查询并写回台账（不产生用户扣费/调用日志）。
+     * 5 秒缓存防频繁刷新；最多 5 条、总耗时预算 4 秒，单条异常不阻断。
+     */
+    protected function syncPendingTasks($uid)
+    {
+        $uid = (int) $uid;
+        if ($uid <= 0) {
+            return;
+        }
+        $cacheKey = 'gw:task_sync:' . $uid;
+        try {
+            if (Cache::get($cacheKey)) {
+                return;
+            }
+            Cache::set($cacheKey, 1, 5);
+        } catch (\Throwable $e) {
+            // 缓存不可用不阻断同步
+        }
+        try {
+            $taskIds = Db::name('getapi_async_tasks')
+                ->where('uid', $uid)
+                ->where('status', 'IN', ['not', 'processing'])
+                ->whereNotNull('task_id')
+                ->where('task_id', '<>', '')
+                ->where('created_at', '>=', date('Y-m-d H:i:s', time() - 30 * 86400))
+                ->order('id', 'desc')
+                ->limit(5)
+                ->column('task_id');
+        } catch (\Throwable $e) {
+            return;
+        }
+        if (empty($taskIds)) {
+            return;
+        }
+        $plugin = PluginService::create('taskresult');
+        $start = microtime(true);
+        foreach ($taskIds as $taskId) {
+            if (microtime(true) - $start >= 4) {
+                break;
+            }
+            try {
+                $resp = $plugin->invoke(['task_id' => (string) $taskId]);
+                if (is_array($resp) && (int) ($resp['code'] ?? -1) === 0
+                    && isset($resp['data']) && is_array($resp['data'])) {
+                    if (!isset($resp['data']['task_id']) || $resp['data']['task_id'] === '') {
+                        $resp['data']['task_id'] = (string) $taskId;
+                    }
+                    AsyncTaskService::applyResponse($uid, $resp['data']);
+                }
+            } catch (\Throwable $e) {
+                \think\facade\Log::warning('console task sync error: uid=' . $uid
+                    . ' task_id=' . $taskId . ' ' . $e->getMessage());
+            }
+        }
     }
 
     /**

@@ -38,6 +38,8 @@ class General extends Command {
 		$this->xt_order();
 		$this->getapi_log();
 		$this->getapi_task_idem();
+		$this->getapi_async_tasks();
+		$this->getapi_task_refund_retry();
 		$this->spend_queue();
 		$this->log_queue();
 		$this->call_count_flush();
@@ -134,6 +136,57 @@ class General extends Command {
 			// 幂等表清理失败不影响其他计划任务子任务
 			Log::error('getapi_task_idem cleanup error: ' . $e->getMessage());
 			echo "清理过期异步任务幂等记录 - 失败：" . $e->getMessage();
+			echo PHP_EOL;
+		}
+	}
+
+	// 异步任务台账：幂等建表 + 清理僵死占坑行（1 小时未落定）与 10 天前终态行（保护未闭环后付费 intent 对应的行）
+	protected function getapi_async_tasks() {
+		try {
+			$changes = \app\getapi\library\AsyncTaskSchema::ensure(config('database.prefix'));
+			$deleted = 0;
+			// 僵死占坑：无 task_id 且超过 1 小时未落定（进程崩溃遗留）
+			$deleted += (int) Db::name('getapi_async_tasks')
+				->whereNull('task_id')
+				->where('updated_at', '<', date('Y-m-d H:i:s', time() - 3600))
+				->delete();
+			// 10 天前终态行；失败待退款行、未闭环后付费 intent 对应的任务行保护不删。
+			// 重要：保护条件必须是「未闭环 intent（状态非 settled/expired）」，绝不能收紧为 prepay_point>0——
+			// 失败任务预扣已退（prepay_point=0）但 intent 未结算时，台账行被删会让迟到账单丢失失败依据，
+			// 按成功任务全额扣费（资金事故）。失败已退款任务由 intent.last_error 标记放行（迟到账单仍按失败全额退）。
+			$prefix = config('database.prefix');
+			if (is_string($prefix) && preg_match('/^[A-Za-z0-9_]*$/', $prefix)) {
+				$cutoff = date('Y-m-d H:i:s', time() - 10 * 86400);
+				$refundMark = \app\getapi\service\PostpaidIntentService::TASK_FAILED_REFUND_MARK;
+				$sql = "DELETE t FROM `{$prefix}getapi_async_tasks` t"
+					. " WHERE t.created_at < ? AND t.status IN ('finish','fail')"
+					. " AND (t.status = 'finish' OR t.refund_status IN (1,2))"
+					. " AND NOT EXISTS (SELECT 1 FROM `{$prefix}getapi_postpaid_intent` i"
+					. " WHERE i.jk_mark = t.jk_mark AND i.status NOT IN ('settled','expired')"
+					. " AND ((t.tracking_id <> '' AND i.request_id = t.tracking_id)"
+					. " OR (t.intent_no <> '' AND i.intent_no = t.intent_no))"
+					. " AND i.last_error <> ?)";
+				$deleted += (int) Db::execute($sql, [$cutoff, $refundMark]);
+			}
+			echo "清理过期异步任务台账 - " . ($changes ? '新建表 ' . count($changes) . ' 张，' : '') . "删除 {$deleted} 条。";
+			echo PHP_EOL;
+		} catch (\Throwable $e) {
+			// 台账表清理失败不影响其他计划任务子任务
+			Log::error('getapi_async_tasks cleanup error: ' . $e->getMessage());
+			echo "清理过期异步任务台账 - 失败：" . $e->getMessage();
+			echo PHP_EOL;
+		}
+	}
+
+	// 异步任务失败退款重试：扫描 status=fail 且 refund_status=0 的历史行补退（可重入，防双退）
+	protected function getapi_task_refund_retry() {
+		try {
+			$result = \app\getapi\service\AsyncTaskService::retryPendingRefunds();
+			echo "异步任务失败退款重试 - 扫描 {$result['scanned']} 条，退款 {$result['refunded']} 条。";
+			echo PHP_EOL;
+		} catch (\Throwable $e) {
+			Log::error('getapi_task_refund_retry error: ' . $e->getMessage());
+			echo "异步任务失败退款重试 - 失败：" . $e->getMessage();
 			echo PHP_EOL;
 		}
 	}

@@ -10,14 +10,14 @@
     <thead><tr><th>请求字段</th><th>计费量来源</th><th>支持的计费类型</th></tr></thead>
     <tbody>
         <tr><td><code class="inline">file_id</code></td><td>文件元数据（字符数 / 页数 / 时长 / 文件大小）</td><td>按输入字符、按页、按时长、按文件大小</td></tr>
-        <tr><td><code class="inline">text_content</code></td><td>文本本身，直接取字符数</td><td>按输入字符</td></tr>
+        <tr><td><code class="inline">content</code> / <code class="inline">text</code></td><td>文本本身，直接取字符数（两者同时传入时以 <code class="inline">content</code> 为准）</td><td>按输入字符</td></tr>
         <tr><td><code class="inline">image_several</code></td><td>多张图片标识，英文逗号 <code class="inline">,</code> 分隔后的非空项数量</td><td>按张</td></tr>
         <tr><td>其他字段</td><td>不参与计量</td><td>仅按次</td></tr>
     </tbody>
 </table>
 
 <div class="doc-tip">
-    <b>互斥规则（铁律）</b>：请求参数 <code class="inline">file_id</code>、<code class="inline">text_content</code>、<code class="inline">image_several</code> 仅可传入一个；同时传入多个返回 <code class="inline">40002</code>。计费失败（字段缺失 / 文件类型不符 / 文件信息异常）同样返回 <code class="inline">40002</code>，不扣费。
+    <b>互斥规则（铁律）</b>：请求参数 <code class="inline">file_id</code>、<code class="inline">content</code> / <code class="inline">text</code>、<code class="inline">image_several</code> 三类仅可传入一类（<code class="inline">content</code> 与 <code class="inline">text</code> 可同时传入，按 <code class="inline">content</code> 计费）；命中多类返回 <code class="inline">40002</code>。计费失败（字段缺失 / 文件类型不符 / 文件信息异常）同样返回 <code class="inline">40002</code>，不扣费。
 </div>
 
 <h3>二、各计费模式计算规则</h3>
@@ -26,7 +26,7 @@
     <thead><tr><th>模式</th><th>计价单位</th><th>计费量</th><th>计费单位数</th></tr></thead>
     <tbody>
         <tr><td>按次 <code class="inline">per_call</code></td><td>元/次</td><td>固定 1 次</td><td>1</td></tr>
-        <tr><td>按输入字符 <code class="inline">per_input_chars</code></td><td>元/百字符</td><td><code class="inline">text_content</code> 直接取字符数；<code class="inline">file_id</code> 取文件字符数</td><td>向上取整(字符数 ÷ 100)</td></tr>
+        <tr><td>按输入字符 <code class="inline">per_input_chars</code></td><td>元/百字符</td><td><code class="inline">content</code>（优先）或 <code class="inline">text</code> 直接取字符数；<code class="inline">file_id</code> 取文件字符数</td><td>向上取整(字符数 ÷ 100)</td></tr>
         <tr><td>按张 <code class="inline">per_image</code></td><td>元/张</td><td><code class="inline">image_several</code> 非空项数量</td><td>张数</td></tr>
         <tr><td>按页 <code class="inline">per_page</code></td><td>元/页</td><td><code class="inline">file_id</code> 对应文件页数（文件后缀须为 pdf / pptx）</td><td>页数</td></tr>
         <tr><td>按时长 <code class="inline">per_second</code></td><td>元/秒</td><td><code class="inline">file_id</code> 对应音视频时长（秒，后缀须为 mp3 / wav / aac / flac / mp4 / mov / mkv / webm，大小写不敏感）</td><td>秒数</td></tr>
@@ -61,7 +61,8 @@
 <table>
     <thead><tr><th>场景</th><th>错误码</th><th>提示</th></tr></thead>
     <tbody>
-        <tr><td><code class="inline">file_id</code> / <code class="inline">text_content</code> / <code class="inline">image_several</code> 传入多个</td><td>40002</td><td>请求参数 file_id、text_content、image_several 仅可传入一个</td></tr>
+        <tr><td><code class="inline">file_id</code> / <code class="inline">content</code>·<code class="inline">text</code> / <code class="inline">image_several</code> 命中多类</td><td>40002</td><td>请求参数 file_id、content/text、image_several 仅可传入一类</td></tr>
+        <tr><td>按输入字符计费但未传入 <code class="inline">content</code>、<code class="inline">text</code> 或 <code class="inline">file_id</code></td><td>40002</td><td>接口：{接口标识}，缺少计费字段（content/text），请联系平台客服反馈。</td></tr>
         <tr><td>按页计费但文件后缀非 pdf / pptx</td><td>40002</td><td>传入的文件类型不符合要求</td></tr>
         <tr><td>按时长计费但文件后缀非支持音视频格式</td><td>40002</td><td>传入的文件类型不符合要求</td></tr>
         <tr><td>文件元数据缺失或无效（字符数 / 页数 / 时长 / 大小 ≤ 0）</td><td>40002</td><td>文件信息异常，无法计费</td></tr>

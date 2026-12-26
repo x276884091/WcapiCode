@@ -1,0 +1,77 @@
+{include file="../../overall/header_common" /}
+<!-- 只读详情键值表（对齐 bill_detail.html 的 .theme-detail-table 风格） -->
+<div class="card-body">
+<table class="table table-bordered theme-detail-table">
+	<tbody>
+	<tr>
+		<th>任务ID</th>
+		<td><code>{$task.task_id|default='-'}</code></td>
+	</tr>
+	<tr>
+		<th>序列号</th>
+		<td><code>{$task.serialnumber|default='-'}</code></td>
+	</tr>
+	<tr>
+		<th>接口名称</th>
+		<td>{$product.name|default='未知接口'}</td>
+	</tr>
+	<tr>
+		<th>接口标识</th>
+		<td><code>{$task.jk_mark|default='-'}</code></td>
+	</tr>
+	<tr>
+		<th>任务状态</th>
+		<td>{if $task.status=='finish'}<span class="badge bg-green-lt">已完成</span>{elseif $task.status=='fail'}<span class="badge bg-red-lt">失败</span>{elseif $task.status=='processing'}<span class="badge bg-yellow-lt">处理中</span>{else}<span class="badge bg-secondary-lt">未开始</span>{/if}</td>
+	</tr>
+	<tr>
+		<th>状态说明</th>
+		<td>{$task.status_msg|default='-'|htmlspecialchars|raw}</td>
+	</tr>
+	<tr>
+		<th>提交提示</th>
+		<td>{$task.task_msg|default='-'|htmlspecialchars|raw}</td>
+	</tr>
+	<tr>
+		<th>计费模式</th>
+		<td>{if $task.price_mode=='per_call'}按次{elseif $task.price_mode=='per_input_chars'}按输入字符{elseif $task.price_mode=='per_image'}按张{elseif $task.price_mode=='per_page'}按页{elseif $task.price_mode=='per_second'}按时长{elseif $task.price_mode=='per_size'}按文件大小{elseif $task.price_mode=='per_upstream_cost'}按用量后付费{else}{$task.price_mode|default='-'}{/if}</td>
+	</tr>
+	<tr>
+		<th>扣费</th>
+		<td>{if $task.point_cost > 0}<span class="theme-money">{:number_format((float)$task['point_cost'], 4, '.', '')}</span> 元{else}免费{/if}</td>
+	</tr>
+	<tr>
+		<th>退款状态</th>
+		<td>{if $task.refund_status==1}<span class="badge bg-green-lt">已退款</span>{if $task.refund_point > 0} {:number_format((float)$task['refund_point'], 4, '.', '')} 元{/if}{if $task.refund_time}｜{$task.refund_time}{/if}{elseif $task.refund_status==2}<span class="badge bg-secondary-lt">无需退款</span>{else}<span class="badge bg-yellow-lt">待定</span>{/if}</td>
+	</tr>
+	<tr>
+		<th>退款流水号</th>
+		<td><code>{$task.refund_order_no|default='-'}</code></td>
+	</tr>
+	<tr>
+		<th>退款说明</th>
+		<td>{$task.refund_msg|default='-'|htmlspecialchars|raw}</td>
+	</tr>
+	<tr>
+		<th>请求追踪ID</th>
+		<td><code>{$task.tracking_id|default='-'}</code></td>
+	</tr>
+	<tr>
+		<th>调用IP</th>
+		<td><code>{$task.client_ip|default='-'}</code></td>
+	</tr>
+	<tr>
+		<th>开始时间</th>
+		<td>{$task.start_time|default='-'}</td>
+	</tr>
+	<tr>
+		<th>结束时间</th>
+		<td>{$task.end_time|default='-'}</td>
+	</tr>
+	<tr>
+		<th>结果数据</th>
+		<td><pre class="theme-detail-pre">{if $returnsPretty}{$returnsPretty|htmlspecialchars|raw}{else}-{/if}</pre></td>
+	</tr>
+	</tbody>
+</table>
+</div>
+{include file="../../overall/footer_common" /}

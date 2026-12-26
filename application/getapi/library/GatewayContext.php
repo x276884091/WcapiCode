@@ -48,6 +48,10 @@ class GatewayContext
     public $idemClaimId = 0;
     /** @var bool 本次响应为任务幂等命中（本地短路返回原任务，未转发上游、未扣费） */
     public $idemHit = false;
+    /** @var int 异步任务台账行ID（yzn_getapi_async_tasks.id，0=无） */
+    public $taskRowId = 0;
+    /** @var bool 异步任务占坑尚未落定（doHandle 兜底释放条件） */
+    public $taskRowPending = false;
 
     // ===== 用户配置 =====
     /** @var int 自动添加接口开关（1=开启时未申请的接口自动添加） */

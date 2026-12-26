@@ -64,8 +64,8 @@
 
 <h3>说明（计费类型与字段绑定）</h3>
 <ul>
-    <li>请求参数 <code class="inline">file_id</code>、<code class="inline">text_content</code>、<code class="inline">image_several</code> 仅可传入一个，同时传入返回 <code class="inline">40002</code>。</li>
-    <li><code class="inline">per_input_chars</code>：<code class="inline">text_content</code> 直接取字符数；<code class="inline">file_id</code> 取文件字符数；计费单位 = 向上取整(字符数 / 100)。</li>
+    <li>请求参数 <code class="inline">file_id</code>、<code class="inline">content</code> / <code class="inline">text</code>、<code class="inline">image_several</code> 三类仅可传入一类（<code class="inline">content</code> 与 <code class="inline">text</code> 可同时传入，按 <code class="inline">content</code> 计费），命中多类返回 <code class="inline">40002</code>。</li>
+    <li><code class="inline">per_input_chars</code>：<code class="inline">content</code>（优先）或 <code class="inline">text</code> 直接取字符数；<code class="inline">file_id</code> 取文件字符数；计费单位 = 向上取整(字符数 / 100)。</li>
     <li><code class="inline">per_image</code>：<code class="inline">image_several</code> 按英文逗号分隔后的非空项计数。</li>
     <li><code class="inline">per_page</code>：<code class="inline">file_id</code> 文件页数（文件后缀须为 pdf / pptx）。</li>
     <li><code class="inline">per_second</code>：<code class="inline">file_id</code> 音视频时长（秒，文件后缀须为 mp3/wav/aac/flac/mp4/mov/mkv/webm）。</li>

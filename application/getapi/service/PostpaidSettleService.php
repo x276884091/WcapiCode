@@ -9,7 +9,7 @@
 // +----------------------------------------------------------------------
 // | 按量后付费 v2 强事务结算服务（通知与主动查账的唯一扣费入口）。
 // |
-// | 本地扣费主体只来自调用前 intent；通知体 uid 是 上游 平台 UID，
+// | 本地扣费主体只来自调用前 intent；通知体 uid 是上游平台 UID，
 // | 仅用于留痕。getapi_log 只保存 call_log_id，可写入失败或按留存策略清理，
 // | 不能成为结算主体的真源。
 // |
@@ -238,6 +238,14 @@ class PostpaidSettleService
                 throw new \InvalidArgumentException('intent 尚未完成上游调用，禁止结算', 40901);
             }
 
+            // 3.5 任务台账行（任务类接口）：按 tracking_id + jk_mark 加行锁读取（Task → Member 锁序）。
+            // taskFailed=任务终态为失败：账单结算按「收后退」全额退还本次实扣，并同事务回写退款凭据。
+            // 台账行已过 10 天清理时，以 intent 上的失败退款保留标记为接替依据（否则迟到账单会把失败任务错扣为成功）。
+            $taskRow = AsyncTaskService::lockByTracking($trackingId, $jkMark);
+            $taskFailed = ($taskRow && (string) $taskRow['status'] === 'fail')
+                || ((string) ($intent['last_error'] ?? '') === PostpaidIntentService::TASK_FAILED_REFUND_MARK);
+            $prevRefundStatus = $taskRow ? (int) $taskRow['refund_status'] : 0;
+
             // 4. 条件抢占账单；影响 0 行一律回滚，不能继续扣点。
             $orderNo = BillingService::makeOrderNo('PB');
             $claimed = Db::name('getapi_postpaid_bill')
@@ -260,14 +268,17 @@ class PostpaidSettleService
             if ((int) ($member['status'] ?? 0) !== 1) {
                 throw new \InvalidArgumentException('扣费会员已禁用', 40302);
             }
+            $memberPointStr = (string) $member['point'];
+            $pointNow = PostpaidMoney::parsePoint($memberPointStr);
             if ($deltaScaled !== 0) {
-                $oldPoint = PostpaidMoney::parsePoint((string) $member['point']);
-                $newPoint = $oldPoint - $deltaScaled;
+                $newPoint = $pointNow - $deltaScaled;
                 $updated = Db::name('member')->where('id', $uid)->where('point', (string) $member['point'])
                     ->update(['point' => PostpaidMoney::formatPoint($newPoint)]);
                 if ($updated !== 1) {
                     throw new \RuntimeException('会员点数条件更新失败', 50001);
                 }
+                $memberPointStr = PostpaidMoney::formatPoint($newPoint);
+                $pointNow = $newPoint;
                 if ($deltaScaled > 0) {
                     // 补扣：实际 > 预扣（含无预扣的历史/已退行全额扣），支出流水记 delta
                     $deltaAmount = PostpaidMoney::formatDeduct($deltaScaled);
@@ -292,9 +303,28 @@ class PostpaidSettleService
                         ? '返还：调用 ' . $productName . '，接口标识：' . $jkMark
                             . '，实际消费 ' . $deductAmount . ' 元，已预扣 ' . $prepayStr . ' 元，多退 ' . $refundAmount . ' 元'
                         : '返还：调用 ' . $productName . '，接口标识：' . $jkMark
-                            . '，上游零成本，全额退还预扣 ' . $prepayStr . ' 元';
+                            . '，本次服务无成本消耗，全额退还预扣 ' . $prepayStr . ' 元';
                     BillingService::writeIncomeRecord($uid, $refundAmount, $orderNo, $reason, '后付费返还');
                 }
+            }
+
+            // 5.5 任务失败收后退：账单已到达并实际扣费（含补扣）时全额退还本次实扣。
+            // 退点 + 收入流水与任务行退款凭据同事务（步骤 8 回写），行锁 + 凭据防双退。
+            $taskRefundPoint = '0.0000';
+            $taskRefundOrderNo = '';
+            if ($taskFailed && $deductScaled > 0) {
+                $pointNow += $deductScaled;
+                $updated = Db::name('member')->where('id', $uid)->where('point', $memberPointStr)
+                    ->update(['point' => PostpaidMoney::formatPoint($pointNow)]);
+                if ($updated !== 1) {
+                    throw new \RuntimeException('任务失败退还点数条件更新失败', 50001);
+                }
+                $memberPointStr = PostpaidMoney::formatPoint($pointNow);
+                $taskRefundPoint = PostpaidMoney::formatDeduct($deductScaled);
+                $taskRefundOrderNo = BillingService::makeOrderNo('PR');
+                $reason = '返还：调用 ' . $productName . '，接口标识：' . $jkMark
+                    . '，任务执行失败，全额退还本次扣费 ' . $deductAmount . ' 元';
+                BillingService::writeIncomeRecord($uid, $taskRefundPoint, $taskRefundOrderNo, $reason, '后付费返还');
             }
 
             // 6. 日志是展示附属数据，但一旦 intent 绑定了 log_id，更新 0 行必须回滚。
@@ -321,6 +351,48 @@ class PostpaidSettleService
                 ]);
             if ($updated !== 1) {
                 throw new \RuntimeException('intent 结算条件更新失败', 50001);
+            }
+
+            // 8. 任务台账回写（仅任务类调用）：记实扣/账单/流水，任务失败时同事务写退款凭据。
+            // 任务行已在步骤 3.5 加行锁（intent → bill → task → member 锁序），此处直接更新。
+            if ($taskRow) {
+                $now = date('Y-m-d H:i:s');
+                $taskUpdate = [
+                    'point_cost'      => $deductAmount,
+                    'bill_no'         => $billNo,
+                    'settle_order_no' => (string) $base['order_no'],
+                    'updated_at'      => $now,
+                ];
+                if ($taskFailed) {
+                    // 已有退款凭据（预扣已由失败退款 / 72h 安全网退还）：保留原凭据不覆盖，
+                    // 本次实扣（若有）已在步骤 5.5 同事务退还，退款单号见资金流水。
+                    if ($prevRefundStatus !== 1) {
+                        if ($deductScaled > 0) {
+                            // 实扣已由步骤 5.5 全额退还（PR 流水）；实扣小于预扣时步骤 5 已退差额，
+                            // 退款额按本次流程总退额 max(预扣, 实扣) 记（净账为 0）
+                            $taskUpdate['refund_status']   = 1;
+                            $taskUpdate['point_refunded']  = 1;
+                            $taskUpdate['refund_point']    = PostpaidMoney::formatDeduct(max($prepayScaled, $deductScaled));
+                            $taskUpdate['refund_order_no'] = $taskRefundOrderNo;
+                            $taskUpdate['refund_msg']      = '';
+                            $taskUpdate['refund_time']     = $now;
+                        } elseif ($prepayScaled > 0) {
+                            // 零成本账单：delta 已全额退还预扣（PB 单号），无额外退款流水
+                            $taskUpdate['refund_status']   = 1;
+                            $taskUpdate['refund_point']    = $prepayStr;
+                            $taskUpdate['refund_order_no'] = (string) $base['order_no'];
+                            $taskUpdate['refund_msg']      = '';
+                            $taskUpdate['refund_time']     = $now;
+                        } elseif ($prevRefundStatus === 0) {
+                            $taskUpdate['refund_status'] = 2;
+                        }
+                    }
+                } else {
+                    // 任务未失败：已完成或无实扣 → 无需退款；仍在处理中且已实扣 → 保留 0 待定，
+                    // 后续 taskresult 终态为 fail 时由 refundForFailedTask 按实扣全额退还
+                    $taskUpdate['refund_status'] = ($deductScaled > 0 && (string) $taskRow['status'] !== 'finish') ? 0 : 2;
+                }
+                Db::name('getapi_async_tasks')->where('id', (int) $taskRow['id'])->update($taskUpdate);
             }
 
             Db::commit();
