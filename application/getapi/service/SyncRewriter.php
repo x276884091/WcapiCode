@@ -7,13 +7,16 @@
 // +----------------------------------------------------------------------
 
 // +----------------------------------------------------------------------
-// | 同步后改写器（只改技能包 manifest.json 与 SKILL.md name 行）
+// | 同步后改写器（只改技能包 manifest.json 与 SKILL.md）
 // |
-// | 【改写范围（2026-11-21 用户定稿，2026-12-23 skill_mark 调整扩展）】改写技能包内的
-// |   manifest.json（站点信息单一变量源：品牌站名/域名只存 site 段）与 SKILL.md 的
-// |   name 行（対客安装标识前缀：上游 system_mark 前缀 → 本站 system_mark 前缀，
-// |   见 attachSkillNamePairs）。数据表字段与其余包文件均已去品牌、不参与改写；
+// | 【改写范围（2026-11-21 用户定稿，2026-12-23 skill_mark 整改扩展，2026-12-27 site 段拆分）】
+// |   改写技能包内的 manifest.json（站点信息单一变量源：品牌站名/域名只存 site 段）与 SKILL.md
+// |   （站名 author 行 + name 行対客安装标识前缀：上游 system_mark 前缀 → 本站 system_mark
+// |   前缀，见 attachSkillNamePairs）。数据表字段与其余包文件均已去品牌、不参与改写；
 // |   故本类已删除 API 接口表 / skill 表的字段改写消费端，仅保留包文件改写。
+// |   2026-12-27 起 manifest.json 改结构化改写（rewriteManifestSite）：site 段拆出
+// |   domain（対客域名→web_site_xtym）与 api_base（接口域名→web_site_apiym），上游两者
+// |   同值，strtr 无法区分，必须按字段名分别写值；SKILL.md 仍走 strtr。
 // |   【为什么仍单独成类】替换对构建（配置读取/占位符展开/两阶段 pairs）是一份可复用能力，
 // |   独立成类便于日后恢复表改写或其它消费方共用同一份 pairs，杜绝口径漂移。
 // |
@@ -51,7 +54,7 @@ use think\facade\Log;
 class SyncRewriter
 {
     /** 改写目标文件名（2026-11-21 用户定稿：站点信息单一变量源，只改 manifest.json；
-     *  2026-12-23 skill_mark 调整扩展 SKILL.md name 行改写，故改为文件清单；
+     *  2026-12-23 skill_mark 整改扩展 SKILL.md name 行改写，故改为文件清单；
      *  数据表字段与其余包文件不参与改写） */
     const REWRITE_FILES = ['manifest.json', 'SKILL.md'];
 
@@ -171,16 +174,24 @@ class SyncRewriter
         if ($localDomain === '') {
             $localDomain = self::configValue('web_site_apiym');
         }
+        // 対客域名（网站主域名，用户中心/充值/Key获取页所在）固定取 web_site_xtym；
+        // 未配置时退回接口域名，避免 manifest site.domain 被写成空 "https://"。
+        $localSiteDomain = self::configValue('web_site_xtym');
+        if ($localSiteDomain === '') {
+            $localSiteDomain = $localDomain;
+        }
 
         if ($upSite !== '' || $upDomain !== '') {
             $r = self::assemble($upSite, $localSite, $upDomain, $localDomain, '');
             if (!empty($r['pairs']) || !empty($r['prefix_patterns'])) {
+                $r = self::withManifestSite($r, $upSite, $localSite, $upDomain, $localSiteDomain, $localDomain);
                 return self::attachSkillNamePairs($r);
             }
         }
         // 配置为空（尚未 INSERT 配置行 / 未填写）：回落上游下发 meta 的旧口径，
         // 保证改写不会因配置缺失而静默退化成「不改写」
-        return self::attachSkillNamePairs(self::buildPairsFromMeta($localSite, $localDomain));
+        return self::attachSkillNamePairs(
+            self::buildPairsFromMeta($localSite, $localDomain, $localSiteDomain));
     }
 
     /**
@@ -240,7 +251,7 @@ class SyncRewriter
     }
 
     /**
-     * 対客安装标识前缀对（2026-12-23 skill_mark 调整）：
+     * 対客安装标识前缀对（2026-12-23 skill_mark 整改）：
      * 包内 SKILL.md 的 name 行（上游打包时已改写为 {上游 system_mark}-{mark}，
      * 形如 `name: {上游 system_mark}-xxx`）须改写为本站前缀 `name: {本站 system_mark}-xxx`，
      * 使包内 name 与本站安装指令/対客标识一致（Agent 判重靠它）。
@@ -287,7 +298,7 @@ class SyncRewriter
      * 目标串仍取本站配置。仅在【同步改写配置】留空时生效。
      * @return array
      */
-    private static function buildPairsFromMeta($localSite, $localDomain)
+    private static function buildPairsFromMeta($localSite, $localDomain, $localSiteDomain = '')
     {
         // meta 由 SkillSyncService 用 think\facade\Cache 写入（与 CMS 的 cache() 不是同一存储），读侧必须同源
         $meta = Cache::get(self::META_KEY);
@@ -309,6 +320,7 @@ class SyncRewriter
             ? '【同步改写配置】未填写上游站名/域名，且未取到 网程聚合数据（www.phpwc.cn）同步 meta，本轮不改写，请到 getapi 模块配置页填写后重新同步'
             : '';
         $r = self::assemble($upSite, (string) $localSite, $upDomain, (string) $localDomain, $warning);
+        $r = self::withManifestSite($r, $upSite, $localSite, $upDomain, $localSiteDomain, $localDomain);
         if ($upSite !== '' && $localSite !== '' && $upSite !== $localSite) {
             // meta 可能还带了更短的其它变体（如「网程聚合」），一并纳入独立站名改写
             foreach ($variants as $v) {
@@ -341,6 +353,30 @@ class SyncRewriter
             'source_candidates' => array_values(array_unique($candidates)),
             'warning'           => (string) $warning,
         ];
+    }
+
+    /**
+     * 附加 manifest.json 结构化改写映射（2026-12-27 site 段拆分 domain/api_base）。
+     * strtr 无法区分「対客域名」与「接口域名」——上游两者同值（都写 www.phpwc.cn），
+     * 代理站却要分别落到 web_site_xtym / web_site_apiym 两个不同域名，必须按字段写值。
+     * @param array  $r               assemble / buildPairsFromMeta 的结果
+     * @param string $upSite          上游站名（裸）
+     * @param string $localSite       本站站名
+     * @param string $upDomain        上游域名（裸）
+     * @param string $localSiteDomain 本站対客域名（web_site_xtym，裸）
+     * @param string $localApiDomain  本站接口域名（web_site_apiym，裸）
+     * @return array
+     */
+    private static function withManifestSite(array $r, $upSite, $localSite, $upDomain, $localSiteDomain, $localApiDomain)
+    {
+        $r['manifest_site'] = [
+            'up_name'          => trim((string) $upSite),
+            'local_name'       => trim((string) $localSite),
+            'up_domain'        => self::normalizeDomain($upDomain),
+            'local_domain'     => self::normalizeDomain($localSiteDomain),
+            'local_api_domain' => self::normalizeDomain($localApiDomain),
+        ];
+        return $r;
     }
 
     // ==================== 文本改写 ====================
@@ -385,6 +421,96 @@ class SyncRewriter
         return false;
     }
 
+    /**
+     * manifest.json 结构化改写（2026-12-27）：site 段三字段分别写本站值。
+     *
+     * 背景：manifest site 段从 v3 起拆出 domain（対客域名）与 api_base（接口域名），
+     * 上游两者同值（都写 www.phpwc.cn），代理站却要分别落到 web_site_xtym / web_site_apiym
+     * 两个不同域名——整文件 strtr 会把同源串改到同一个目标，无法区分。故 manifest 不再走
+     * strtr，改为 json_decode 后按字段名逐一写值：
+     *   site.name      → 本站站名（web_site_jc）
+     *   site.domain    → 本站対客域名（web_site_xtym，用户中心/充值/Key获取页链接）
+     *   site.api_base  → 本站接口域名（web_site_apiym，业务调用）
+     * 改写后三字段不再含上游源串，天然幂等；SKILL.md 仍走 strtr（只含站名 author + name 前缀）。
+     *
+     * @param string $json 原文
+     * @param array  $ctx  buildPairs() 结果（含 manifest_site 目标映射）
+     * @return string 改写后 JSON（无变化时原样返回原文）
+     */
+    public static function rewriteManifestSite($json, array $ctx)
+    {
+        $data = json_decode((string) $json, true);
+        if (!is_array($data) || !isset($data['site']) || !is_array($data['site'])) {
+            return (string) $json;
+        }
+        $map = isset($ctx['manifest_site']) && is_array($ctx['manifest_site']) ? $ctx['manifest_site'] : [];
+        if (empty($map)) {
+            return (string) $json;
+        }
+        $site = $data['site'];
+        $changed = false;
+        if (isset($site['name']) && $map['up_name'] !== '' && $map['local_name'] !== '') {
+            $new = self::rewriteSiteValue($site['name'], $map['up_name'], $map['local_name']);
+            if ($new !== $site['name']) {
+                $site['name'] = $new;
+                $changed = true;
+            }
+        }
+        if (isset($site['domain']) && $map['up_domain'] !== '' && $map['local_domain'] !== '') {
+            $new = self::rewriteDomainValue($site['domain'], $map['up_domain'], $map['local_domain']);
+            if ($new !== $site['domain']) {
+                $site['domain'] = $new;
+                $changed = true;
+            }
+        }
+        if (isset($site['api_base']) && $map['up_domain'] !== '' && $map['local_api_domain'] !== '') {
+            $new = self::rewriteDomainValue($site['api_base'], $map['up_domain'], $map['local_api_domain']);
+            if ($new !== $site['api_base']) {
+                $site['api_base'] = $new;
+                $changed = true;
+            }
+        }
+        if (!$changed) {
+            return (string) $json;
+        }
+        $data['site'] = $site;
+        $out = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        return $out === false ? (string) $json : $out;
+    }
+
+    /**
+     * site 段 name 字段改写：值等于上游站名时换成本站站名（整字段等值，无前缀歧义）
+     */
+    private static function rewriteSiteValue($value, $upSite, $localSite)
+    {
+        $v = trim((string) $value);
+        if ($v === '' || $upSite === '' || $localSite === '' || $upSite === $localSite) {
+            return $v;
+        }
+        return $v === $upSite ? $localSite : $v;
+    }
+
+    /**
+     * site 段域名字段改写：值含上游域名时替换为本地域名，保留 scheme（若有）
+     */
+    private static function rewriteDomainValue($value, $upDomain, $localDomain)
+    {
+        $v = trim((string) $value);
+        $up = self::normalizeDomain($upDomain);
+        $local = self::normalizeDomain($localDomain);
+        if ($v === '' || $up === '' || $local === '' || $up === $local) {
+            return $v;
+        }
+        if (stripos($v, $up) === false) {
+            return $v;
+        }
+        $scheme = '';
+        if (preg_match('#^([a-zA-Z]+)://#', $v, $m)) {
+            $scheme = $m[1] . '://';
+        }
+        return $scheme . $local;
+    }
+
     // ==================== 异步消费端：技能包文件（manifest.json + SKILL.md name 行）====================
 
     /**
@@ -412,7 +538,10 @@ class SyncRewriter
             if ($content === false || $content === '') {
                 continue;
             }
-            $new = self::apply($content, $ctx);
+            // manifest.json 走结构化改写（site 段三字段分别写值），SKILL.md 走 strtr
+            $new = basename($file) === 'manifest.json'
+                ? self::rewriteManifestSite($content, $ctx)
+                : self::apply($content, $ctx);
             if ($new === $content) {
                 continue;
             }

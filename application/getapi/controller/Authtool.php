@@ -11,6 +11,7 @@
 // | 与上游 app/authtool/router.py 逐字段同构：
 // | - /authtool/account ：账户基本信息查询（技能包点数不足时引导充值）
 // | - /authtool/apiquery：接口元信息 + 计费明细 + 参数/返回字段文档
+// | - /authtool/apilist ：全部接口目录（供 MCP 连接器/技能包同步）
 // |
 // | 与免鉴权的 /tool（公共元查询）区分：/authtool 一律要求携带调用凭证
 // | （主key / 副key 任一）。今后需要鉴权的非接口类 GET 一律放本控制器。
@@ -20,7 +21,7 @@
 // |   同一套（含账号级开关、key 级开关、IP 白名单）；失败按 40101/40104/40106 返回。
 // |   唯一例外：account() 传 $ignoreAccountStatus=true——账号被禁用时仍允许查回自身
 // |   账户（否则 account_status=1 不可达）；apiquery 与网关保持严格判定。
-// | - 限流：按凭证（key）维度，两接口各自独立计数桶（authtool:acct: / authtool:apiq:），
+// | - 限流：按凭证（key）维度，各接口各自独立计数桶（authtool:acct: / authtool:apiq: / authtool:apilist:），
 // |   窗口 60 秒内最多 60 次，超限 42901。
 // |   用 Cache 计数（首次钉 TTL，与上游 INCR+首次 EXPIRE 的固定窗口同语义）。
 // | - 不扣点、不写调用日志：/authtool/* 不进 api/:api 网关分发。
@@ -41,10 +42,14 @@ class Authtool extends ApiController
     const RATE_WINDOW = 60;
     const RATE_LIMIT  = 60;
 
-    /** 限流计数桶前缀：account 与 apiquery 互不串桶 */
+    /** 限流计数桶前缀：各接口互不串桶 */
     const RATE_PREFIX_ACCOUNT  = 'authtool:acct:';
     const RATE_PREFIX_APIQUERY = 'authtool:apiq:';
+    const RATE_PREFIX_APILIST  = 'authtool:apilist:';
     const RATE_MSG = '查询过于频繁，每分钟限 60 次，请稍后再试';
+
+    /** 全部接口目录缓存（秒）：仅缓存 data，响应 request_id 每次新生成 */
+    const APILIST_CACHE_TTL = 300;
 
     /** 点数预警阈值默认值：必须与 DianshuTZ::DEFAULT_YJZ、member_ext.point_yjz 列 DEFAULT 一致 */
     const DEFAULT_YJZ = '10';
@@ -178,6 +183,112 @@ class Authtool extends ApiController
             'api_params'      => ApiFieldFilter::filterHidden(isset($apiField['params']) ? $apiField['params'] : [], true),
             'api_returns'     => ApiFieldFilter::filterHidden(isset($apiField['returns']) ? $apiField['returns'] : []),
         ]);
+    }
+
+    /**
+     * GET /authtool/apilist[?mcp=1]
+     * 携带调用凭证批量获取全部接口目录（仅上架且非内部接口；mcp=1 时只留开启 MCP 的接口）。
+     * 与上游 /authtool/apilist 同构：
+     * - 分类排序沿用站内既有口径 listorder DESC，接口按 id ASC；
+     * - 分类缺失/未知统一归「其他」并排在末尾；
+     * - api_params/api_returns 复用 ApiFieldFilter 过滤 hidden 并归一 required；
+     * - 不返回计费字段（计费明细走 /authtool/apiquery）；
+     * - 300s 目录缓存按 mcp 参数分桶，只缓存 data，response 每次新 request_id。
+     */
+    public function apiList()
+    {
+        $got    = AuthService::extractKey();
+        $rawKey = $got['key'];
+        if ($rawKey === '') {
+            return ApiResponse::make(40101, '缺少调用凭证（请用 Authorization: Bearer 头或 ?appkey= 传递）', null);
+        }
+
+        try {
+            AuthService::verifyByKey($rawKey, $got['carrier']);
+        } catch (\Exception $e) {
+            $code = (int) $e->getCode();
+            if ($code < 40000) {
+                $code = 40101;
+            }
+            return ApiResponse::make($code, $e->getMessage(), null);
+        }
+
+        if ($this->rateLimited($rawKey, self::RATE_PREFIX_APILIST)) {
+            return ApiResponse::make(42901, self::RATE_MSG, null);
+        }
+
+        $mcpOnly  = trim((string) $this->request->param('mcp', '')) === '1';
+        $cacheKey = 'authtool:apilist:catalog:' . ($mcpOnly ? 'mcp' : 'all');
+        $data     = Cache::get($cacheKey);
+        if (!is_array($data)) {
+            $data = $this->buildApiListData($mcpOnly);
+            Cache::set($cacheKey, $data, self::APILIST_CACHE_TTL);
+        }
+
+        return ApiResponse::make(0, '成功', $data);
+    }
+
+    /**
+     * 构建全部接口目录：[{total, tools:[{jk_mark,name,category,description,
+     * notice_api,status,mcp_enabled,api_params,api_returns}]}]。
+     */
+    private function buildApiListData($mcpOnly)
+    {
+        $cats    = Db::name('getapi_category')->field('id,name,listorder')->order('listorder desc,id asc')->select();
+        $catName = [];
+        $catIdx  = [];
+        $idx     = 0;
+        foreach ($cats as $cat) {
+            $cid = (int) $cat['id'];
+            $catName[$cid] = (isset($cat['name']) && (string) $cat['name'] !== '') ? (string) $cat['name'] : '其他';
+            $catIdx[$cid]  = $idx++;
+        }
+
+        $query = Db::name('getapi_product')->where('status', 1);
+        if ($mcpOnly) {
+            $query->where('mcp_enabled', 1);
+        }
+        $rows = $query
+            ->field('id,name,jk_mark,description,category_id,notice_api,mcp_enabled,api_field')
+            ->order('id asc')
+            ->select();
+
+        $items = [];
+        foreach ($rows as $row) {
+            $cid = (int) (isset($row['category_id']) ? $row['category_id'] : 0);
+            $apiField = json_decode((string) (isset($row['api_field']) ? $row['api_field'] : ''), true);
+            if (!is_array($apiField)) {
+                $apiField = [];
+            }
+            $items[] = [
+                'order' => isset($catIdx[$cid]) ? $catIdx[$cid] : 999999,
+                'id'    => (int) (isset($row['id']) ? $row['id'] : 0),
+                'tool'  => [
+                    'jk_mark'     => isset($row['jk_mark']) ? (string) $row['jk_mark'] : '',
+                    'name'        => isset($row['name']) ? (string) $row['name'] : '',
+                    'category'    => isset($catName[$cid]) ? $catName[$cid] : '其他',
+                    'description' => isset($row['description']) ? (string) $row['description'] : '',
+                    'notice_api'  => isset($row['notice_api']) ? (int) $row['notice_api'] : 0,
+                    'status'      => 1,
+                    'mcp_enabled' => isset($row['mcp_enabled']) ? (int) $row['mcp_enabled'] : 0,
+                    'api_params'  => ApiFieldFilter::filterHidden(isset($apiField['params']) ? $apiField['params'] : [], true),
+                    'api_returns' => ApiFieldFilter::filterHidden(isset($apiField['returns']) ? $apiField['returns'] : []),
+                ],
+            ];
+        }
+
+        usort($items, function ($a, $b) {
+            if ($a['order'] === $b['order']) {
+                return $a['id'] - $b['id'];
+            }
+            return $a['order'] - $b['order'];
+        });
+
+        $tools = [];
+        foreach ($items as $item) {
+            $tools[] = $item['tool'];
+        }
+        return ['total' => count($tools), 'tools' => $tools];
     }
 
     /**

@@ -19,6 +19,7 @@
 namespace app\getapi\controller;
 
 use app\common\controller\Api as ApiController;
+use app\getapi\library\ApiResponse;
 use app\getapi\model\GetapiProduct;
 use app\getapi\service\AuthService;
 use app\getapi\service\GatewayService;
@@ -28,7 +29,7 @@ class Mcp extends ApiController
 {
     /**
      * MCP JSON-RPC 端点 (POST /mcp)
-     * 支持全部 MCP JSON-RPC 方法：initialize, tools/list, tools/call
+     * 支持全部 MCP JSON-RPC 方法：initialize, ping, tools/list, tools/call
      */
     public function rpc()
     {
@@ -60,7 +61,7 @@ class Mcp extends ApiController
             try {
                 $member = $this->authKey();
             } catch (\Exception $e) {
-                // 与上游  app/mcp/auth.py 同口径：
+                // 与上游 app/mcp/auth.py 同口径：
                 // 40101（凭证无效 / 账号级拒绝）-> 401 + WWW-Authenticate
                 // 40104（该 key 已关闭）/ 40106（IP 不在白名单）-> 403
                 $status  = ((int) $e->getCode() === 40101) ? 401 : 403;
@@ -73,6 +74,9 @@ class Mcp extends ApiController
             switch ($method) {
                 case 'initialize':
                     return $this->rpcSuccess($id, $this->handleInitialize());
+
+                case 'ping':
+                    return $this->rpcSuccess($id, new \stdClass());
 
                 case 'tools/list':
                     return $this->rpcSuccess($id, ['tools' => $this->buildToolsList()]);
@@ -141,6 +145,7 @@ class Mcp extends ApiController
 
             $tools[] = [
                 'name'        => $p['jk_mark'],
+                'title'       => $p['name'],
                 'description' => $this->buildToolDescription($p, $doc),
                 'inputSchema' => $this->buildInputSchema($doc),
             ];
@@ -171,7 +176,7 @@ class Mcp extends ApiController
         // 【旧行为】该位只在 tools/list 里生效，tools/call 只按 status=1 放行，
         // 导致「不支持MCP调用」的接口虽不出现在列表里，却仍可被直接调用并扣费——
         // 后台勾选项的语义（能否被 AI 客户端调用）与实际行为不符。
-        // 该值由上游  apicontrol_list.mcp_enabled 经 /api-sync/products 同步而来。
+        // 该值由上游 apicontrol_list.mcp_enabled 经 /api-sync/products 同步而来。
         if (isset($product['mcp_enabled']) && (int) $product['mcp_enabled'] !== 1) {
             throw new \Exception("Tool not available via MCP: {$toolName}（该接口未开启MCP调用支持）");
         }
@@ -189,28 +194,30 @@ class Mcp extends ApiController
             'developer'
         );
 
-        // 将网关响应转为 MCP content 格式
-        if ($result['code'] !== 0) {
-            return [
-                'content' => [
-                    ['type' => 'text', 'text' => "Error ({$result['code']}): {$result['desc']}"],
-                ],
-                'isError' => true,
-            ];
+        // 将网关响应转为 MCP content 格式：完整四键信封（与上游同口径）
+        $code      = isset($result['code']) ? $result['code'] : -1;
+        $desc      = isset($result['desc']) ? (string) $result['desc'] : '';
+        $data      = isset($result['data']) ? $result['data'] : null;
+        $requestId = isset($result['request_id']) ? (string) $result['request_id'] : '';
+        if ($requestId === '') {
+            $requestId = ApiResponse::genRequestId();
         }
-
-        $text = '';
-        if ($result['data'] !== null) {
-            $encoded = json_encode($result['data'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-            $text = $encoded !== false ? $encoded : (string) $result['data'];
-        } else {
-            $text = $result['desc'];
+        $envelope = [
+            'code'       => $code,
+            'desc'       => $desc,
+            'data'       => $data,
+            'request_id' => $requestId,
+        ];
+        $text = json_encode($envelope, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        if ($text === false) {
+            $text = json_encode($envelope, JSON_UNESCAPED_UNICODE);
         }
 
         return [
             'content' => [
                 ['type' => 'text', 'text' => $text],
             ],
+            'isError' => ((int) $code !== 0),
         ];
     }
 
@@ -245,7 +252,7 @@ class Mcp extends ApiController
     /**
      * 提取 MCP 凭证：?token= 优先，回退两种等价 Header（命中即止）
      *
-     * 与上游  app/mcp/auth.py::_extract_token() 逐条对齐：
+     * 与上游 app/mcp/auth.py::_extract_token() 逐条对齐：
      *   1. Query ?token=xxx（MCP 客户端粘贴 URL 的标准形态）
      *   2. Authorization: Bearer {key}
      *   3. token: {key}（兼容豆包等只允许配置自定义 Header 的客户端，故保留）

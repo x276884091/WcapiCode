@@ -45,6 +45,8 @@ Route::get('tool/apiquery', 'getapi/Tool/apiQuery');
 Route::get('authtool/account', 'getapi/Authtool/account');
 // 接口详情查询（元信息+计费明细+字段文档，含已下架接口），与上游 /authtool/apiquery 同构
 Route::get('authtool/apiquery', 'getapi/Authtool/apiQuery');
+// 全部接口目录（供 MCP 连接器/技能包同步），与上游 /authtool/apilist 同构
+Route::get('authtool/apilist', 'getapi/Authtool/apiList');
 
 // 对外API调用入口（GET/POST；凭证只有两种：Authorization: Bearer 头 或 query ?appkey=）
 Route::post('api/:api', 'getapi/Gateway/call');
