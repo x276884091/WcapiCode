@@ -16,10 +16,10 @@ use think\Db;
 class Index extends MemberBase
 {
     /**
-     * 免登录方法：商务合作提交页与附件上传（其余全部需要登录，未登录由 MemberBase 跳登录并回跳）
-     * upload 免登录是为了让访客能传合作文档；问题反馈截图在方法内单独要求登录
+     * 免登录方法：商务合作 / 问题反馈 / 接口定制提交页与附件上传（登录用户同样可访问，表单默认带出账号邮箱）
+     * 其余方法（我的工单列表 / 详情 / 发票申请 / 开票信息等）仍需登录，未登录由 MemberBase 跳登录并回跳
      */
-    protected $noNeedLogin = ['submitCooperation', 'upload'];
+    protected $noNeedLogin = ['submitCooperation', 'submitFeedback', 'submitCustom', 'upload'];
 
     /**
      * 订单事件文案（xt_order.event）
@@ -156,10 +156,6 @@ class Index extends MemberBase
         if (!in_array($kind, ['feedback', 'cooperation', 'custom'], true)) {
             $this->error('上传类型不正确');
         }
-        // 合作页是访客可提交的；问题反馈页与接口定制页本身要求登录，这里防直接调接口
-        if ($kind !== 'cooperation' && (int)$this->auth->id <= 0) {
-            $this->error('请先登录后再上传附件');
-        }
         $file = $this->request->file('file');
         if (!$file) {
             $this->error('请选择要上传的文件');
@@ -263,7 +259,7 @@ class Index extends MemberBase
     }
 
     // ------------------------------------------------------------
-    // 前台提交页：接口定制（需登录）
+    // 前台提交页：接口定制（免登录 / 登录用户均可提交，访客 uid 记 0）
     // ------------------------------------------------------------
 
     public function submitCustom()
@@ -328,7 +324,10 @@ class Index extends MemberBase
             if ($row) {
                 NotifyService::afterSubmit($type, $row);
             }
-            $this->success('提交成功，可在「我的工单」中查看处理进度', '/clientserve/custom');
+            if ($uid > 0) {
+                $this->success('提交成功，可在「我的工单」中查看处理进度', '/clientserve/custom');
+            }
+            $this->success('提交成功，处理结果将通过邮件通知您', '/');
         }
 
         $seo = ['title' => '接口定制申请 - 客户服务', 'keyword' => '', 'description' => ''];
@@ -344,7 +343,7 @@ class Index extends MemberBase
     }
 
     // ------------------------------------------------------------
-    // 前台提交页：问题反馈（需登录）
+    // 前台提交页：问题反馈（免登录 / 登录用户均可提交，访客 uid 记 0）
     // ------------------------------------------------------------
 
     public function submitFeedback()
@@ -436,7 +435,10 @@ class Index extends MemberBase
             if ($row) {
                 NotifyService::afterSubmit($type, $row);
             }
-            $this->success('提交成功，可在「我的工单」中查看处理进度' . $softNotice, '/clientserve/feedback');
+            if ($uid > 0) {
+                $this->success('提交成功，可在「我的工单」中查看处理进度' . $softNotice, '/clientserve/feedback');
+            }
+            $this->success('提交成功，处理结果将通过邮件通知您' . $softNotice, '/');
         }
 
         $seo = ['title' => '问题反馈 - 客户服务', 'keyword' => '', 'description' => ''];
