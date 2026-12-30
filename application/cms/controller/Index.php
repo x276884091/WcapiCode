@@ -34,7 +34,7 @@ class Index extends Cmsbase {
         $seo  = seo();
 
         // 首页动态 API 数据（启用接口总数 / 最新 API / 热门 API）整包缓存 5 分钟，
-        // 与其它前台缓存共用 Redis db2（front: 前缀），靠 TTL 自然过期
+        // 与其它前台缓存共用缓存驱动（front: 键名，Cache 统一套配置前缀），靠 TTL 自然过期
         $apiData = cache('front:home:apis');
         if (!is_array($apiData)) {
             $apiData = $this->buildHomeApis();

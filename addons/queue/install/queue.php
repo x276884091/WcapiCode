@@ -3,9 +3,12 @@
 // | ThinkPHP [ WE CAN DO IT JUST THINK IT ]
 // +----------------------------------------------------------------------
 // | Copyright (c) 2006-2016 http://thinkphp.cn All rights reserved.
+// +----------------------------------------------------------------------
 // | Author: yunwuxin <448901948@qq.com>
 // +----------------------------------------------------------------------
 
+// 安装模板：install() 会用本文件覆盖 config/queue.php，修改 select 时两处必须同步。
+// 队列请使用独立 Redis 库，严禁与 cache 同库（清缓存 flushDB 会整库清空）。
 return [
     'connector'  => 'Redis', // Redis 驱动(推荐)
     'expire'     => null, // 任务的过期时间，默认为60秒; 若要禁用，则设置为 null
@@ -13,7 +16,7 @@ return [
     'host'       => '127.0.0.1', // redis 主机ip
     'port'       => 6379, // redis 端口
     'password'   => '', // redis 密码
-    'select'     => 0, // 使用哪一个 db，默认为 db0
+    'select'     => 4, // 使用哪一个 db（建议独立 Redis 库，勿与 cache/token/session 同库）
     'timeout'    => 0, // redis连接的超时时间
     'persistent' => false, // 是否是长连接
 

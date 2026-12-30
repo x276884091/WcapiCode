@@ -20,7 +20,7 @@ return [
     'hashalgo' => 'ripemd160', // 加密方式
     'expire'   => 0,
     // 默认使用的驱动：本地文件（开箱即用，无需 Redis）
-    // 如需 Redis：把 default.type 改为 'redis'
+    // 如需 Redis：把 default.type 改为 'redis'（select 须非 0 且与 cache/session 库分开）
     'default'  => [
         'type'   => 'file', // 驱动方式
     ],
@@ -36,7 +36,7 @@ return [
         'host'     => '127.0.0.1',
         'port'     => 6379,
         'password' => '',
-        'select'      => 0,
+        'select'      => 3, // Redis 库编号（与 cache/session 库分开）
         'expire'   => 0,
     ],
 ];

@@ -18,6 +18,7 @@ use app\getapi\model\GetapiLog;
 use app\getapi\model\GetapiSetting;
 use app\getapi\service\PostpaidPullService;
 use app\getapi\service\PostpaidReconcile as PostpaidReconcileService;
+use app\getapi\service\CallCountService;
 
 class General extends Command {
 	
@@ -40,8 +41,6 @@ class General extends Command {
 		$this->getapi_task_idem();
 		$this->getapi_async_tasks();
 		$this->getapi_task_refund_retry();
-		$this->spend_queue();
-		$this->log_queue();
 		$this->call_count_flush();
 		$this->postpaid_bill_pull();
 		$this->postpaid_reconcile();
@@ -226,106 +225,20 @@ class General extends Command {
 		echo PHP_EOL;
 	}
 
-	// 网关队列专用 Redis 连接（库编号取 config/cache.php redis.select，与 GatewayService::getQueueRedis 同库）
-	// 未启用 Redis 缓存时返回 null，相关任务自动跳过
-	protected function getRedis() {
-		$type = (string) config('cache.type');
-		if ($type === 'complex') {
-			$type = (string) config('cache.default.type');
-		}
-		if ($type !== 'redis' || !extension_loaded('redis')) {
-			return null;
-		}
-		try {
-			$r = new \Redis();
-			$r->connect('127.0.0.1', 6379);
-			$r->select((int) config('cache.redis.select'));
-			return $r;
-		} catch (\Exception $e) {
-			\think\facade\Log::error('General 定时任务 Redis 连接失败：' . $e->getMessage());
-			return null;
-		}
-	}
-
-	// [已废弃] 消费网关扣费流水队列 gw:spend_queue（yzn_pay_spend 已废弃，历史残留队列直接丢弃）
-	protected function spend_queue() {
-		$r = $this->getRedis();
-		if (!$r) {
-			echo "清理历史扣费流水队列 - Redis 不可用，跳过。";
-			echo PHP_EOL;
-			return;
-		}
-		$discarded = 0; $limit = 5000; // 单次上限，防止队列堆积导致执行超时
-		for ($i = 0; $i < $limit; $i++) {
-			$raw = $r->rPop('gw:spend_queue');
-			if ($raw === false || $raw === null) break; // 队列已空
-			$discarded++;
-		}
-		echo "清理历史扣费流水队列 - 丢弃 {$discarded} 条。";
-		echo PHP_EOL;
-	}
-
-	// [已废弃] 消费调用日志队列 gw:log_queue → 批量写入 yzn_getapi_log
-	// 日志已改为同步写 DB，此方法仅清理历史残留队列数据
-	protected function log_queue() {
-		$r = $this->getRedis();
-		if (!$r) {
-			echo "消费调用日志队列 - Redis 不可用，跳过。";
-			echo PHP_EOL;
-			return;
-		}
-		$ok = 0; $fail = 0; $limit = 5000;
-		for ($i = 0; $i < $limit; $i++) {
-			$raw = $r->rPop('gw:log_queue');
-			if ($raw === false || $raw === null) break;
-			$entry = json_decode($raw, true);
-			if (!is_array($entry) || empty($entry)) { $fail++; continue; }
-			try {
-				Db::name('getapi_log')->strict(false)->insert($entry);
-				$ok++;
-			} catch (\Exception $e) {
-				$fail++;
-				$r->lPush('gw:log_queue', $raw);
-				\think\facade\Log::error('log_queue 落库失败：' . $e->getMessage());
-			}
-		}
-		echo "消费调用日志队列 - 成功 {$ok} 条，失败 {$fail} 条。";
-		echo PHP_EOL;
-	}
-
-	// 回写网关调用计数 gw:call_count:{id} → yzn_getapi_product.call_count
-	// （调整 A2：请求路径改为 Redis INCR，由此定时任务回写 DB；用 getSet 原子取增量，幂等且不丢并发计数）
+	// 回写网关调用计数 {cache前缀}gw:call_count:{id} → yzn_getapi_product.call_count
+	// （连接参数与键前缀统一由 app\common\library\CacheConfig 解析，逻辑见 CallCountService）
 	protected function call_count_flush() {
-		$r = $this->getRedis();
-		if (!$r) {
-			echo "回写接口调用次数 - Redis 不可用，跳过。";
+		$result = CallCountService::flush();
+		if (!empty($result['skipped'])) {
+			echo "回写接口调用次数 - Redis 未启用，跳过。";
 			echo PHP_EOL;
 			return;
 		}
-		$updated = 0;
-		$prefix = 'gw:call_count:';
-		$iterator = null;
-		do {
-			$keys = $r->scan($iterator, $prefix . '*', 500);
-			if (!empty($keys)) {
-				foreach ($keys as $key) {
-					// getSet 原子取出增量并归零：即使本任务重复执行也不会重复累加
-					$delta = (int) $r->getSet($key, 0);
-					if ($delta > 0) {
-						$pid = (int) substr($key, strlen($prefix));
-						if ($pid > 0) {
-							Db::name('getapi_product')->where('id', $pid)->setInc('call_count', $delta);
-							$updated++;
-						}
-					}
-					// 仅当 key 仍为 0（期间无新 INCR）时清理，避免误删并发新计数
-					if ((int) $r->get($key) === 0) {
-						$r->del($key);
-					}
-				}
-			}
-		} while ($iterator > 0);
-		echo "回写接口调用次数 - 更新 {$updated} 个接口。";
+		$msg = "回写接口调用次数 - 更新 {$result['updated']} 个接口。";
+		if (!empty($result['failed'])) {
+			$msg .= " 失败 {$result['failed']} 个（详见日志）。";
+		}
+		echo $msg;
 		echo PHP_EOL;
 	}
 

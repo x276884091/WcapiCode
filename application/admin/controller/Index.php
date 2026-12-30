@@ -15,8 +15,12 @@ use app\admin\library\LoginEmailHelper;
 use app\admin\library\LoginLockHelper;
 use app\admin\model\AdminUser;
 use app\common\controller\Adminbase;
+use app\common\library\CacheConfig;
+use app\getapi\service\CallCountService;
+use libs\Cache_factory;
 use think\Db;
 use think\facade\Cache;
+use think\facade\Log;
 
 class Index extends Adminbase
 {
@@ -228,16 +232,38 @@ class Index extends Adminbase
     //缓存更新
     public function cache()
     {
+        $type = $this->request->request("type");
+        // 防呆（2026-12-30）：Redis 驱动下 Cache::clear() 等价 flushDB()、不看 prefix。
+        // 统一由 CacheConfig 按框架实际生效节点校验（非空前缀 + select 命中 flush_allowed_select 白名单）。
+        // 校验放在 try 之外：$this->error() 抛 HttpResponseException（\Exception 子类），
+        // 若落在 try 内会被下方 catch 吞掉并改写错误信息。
+        if (in_array($type, ['all', 'data'], true)) {
+            $guardError = CacheConfig::flushSafetyError();
+            if ($guardError !== '') {
+                $this->error($guardError);
+            }
+        }
+        $rebuildFailed = 0;
         try {
-            $type = $this->request->request("type");
             switch ($type) {
                 case 'all':
                 case 'data':
                     \util\File::del_dir(ROOT_PATH . 'runtime' . DIRECTORY_SEPARATOR . 'cache');
+                    // flushDB 会连同未回写的调用计数一起清掉，必须紧邻 clear 前落库；
+                    // 任何失败都中止清缓存，避免丢计数（校验已在 try 外完成）
+                    try {
+                        $flushed = CallCountService::flush();
+                    } catch (\Throwable $e) {
+                        Log::error('admin cache 前置回写调用计数异常：' . $e->getMessage());
+                        $this->error('接口调用计数回写异常，已中止清缓存：' . $e->getMessage());
+                    }
+                    if (!empty($flushed['failed'])) {
+                        $this->error('接口调用计数回写失败 ' . $flushed['failed'] . ' 个，已中止清缓存以免丢失计数，请稍后重试');
+                    }
                     Cache::clear();
                     // 按 yzn_cache 配方表重建全部系统缓存（与前台 Cache_factory 自愈同源，
                     // 新增模块缓存键只需注册配方，无需改此处；否则清缓存后缺键会引发全站异常）
-                    $this->rebuildAllCache();
+                    $rebuildFailed = $this->rebuildAllCache();
                     if ($type == 'data') {
                         break;
                     }
@@ -254,26 +280,37 @@ class Index extends Adminbase
                         break;
                     }
             }
+        } catch (\think\exception\HttpResponseException $e) {
+            throw $e;
         } catch (\Exception $e) {
             $this->error($e->getMessage());
         }
-        $this->success('清理缓存');
+        $this->success($rebuildFailed > 0 ? '清理缓存（' . $rebuildFailed . ' 个缓存键重建失败，详见日志）' : '清理缓存');
     }
 
     /**
      * 按 yzn_cache 配方表重建全部系统缓存
      * 与前台读取时的自愈链路（Cache_factory::runUpdate）完全同源；
-     * 单个键重建失败不影响其余键，不阻断清缓存流程
+     * 单个键重建失败不影响其余键，不阻断清缓存流程（失败数与明细记日志）
+     * @return int 重建失败的键数量
      */
     protected function rebuildAllCache()
     {
+        $failed = 0;
         $keys = array_unique(Db::name('cache')->column('key'));
         foreach ($keys as $key) {
             try {
-                \libs\Cache_factory::instance()->runUpdate($key);
-            } catch (\Exception $e) {
-                // 重建失败跳过（如模块未安装），其余键继续
+                // 配方级重建失败已被 runUpdate 内部 catch 并 continue，不会上抛；
+                // 只能按返回值判断是否产出有效缓存（与 Cache_factory::get 的 !empty 口径一致）
+                if (empty(Cache_factory::instance()->runUpdate($key))) {
+                    $failed++;
+                    Log::error('rebuildAllCache 重建失败：key=' . $key . '，未产出有效缓存');
+                }
+            } catch (\Throwable $e) {
+                $failed++;
+                Log::error('rebuildAllCache 重建失败：key=' . $key . '，' . $e->getMessage());
             }
         }
+        return $failed;
     }
 }

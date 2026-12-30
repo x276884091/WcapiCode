@@ -29,6 +29,7 @@
 namespace app\getapi\controller;
 
 use app\common\controller\Api as ApiController;
+use app\common\library\CacheConfig;
 use app\getapi\library\ApiFieldFilter;
 use app\getapi\library\ApiResponse;
 use app\getapi\service\AuthService;
@@ -293,13 +294,23 @@ class Authtool extends ApiController
 
     /**
      * 按 key 维度限流（固定窗口，从首次调用起算）；返回 true 表示已超限。
+     * Redis 路径用 Lua 原子完成 INCR + 首次/无 TTL 补 EXPIRE（避免进程崩溃遗留永久键、
+     * 以及并发时 set 覆写计数）；非 Redis 路径保持原 Cache 计数实现。
      */
     private function rateLimited($rawKey, $prefix)
     {
         $rateKey = $prefix . md5($rawKey);
-        $cnt     = (int) Cache::inc($rateKey);
-        if ($cnt === 1) {
-            Cache::set($rateKey, 1, self::RATE_WINDOW);
+        if (CacheConfig::redisEnabled()) {
+            $lua = "local c = redis.call('INCR', KEYS[1]) "
+                . "if c == 1 or redis.call('TTL', KEYS[1]) == -1 then "
+                . "redis.call('EXPIRE', KEYS[1], ARGV[1]) end return c";
+            $fullKey = CacheConfig::effective()['prefix'] . $rateKey;
+            $cnt = (int) Cache::handler()->eval($lua, [$fullKey, self::RATE_WINDOW], 1);
+        } else {
+            $cnt = (int) Cache::inc($rateKey);
+            if ($cnt === 1) {
+                Cache::set($rateKey, 1, self::RATE_WINDOW);
+            }
         }
         return $cnt > self::RATE_LIMIT;
     }

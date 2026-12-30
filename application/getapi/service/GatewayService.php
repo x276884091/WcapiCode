@@ -11,6 +11,7 @@
 // +----------------------------------------------------------------------
 namespace app\getapi\service;
 
+use app\common\library\CacheConfig;
 use app\getapi\library\ApiResponse;
 use app\getapi\library\GatewayContext;
 use app\getapi\library\PostpaidMoney;
@@ -633,45 +634,16 @@ class GatewayService
         $ctx->prepayPoint = '0.0000';
     }
 
-    /** @var \Redis|null Redis 队列连接（db2，与 ThinkPHP Cache 共享）
-     *  2026-12-08：调用计数已改走 Cache::inc（复用框架连接），本连接目前无人调用，
-     *  保留给后续队列类扩展；若长期无使用方应连同 getQueueRedis() 一并删除。 */
-    private static $_queueRedis = null;
-
-    /**
-     * 获取队列专用 Redis 连接（库编号取 config/cache.php redis.select，懒初始化，pconnect 持久连接）
-     * 未启用 Redis 缓存时返回 null（调用计数降级跳过，不影响业务）
-     */
-    private static function getQueueRedis(): ?\Redis
-    {
-        if (self::$_queueRedis !== null) {
-            return self::$_queueRedis;
-        }
-        if (!self::redisEnabled()) {
-            return null;
-        }
-        try {
-            $r = new \Redis();
-            $r->pconnect('127.0.0.1', 6379);
-            $r->select((int) config('cache.redis.select'));
-            self::$_queueRedis = $r;
-            return $r;
-        } catch (\Exception $e) {
-            \think\facade\Log::error('Queue Redis connect failed: ' . $e->getMessage());
-            return null;
-        }
-    }
+    // 2026-12-30：删除已无任何调用方的 getQueueRedis() / $_queueRedis（调用计数自 2026-12-08 起已改走
+    // Cache::inc 复用框架连接）。直连 Redis 写死库号会随 cache 分库漂移，且无 auth 调用在启用
+    // requirepass 后是隐雷；后续真要做队列，请直接走 Cache 驱动或统一取 config。
 
     /**
      * 是否启用了 Redis 缓存（默认文件缓存时不连接 Redis）
      */
     private static function redisEnabled(): bool
     {
-        $type = (string) config('cache.type');
-        if ($type === 'complex') {
-            $type = (string) config('cache.default.type');
-        }
-        return $type === 'redis' && extension_loaded('redis');
+        return CacheConfig::redisEnabled();
     }
 
     /**

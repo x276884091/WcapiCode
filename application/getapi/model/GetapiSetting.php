@@ -26,7 +26,7 @@ class GetapiSetting extends Model
     protected static $allMemo = null;
 
     /**
-     * 读取所有设置（带 Redis db2 缓存）
+     * 读取所有设置（带缓存，键名由 config/cache.php 前缀统一派生）
      * @return array
      */
     public static function getAll()
